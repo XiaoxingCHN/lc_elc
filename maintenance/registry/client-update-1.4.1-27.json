@@ -1,0 +1,36 @@
+{
+  "version": "1.4.1+27",
+  "build_number": 27,
+  "release_sequence": 27,
+  "channel": "stable",
+  "source_commit": "e58b1096c4d95fffbc7e6694d46d1b4142351a96",
+  "source_manifest": "maintenance/registry/source-client-1.4.1-27-20261126.json",
+  "source_tree_sha256": "10fa0d5788896c63e2d390aea26cd24aad8cb3a2ab0f8d7ae0fe9a8324f22f6f",
+  "published_at": "2026-11-26",
+  "backup_path": "/opt/odoo/backups/client-stable-before-1.4.1-27-jdudnzz2",
+  "key_id": "release-20261019",
+  "releases": {
+    "windows": {
+      "arch": "x64",
+      "release_id": "windows-1.4.1-build27-20261126",
+      "filename": "LC_ELC-Windows-1.4.1+27-x64.zip",
+      "size": 37759713,
+      "sha256": "f92aeb5934e7b55906492a8c0191fad1056f7a6aee94a36d20ef3ae4ddb00eda"
+    },
+    "android": {
+      "arch": "universal",
+      "release_id": "android-1.4.1-build27-20261126",
+      "filename": "LC_ELC-Android-1.4.1+27.apk",
+      "size": 108107756,
+      "sha256": "2c511da8a0c2795ef1692abe46b910b3c4810c9da7f64db09ae06fd6af5fb06e"
+    },
+    "linux": {
+      "arch": "x64",
+      "release_id": "linux-1.4.1-build27-20261126",
+      "filename": "LC_ELC-Linux-1.4.1+27.tar.gz",
+      "size": 16630986,
+      "sha256": "bacbdb2851a7483954c36c3a8f770767fb08fb523f99f2d792c460459828ef94"
+    }
+  },
+  "verification": "Three public manifests from team.l-creation.club verified with registered Ed25519 public key; platform, arch, 1.4.1, build/sequence 27, size, SHA-256 and source commit matched. Anonymous HEAD to assets returned 303 login redirect. Promoter verified each asset digest before promotion. Odoo active; no post-publish errors. No authenticated download or device install tested."
+}

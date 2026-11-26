@@ -1,6 +1,6 @@
 # Windows客户端
 
-本机成品为 `releases/1.4.0+26/LC_ELC-Windows-1.4.0+26-x64.zip`。解压整个 ZIP，在完整目录内运行 `lab_inventory_client.exe`。更新通道候选包已通过解包和首帧启动。 正式应用内 stable 为 `1.4.0+26`。走查和更新状态见[交接](../../maintenance/handoffs/2026-11-23-client-stable-release.md)。
+本机成品为 `releases/1.4.1+27/LC_ELC-Windows-1.4.1+27-x64.zip`。解压整个 ZIP，在完整目录内运行 `lab_inventory_client.exe`。正式应用内 stable 为 `1.4.1+27`；本轮完成构建与通道包解包身份验证，未做原生升级和首帧复测。发布记录见[交接](../../maintenance/handoffs/2026-11-26-client-1.4.1-27-channel-release.md)。
 
 ## 开发环境与既有构建说明
 

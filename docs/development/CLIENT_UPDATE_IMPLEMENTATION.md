@@ -1,6 +1,6 @@
 # 应用内更新实现与验收
 
-Windows、Android、Linux 的正式应用内 stable 为 `1.4.0+26`；本机已构建 `1.4.1+27` 候选，但尚未签名发布到更新通道。正式域名三份签名清单已验证。 发布工具要求真实源提交。客户端验证 Ed25519 签名以及包的大小与 SHA-256。Windows ZIP 和 Linux tar.gz 的所有成员必须在 `bundle/` 下，解包后以 `client-install.json` 核对安装身份。`1.4.0+26` 的通道候选和实际验证见[交接](../../maintenance/handoffs/2026-11-23-client-stable-release.md)。以下为原始开发记录。
+Windows、Android、Linux 的正式应用内 stable 为 `1.4.1+27`，已于 2026-11-26 签名发布。正式域名三份签名清单已验证。 发布工具要求真实源提交。客户端验证 Ed25519 签名以及包的大小与 SHA-256。Windows ZIP 和 Linux tar.gz 的所有成员必须在 `bundle/` 下，解包后以 `client-install.json` 核对安装身份。`1.4.0+26` 的通道候选和实际验证见[交接](../../maintenance/handoffs/2026-11-23-client-stable-release.md)。以下为原始开发记录。
 
 ## 历史：更新器实现与验收 2026-10-19
 

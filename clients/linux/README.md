@@ -1,6 +1,6 @@
 # Linux客户端
 
-本机成品为 `releases/1.4.0+26/LC_ELC-Linux-1.4.0+26.tar.gz`。解压后保留整个目录及执行权限。更新通道候选包已通过解包和 WSLg 首帧启动。桌面密钥存储、打印及完整升级仍待验收。 正式应用内 stable 为 `1.4.0+26`。手动包可从 [GitHub Release](https://github.com/XiaoxingCHN/lc_elc/releases/tag/client-v1.4.0%2B26) 公开下载。走查和更新状态见[交接](../../maintenance/handoffs/2026-11-23-client-stable-release.md)。
+本机成品为 `releases/1.4.1+27/LC_ELC-Linux-1.4.1+27.tar.gz`。解压后保留整个目录及执行权限。正式应用内 stable 为 `1.4.1+27`；本轮完成构建与通道包解包身份验证，未复测 WSLg 首帧。GitHub 仍提供旧的 `1.4.0+26` 手动包。发布记录见[交接](../../maintenance/handoffs/2026-11-26-client-1.4.1-27-channel-release.md)。
 
 ## 开发环境与既有构建说明
 
