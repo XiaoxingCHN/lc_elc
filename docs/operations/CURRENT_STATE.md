@@ -1,12 +1,25 @@
 # 当前状态与已知限制
 
+## 2026-11-26 客户端 1.4.1+27 三端候选
+
+- Windows、Android、Linux 已从当前源码构建，均通过完整测试；成品登记在 `clients/*/releases/1.4.1+27/` 与 `maintenance/registry/artifact-*-1.4.1-27.json`。
+- Android `versionCode=27`、证书 SHA-256 `8b4c2409…ff43`，与旧 stable 一致。桌面归档顶层与 `client-install.json` 已核对。
+- **未发布更新通道**，stable 仍是 `1.4.0+26`；未做真实设备覆盖安装。见[构建交接](../../maintenance/handoffs/2026-11-26-client-1.4.1-27-build.md)。
+
+## 2026-11-26 双源检索生产部署
+
+- `lab_catalog 19.0.2.0.25`、`lab_team_web 19.0.1.3.2` 已上线，`lab_workflow` 不变。Odoo 升级退出码 0、0 条 ERROR/Traceback，内网和公网新接口均到达 Odoo 会话校验。
+- 公网网关新 release `p3-public-20261126-dual` 只新增 `/lab/api/catalog/supplier_search` 精确 POST；`nginx -t` 通过并 reload，旧 release 保留。
+- 首次升级因部署包漏带 `odoo_restore.py` 中止，Odoo 停服约 11 小时；补齐后成功。数据与旧源码备份 `20261125T153327Z-before-upgrade` 保留。详见[部署交接](../../maintenance/handoffs/2026-11-26-dual-source-production-deploy.md)。
+- 未做真实账号浏览器检索；Flutter 源码已改但三端包未构建，stable 仍是 `1.4.0+26`。
+
 ## 2026-11-23 客户端 stable、网页库位树与 EDA
 
 | 组件 | 已证实的当前状态 |
 | --- | --- |
-| Windows x64、Android universal、Linux x64 | 本机成品和正式 stable 均为 `1.4.0+26`。HTTPS 三端签名清单已验证，build / sequence 均为 26。 |
+| Windows x64、Android universal、Linux x64 | 正式 stable 仍为 `1.4.0+26`。本机构建候选 `1.4.1+27` 三端已完成，套件 543 通过、5 跳过，Android 与 `1.4.0+26` 同证书；尚未签名发布到更新通道。 |
 | EDA 专业版 | 本机候选 `4.2.0`，按 `.eext` 导入。浏览器模拟宿主已验证，真实嘉立创宿主未验收。 |
-| 网页与 Odoo | 最近一次部署核验为 `lab_team_web 19.0.1.3.1`、`lab_workflow 19.0.2.0.5`、`lab_catalog 19.0.2.0.23`。`lab_catalog 19.0.2.0.24` 是本地候选。正式 EDA 入口已核对，缺密钥的请求返回 `MISSING_TOKEN`。 |
+| 网页与 Odoo | 2026-11-26 部署 `lab_catalog 19.0.2.0.25`、`lab_team_web 19.0.1.3.2`（联合检索，含 `19.0.2.0.24` 的 EDA 匹配修正）；`lab_workflow` 仍为 `19.0.2.0.5`。Odoo、nginx 和两个公网网关服务 active，内网与公网供应商接口已到达 Odoo。正式 EDA 入口已核对，缺密钥的请求返回 `MISSING_TOKEN`。 |
 
 - 三端 `1.4.0+26` 来自同一份冻结源，构建均通过 526 项测试，5 项跳过。仓位速览支持库位树、搜索与管理员更改上级。改名和停用仍在网页端。[构建交接](../../maintenance/handoffs/2026-11-23-client-eda-alignment.md)
 - Windows 和 Linux 手动安装包沿用原登记。应用内更新包需使用 `bundle/` 顶层，已另行打包并通过实际解包及首帧检查。Android 核对包名、版本和签名，覆盖安装待真机验证。

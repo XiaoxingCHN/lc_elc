@@ -1,0 +1,9 @@
+{
+  "file": "clients/android/releases/1.4.1+27/LC_ELC-Android-1.4.1+27.apk",
+  "bytes": 108107756,
+  "sha256": "2c511da8a0c2795ef1692abe46b910b3c4810c9da7f64db09ae06fd6af5fb06e",
+  "version": "1.4.1+27",
+  "source_manifest": "maintenance/registry/source-client-1.4.1-27-20261126.json",
+  "source_tree_sha256": "10fa0d5788896c63e2d390aea26cd24aad8cb3a2ab0f8d7ae0fe9a8324f22f6f",
+  "validation": "Built on Windows 11 with Flutter 3.47.7 and JDK 17; pub get, flutter test (543 pass, 5 skipped) and flutter build apk --release (arm64 + arm) all exit 0. versionCode 27, versionName 1.4.1; apksigner SHA-256 8b4c2409604fcd6fdd65dc5344afca7bffb81f07df2c77c210bcef1a78a9ff43 matches the prior installed release. AOT contains supplier_search. Not installed on a device."
+}

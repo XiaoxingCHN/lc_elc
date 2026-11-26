@@ -12,22 +12,40 @@ typedef LabCall = ({String path, Map<String, dynamic> params});
 /// only the transport is faked. No test ever touches a server, and no test can
 /// therefore be mistaken for real-stock acceptance.
 class FakeLabApi {
-  FakeLabApi({this.onCall});
+  FakeLabApi({this.onCall, this.onSupplierCall});
 
-  /// Handler invoked for every call. Throw [LabApiException] to simulate a
-  /// business failure, or `StateError` for an unexpected endpoint.
+  /// Handler invoked for local business calls. Throw [LabApiException] to
+  /// simulate a business failure, or `StateError` for an unexpected endpoint.
   Future<Map<String, dynamic>> Function(String path, Map<String, dynamic> params)?
       onCall;
+
+  /// Handler for the INDEPENDENT supplier half of a search.
+  ///
+  /// Kept separate so every pre-existing dual-source test keeps asserting only
+  /// the local payload. When absent, a benign `not_found` answer is returned:
+  /// the supplier endpoint is allowed to be undeployed while the client is
+  /// verified.
+  Future<Map<String, dynamic>> Function(String path, Map<String, dynamic> params)?
+      onSupplierCall;
 
   final List<LabCall> calls = <LabCall>[];
 
   Future<Map<String, dynamic>> call(String path, Map<String, dynamic> params) {
     calls.add((path: path, params: params));
-    final handler = onCall;
-    if (handler == null) {
-      throw StateError('FakeLabApi: unexpected call to $path (no handler installed)');
+    final supplier = path == LabApiRoutes.catalogSupplierSearch;
+    final handler = supplier ? onSupplierCall : onCall;
+    if (handler != null) return handler(path, params);
+    if (supplier) {
+      return Future<Map<String, dynamic>>.value(<String, dynamic>{
+        'kind': '',
+        'query': params['query'],
+        'status': 'not_found',
+        'coverage': 'first_page',
+        'items': <dynamic>[],
+        'message': '',
+      });
     }
-    return handler(path, params);
+    throw StateError('FakeLabApi: unexpected call to $path (no handler installed)');
   }
 
   LabApiClient get client => LabApiClient(call: call);

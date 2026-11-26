@@ -94,6 +94,11 @@ class ItemCard extends StatelessWidget {
                             text: displayCatalogCode(item.catalogCode),
                             tone: _TagTone.catalog,
                           ),
+                        if (item.hasSupplierFacts)
+                          _Tag(
+                            text: item.supplierOnly ? '立创资料' : '含立创资料',
+                            tone: _TagTone.catalog,
+                          ),
                         if (item.isLocalCard)
                           const _Tag(text: '本地物料', tone: _TagTone.local),
                         if (item.labTemplateIds.length > 1)
@@ -127,7 +132,9 @@ class ItemCard extends StatelessWidget {
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
-                              hasStock ? '内部库存 ${item.labQuantityLabel}' : '内部无库存',
+                              hasStock
+                                  ? '内部库存 ${item.labQuantityLabel}'
+                                  : (item.supplierOnly ? '实验室无库存' : '内部无库存'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.labelMedium?.copyWith(
@@ -142,7 +149,9 @@ class ItemCard extends StatelessWidget {
                         ],
                       ),
                       Text(
-                        item.catalogStockLabel,
+                        item.supplierOnly
+                            ? item.supplierStockLabel
+                            : item.catalogStockLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.labelSmall
@@ -165,7 +174,7 @@ class ItemCard extends StatelessWidget {
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               ),
                             ),
-                          if (onIssue != null)
+                          if (onIssue != null && item.hasStock)
                             TextButton.icon(
                               onPressed: onIssue,
                               icon: const Icon(Icons.outbox_outlined, size: 16),
@@ -252,8 +261,14 @@ class ItemListTile extends StatelessWidget {
                       <String>[
                         if (item.catalogCode.isNotEmpty)
                           displayCatalogCode(item.catalogCode),
-                        item.hasStock ? '内部 ${item.labQuantityLabel}' : '内部无库存',
-                        item.catalogStockLabel,
+                        if (item.hasSupplierFacts)
+                          item.supplierOnly ? '立创资料' : '含立创资料',
+                        item.hasStock
+                            ? '内部 ${item.labQuantityLabel}'
+                            : (item.supplierOnly ? '实验室无库存' : '内部无库存'),
+                        item.supplierOnly
+                            ? item.supplierStockLabel
+                            : item.catalogStockLabel,
                       ].join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -272,7 +287,7 @@ class ItemListTile extends StatelessWidget {
                   onPressed: onReceipt,
                   icon: const Icon(Icons.add_box_outlined),
                 ),
-              if (onIssue != null)
+              if (onIssue != null && item.hasStock)
                 IconButton(
                   tooltip: '领料',
                   onPressed: onIssue,

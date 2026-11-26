@@ -1,6 +1,8 @@
 # 当前发布入口
 
-**发布状态**（2026-11-23）。Windows、Android、Linux 的本机包和正式应用内 stable 均为 `1.4.0+26`。正式域名三份签名清单已验证。 EDA `4.2.0` 为手动导入包。桌面手动包直接包含程序文件，应用内通道包包含 `bundle/` 顶层。两种包的哈希独立登记。通道验证见[更新通道交接](../maintenance/handoffs/2026-11-23-client-stable-release.md)。
+**发布状态**（2026-11-26）。正式应用内 stable 仍为 `1.4.0+26`。本机已构建 `1.4.1+27` 三端候选并登记，尚未签名或推送到更新通道。正式域名三份 `1.4.0+26` 签名清单已验证。 EDA `4.2.0` 为手动导入包。桌面手动包直接包含程序文件，应用内通道包包含 `bundle/` 顶层。两种包的哈希独立登记。通道验证见[更新通道交接](../maintenance/handoffs/2026-11-23-client-stable-release.md)。
+
+> 2026-11-26：`1.4.1+27` 候选的 Windows、Android、Linux 均从双源检索源码构建，三端全套测试各 **543 通过 / 5 跳过**。Windows 37,759,293 B、Android 108,107,756 B、Linux 16,498,748 B。Android 证书与 `1.4.0+26` 一致。**未发布更新通道，未做真机覆盖安装**。记录见[构建交接](../maintenance/handoffs/2026-11-26-client-1.4.1-27-build.md)。
 
 > 2026-11-23：三端客户端升到 `1.4.0+26`，EDA 升到 `4.2.0`（均在主仓成品目录，客户端已上线 stable，EDA 手动导入）：仓位速览按真实层级展开/折叠、搜索保留祖先、写操作按 `can_manage_locations` 授权、新增「更改上级」且超时复用同一请求号、创建结果未知不自动重试；EDA 出库结果未知后保留原请求并阻止新出库、主按钮改为成对配色（深色 16.64:1）、连接入口统一「连接设置」、BOM 数量列不再逐字换行、弹窗限制并恢复焦点。三端 `flutter test` 526 通过 / 5 跳过，EDA 144 单测 + 18 打包测试通过。
 
@@ -16,7 +18,7 @@
 | 嘉立创EDA专业版 | 4.2.0（画图助手） | ../plugins/jlc-eda/releases/4.2.0/ | ../plugins/jlc-eda/ |
 | Odoo 历史归档修复包 | 2026-10-18 | ../server/releases/2026-10-18/ | ../server/ubuntu22.04/odoo_addons/ |
 
-本机三端 `1.4.0+26` 的文件和校验值见 [Windows](../maintenance/registry/artifact-windows-1.4.0+26.json)、[Android](../maintenance/registry/artifact-android-1.4.0+26.json) 和 [Linux](../maintenance/registry/artifact-linux-1.4.0+26.json) 的成品登记。EDA 见[构建交接](../maintenance/handoffs/2026-11-23-client-eda-alignment.md)。[GitHub 客户端 Release](https://github.com/XiaoxingCHN/lc_elc/releases/tag/client-v1.4.0%2B26) 提供 Linux x64 手动包。现有 Windows 和 Android 通过登录后的应用内 stable 分发。历史归档成品仍以旧清单及其校验值为准。
+本机三端 `1.4.0+26` 的文件和校验值见 [Windows](../maintenance/registry/artifact-windows-1.4.0+26.json)、[Android](../maintenance/registry/artifact-android-1.4.0+26.json) 和 [Linux](../maintenance/registry/artifact-linux-1.4.0+26.json) 的成品登记。`1.4.1+27` 候选见 [Windows](../maintenance/registry/artifact-windows-1.4.1-27.json)、[Android](../maintenance/registry/artifact-android-1.4.1-27.json)、[Linux](../maintenance/registry/artifact-linux-1.4.1-27.json)。EDA 见[构建交接](../maintenance/handoffs/2026-11-23-client-eda-alignment.md)。[GitHub 客户端 Release](https://github.com/XiaoxingCHN/lc_elc/releases/tag/client-v1.4.0%2B26) 提供 Linux x64 手动包。现有 Windows 和 Android 通过登录后的应用内 stable 分发。历史归档成品仍以旧清单及其校验值为准。
 
 发布物由Git排除，请按dependencies/README和离线载荷流程获取。不要只取Windows exe或Linux ELF，应保留完整同目录资源。
 

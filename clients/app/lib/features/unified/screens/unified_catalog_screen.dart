@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../models/catalog_query.dart';
+import '../models/catalog_supplier.dart';
 import '../models/unified_item.dart';
 import '../providers/catalog_providers.dart';
 import '../providers/offline_providers.dart';
@@ -266,6 +267,11 @@ class _CatalogBody extends ConsumerWidget {
         onRetry: () => unawaited(ref.read(catalogProvider.notifier).refresh()),
       );
     }
+    if (state.items.isEmpty && state.supplierLoading) {
+      // The LOCAL half finished with no rows; the supplier is still working.
+      // "No result" would be premature until both sources answered.
+      return const LoadingView(label: '本地暂无结果，正在查询立创商城…');
+    }
     if (state.isEmpty) {
       return _buildEmpty(context, ref, state);
     }
@@ -305,6 +311,7 @@ class _CatalogBody extends ConsumerWidget {
             ],
           ),
         ),
+        if (_supplierBanner(state) != null) _supplierBanner(state)!,
         // A fetch task this client stopped waiting for is still queryable even
         // when the new query has rows, so keep it visible with its own action.
         if (state.fetchStatus?.isStillRunning == true)
@@ -345,6 +352,50 @@ class _CatalogBody extends ConsumerWidget {
         ),
       ],
     );
+  }
+
+  /// Independent supplier state for the list header.
+  ///
+  /// This is never rendered as the list's error: the local rows below stay
+  /// browsable and actionable while the supplier is loading or unavailable.
+  Widget? _supplierBanner(CatalogState state) {
+    switch (state.supplier.status) {
+      case SupplierSearchStatus.loading:
+        return const StatusBanner(
+          message: '正在补入立创商城资料…',
+          tone: StatusTone.info,
+          dense: true,
+        );
+      case SupplierSearchStatus.unavailable:
+        return StatusBanner(
+          message: state.supplier.message.isNotEmpty
+              ? state.supplier.message
+              : '立创查询暂时不可用，本地结果不受影响。',
+          tone: StatusTone.warning,
+          dense: true,
+        );
+      case SupplierSearchStatus.notFound:
+        return const StatusBanner(
+          message: '立创未找到匹配器件，仅显示本地结果。',
+          tone: StatusTone.info,
+          dense: true,
+        );
+      case SupplierSearchStatus.skippedNonElectronic:
+        return const StatusBanner(
+          message: '立创资料：该商品不属于电子元器件。',
+          tone: StatusTone.notice,
+          dense: true,
+        );
+      case SupplierSearchStatus.invalid:
+        return const StatusBanner(
+          message: '立创未检索此类输入，仅显示本地结果。',
+          tone: StatusTone.info,
+          dense: true,
+        );
+      case SupplierSearchStatus.idle:
+      case SupplierSearchStatus.found:
+        return null;
+    }
   }
 
   void _openDetail(BuildContext context, UnifiedItem item) {
@@ -439,6 +490,20 @@ class _CatalogBody extends ConsumerWidget {
     // may ask about it again or start a new search.
     final running = status != null && status.isActive;
     final canFetch = suggestion != null && suggestion.isValid && !running;
+    final bothSourcesEmpty =
+        state.supplier.status == SupplierSearchStatus.notFound;
+    final supplierNote = switch (state.supplier.status) {
+      SupplierSearchStatus.notFound => '本地与立创均未找到匹配器件。',
+      SupplierSearchStatus.unavailable => state.supplier.message.isNotEmpty
+          ? state.supplier.message
+          : '立创查询暂时不可用，本地也没有匹配结果。',
+      SupplierSearchStatus.skippedNonElectronic => '立创资料：该商品不属于电子元器件。',
+      SupplierSearchStatus.invalid => '立创未检索此类输入。',
+      SupplierSearchStatus.loading => '正在查询立创商城…',
+      SupplierSearchStatus.idle ||
+      SupplierSearchStatus.found =>
+        '',
+    };
 
     final actions = <Widget>[
       if (canFetch)
@@ -468,7 +533,7 @@ class _CatalogBody extends ConsumerWidget {
       child: Column(
         children: <Widget>[
           EmptyView(
-            title: '没有匹配的器件',
+            title: bothSourcesEmpty ? '未找到器件' : '没有匹配的器件',
             subtitle: state.query.isFiltered
                 ? (state.query.text.trim().isEmpty
                       ? '当前条件：${state.query.description}。可清空筛选后重试。'
@@ -489,6 +554,17 @@ class _CatalogBody extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
               child: Text(
                 suggestion.message,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          if (supplierNote.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
+              child: Text(
+                supplierNote,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,

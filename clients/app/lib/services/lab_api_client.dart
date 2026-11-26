@@ -2,6 +2,7 @@ import 'package:uuid/uuid.dart';
 
 import '../features/unified/models/detail_models.dart';
 import '../features/unified/models/catalog_query.dart';
+import '../features/unified/models/catalog_supplier.dart';
 import '../features/unified/models/inventory.dart';
 import '../features/unified/models/json_read.dart';
 import '../features/unified/models/labels.dart';
@@ -39,6 +40,7 @@ class LabApiRoutes {
 
   // Catalog (one unified library - there is no second "lab library" endpoint).
   static const String catalogSearch = '/lab/api/catalog/search';
+  static const String catalogSupplierSearch = '/lab/api/catalog/supplier_search';
   static const String catalogFetch = '/lab/api/catalog/fetch';
   static const String catalogFetchStatus = '/lab/api/catalog/fetch_status';
   static const String catalogDetail = '/lab/api/catalog/detail';
@@ -93,6 +95,11 @@ class LabApiClient {
   /// Default page size the UI uses.
   static const int defaultPageSize = 50;
 
+  /// Supplier candidate pages are small: the contract caps them at 20 and the
+  /// first release only shows the short first page.
+  static const int defaultSupplierLimit = 10;
+  static const int maxSupplierLimit = 20;
+
   /// Drops null values, keeps empty strings/lists (the contract declares them).
   static Map<String, dynamic> _prune(Map<String, dynamic> params) {
     final result = <String, dynamic>{};
@@ -127,6 +134,37 @@ class LabApiClient {
       query.toSearchParams(cursor: cursor, limit: size),
     );
     return CatalogSearchPage.fromJson(data);
+  }
+
+  /// `/lab/api/catalog/supplier_search` - the SUPPLIER half of one search.
+  ///
+  /// This is a separate request on purpose: a slow, rate-limited or unavailable
+  /// supplier must never delay the local library. The response carries only
+  /// public component facts; supplier rows have no laboratory stock and no local
+  /// templates. Nothing here merges or writes anything - that is the caller's
+  /// explicit step ([mergeSupplierItems]).
+  ///
+  /// `limit` is clamped to the contract's 1..20, and an empty query never leaves
+  /// the client.
+  Future<SupplierSearchResult> supplierSearch(
+    String query, {
+    int limit = defaultSupplierLimit,
+  }) async {
+    final text = query.trim();
+    if (text.isEmpty) {
+      throw const LabApiException(
+        code: 'BAD_REQUEST',
+        message: '缺少要查询的器件编号或关键词。',
+      );
+    }
+    final data = await _invoke(
+      LabApiRoutes.catalogSupplierSearch,
+      <String, dynamic>{
+        'query': text,
+        'limit': limit.clamp(1, maxSupplierLimit),
+      },
+    );
+    return SupplierSearchResult.fromJson(data);
   }
 
   /// `/lab/api/catalog/fetch` - queue one exact C code / MPN for on-demand fetch.

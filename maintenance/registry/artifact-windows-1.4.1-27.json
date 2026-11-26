@@ -1,0 +1,9 @@
+{
+  "file": "clients/windows/releases/1.4.1+27/LC_ELC-Windows-1.4.1+27-x64.zip",
+  "bytes": 37759293,
+  "sha256": "4f4c1b97009cc33536b4c82ecf85e47c873a6f2eba1f654913450651387aae53",
+  "version": "1.4.1+27",
+  "source_manifest": "maintenance/registry/source-client-1.4.1-27-20261126.json",
+  "source_tree_sha256": "10fa0d5788896c63e2d390aea26cd24aad8cb3a2ab0f8d7ae0fe9a8324f22f6f",
+  "validation": "Built on Windows 11 with Flutter 3.47.7; pub get, flutter test (543 pass, 5 skipped) and flutter build windows --release all exit 0. Used PDFIUM_LOCAL_ARCHIVE=pdfium-win-x64-5200.tgz and a short build root. Archive top level and client-install.json (1.4.1, build 27) verified; AOT contains supplier_search. No native install/upgrade test."
+}

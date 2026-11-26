@@ -1,5 +1,17 @@
 # 变更记录
 
+## 2026-11-26 客户端 1.4.1+27 构建
+
+- Windows x64、Android universal、Linux x64 已完成 release 构建和三端全套 543 项测试（5 跳过）。Android 包名与 versionCode 27 正确，证书 SHA-256 与 `1.4.0+26` 一致。
+- 成品已登记，尚未推送到应用内更新通道；正式 stable 仍为 `1.4.0+26`。见[构建交接](maintenance/handoffs/2026-11-26-client-1.4.1-27-build.md)。
+
+## 2026-11-26 双源器件检索上线
+
+- Web 检索现在同时请求本地目录和立创。本地结果先绘制；同一 C 号只保留一张卡，本地名称、库存、SN 与立创资料、商城数量分别显示；独立立创卡片明确标为「实验室无库存」。
+- 新增 `/lab/api/catalog/supplier_search`，不写库存。C 号走官方 SMT，型号和关键词走立创候选；来源失败不阻断本地搜索。
+- 分类导航按电子元器件白名单根及后代过滤，PG ID 和旧分类链接保持不变。
+- 生产已部署 `lab_catalog 19.0.2.0.25`、`lab_team_web 19.0.1.3.2`，公网网关新增 `/lab/api/catalog/supplier_search` 精确 POST 放行。Flutter 共用源码已接入并行检索与同 C 合并，三端尚未构建。 [部署交接](maintenance/handoffs/2026-11-26-dual-source-production-deploy.md)
+
 ## 2026-11-23 三端 stable 发布
 
 - Windows、Android、Linux 应用内更新已上线 `1.4.0+26`。正式域名三份 Ed25519 清单和生产包哈希已验证。 [部署记录](maintenance/handoffs/2026-11-23-client-stable-release.md)

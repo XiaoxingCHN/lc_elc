@@ -9,8 +9,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../models/lab_api_exception.dart';
 import '../models/catalog_query.dart';
+import '../models/catalog_supplier.dart';
 import '../models/identity.dart';
 import '../models/unified_item.dart';
+import '../providers/catalog_providers.dart';
 import '../providers/lab_errors.dart';
 import '../providers/unified_providers.dart';
 
@@ -125,6 +127,13 @@ class CatalogSuggestionGroup {
 
   bool get hasLocalArchives => archiveCount > 0;
 
+  /// True when EVERY variant exists only because the supplier answered.
+  late final bool supplierOnly = items.every((item) => item.supplierOnly);
+
+  /// True when at least one variant carries supplier facts.
+  late final bool hasSupplierFacts =
+      items.any((item) => item.hasSupplierFacts);
+
   /// Text written back into the field after a pick (the code when there is one).
   String get displayLabel => code.isNotEmpty ? code : title;
 
@@ -135,9 +144,17 @@ class CatalogSuggestionGroup {
         ? ''
         : formatSuggestionQuantity(catalogStock!);
     return <String>[
-      hasLocalStock ? '本地库存 $local' : '本地无库存',
-      hasLocalArchives ? '已有档案 $archiveCount 个' : '暂无档案',
-      if (catalogStock != null) '供货 $supplier（非本地库存）',
+      // A supplier-only candidate is explicitly not a laboratory material.
+      if (supplierOnly) '立创资料',
+      supplierOnly
+          ? '实验室无库存'
+          : (hasLocalStock ? '本地库存 $local' : '本地无库存'),
+      if (!supplierOnly && hasLocalArchives) '已有档案 $archiveCount 个',
+      if (!supplierOnly && !hasLocalArchives) '暂无档案',
+      if (catalogStock != null)
+        supplierOnly
+            ? '立创商城库存 $supplier（非本地库存）'
+            : '供货 $supplier（非本地库存）',
     ];
   }
 
@@ -289,6 +306,17 @@ class CatalogSuggestFieldState extends ConsumerState<CatalogSuggestField> {
 
   _SuggestStatus _status = _SuggestStatus.idle;
   List<CatalogSuggestionGroup> _groups = const <CatalogSuggestionGroup>[];
+
+  /// The two independent halves of the current suggestion search.
+  ///
+  /// Local rows paint as soon as they arrive; supplier rows are merged into the
+  /// SAME groups when they arrive. [CatalogSuggestField.didUpdateWidget] /
+  /// [_resetResults] forget both, and every response checks [_seq] so a stale
+  /// supplier answer can never reopen or overwrite a newer query.
+  List<UnifiedItem> _localItems = const <UnifiedItem>[];
+  List<UnifiedItem> _supplierItems = const <UnifiedItem>[];
+  SupplierSearchState _supplier = const SupplierSearchState();
+  int _localReadySeq = 0;
   /// One stable key per catalog code.
   ///
   /// A fresh GlobalKey per search response destroyed and rebuilt every row,
@@ -463,12 +491,23 @@ class CatalogSuggestFieldState extends ConsumerState<CatalogSuggestField> {
 
   Future<void> _search(int seq, String term) async {
     if (!mounted || seq != _seq || !widget.enabled) return;
+
+    // The supplier runs in parallel. It only writes its own state, so a slow /
+    // limited / missing supplier can never hold back or empty the local rows.
+    final supplierText = supplierSearchQuery(term);
+    if (supplierText != null) _startSupplier(seq, supplierText);
+
     try {
       final page = await ref
           .read(labApiProvider)
           .search(CatalogQuery(text: term), limit: widget.limit);
       if (!mounted || seq != _seq || !widget.enabled) return;
-      final groups = groupCatalogSuggestions(page.items, limit: widget.limit);
+      _localItems = page.items;
+      _localReadySeq = seq;
+      final groups = groupCatalogSuggestions(
+        mergeSupplierItems(_localItems, _supplierItems),
+        limit: widget.limit,
+      );
       setState(() {
         _groups = groups;
         _active = null;
@@ -501,6 +540,75 @@ class CatalogSuggestFieldState extends ConsumerState<CatalogSuggestField> {
       });
       _openPanel();
     }
+  }
+
+  void _startSupplier(int seq, String text) {
+    _supplier = SupplierSearchState(
+      status: SupplierSearchStatus.loading,
+      query: text,
+    );
+    _supplierItems = const <UnifiedItem>[];
+    unawaited(_loadSupplier(seq, text));
+  }
+
+  Future<void> _loadSupplier(int seq, String text) async {
+    try {
+      final result = await ref
+          .read(catalogSupplierSearchProvider)(text, limit: widget.limit)
+          .timeout(const Duration(seconds: 6));
+      if (!mounted || seq != _seq || !widget.enabled) return;
+      _supplier = SupplierSearchState.fromResult(result);
+      _supplierItems = result.items;
+      if (_localReadySeq == seq) {
+        _applyGroups(seq);
+      } else {
+        setState(() {});
+      }
+      _openPanel();
+    } on TimeoutException {
+      _failSupplier(seq, '立创查询超时，本地结果不受影响。');
+    } on LabApiException catch (error) {
+      final message = error.message.trim();
+      _failSupplier(
+        seq,
+        message.isEmpty ? '立创查询暂时不可用，本地结果不受影响。' : '立创查询暂时不可用：$message',
+      );
+    } catch (_) {
+      _failSupplier(seq, '立创查询暂时不可用，本地结果不受影响。');
+    }
+  }
+
+  void _failSupplier(int seq, String message) {
+    if (!mounted || seq != _seq || !widget.enabled) return;
+    _supplier = SupplierSearchState(
+      status: SupplierSearchStatus.unavailable,
+      kind: _supplier.kind,
+      query: _supplier.query,
+      coverage: _supplier.coverage,
+      message: message,
+    );
+    _supplierItems = const <UnifiedItem>[];
+    if (_localReadySeq == seq) {
+      _applyGroups(seq);
+    } else {
+      setState(() {});
+    }
+    _openPanel();
+  }
+
+  /// Re-groups the SAME local rows together with the supplier rows.
+  void _applyGroups(int seq) {
+    if (!mounted || seq != _seq || !widget.enabled) return;
+    if (_status == _SuggestStatus.error) return;
+    final groups = groupCatalogSuggestions(
+      mergeSupplierItems(_localItems, _supplierItems),
+      limit: widget.limit,
+    );
+    setState(() {
+      _groups = groups;
+      _active = null;
+      _status = groups.isEmpty ? _SuggestStatus.empty : _SuggestStatus.results;
+    });
   }
 
   /// Re-runs the search for the text currently in the field.
@@ -564,6 +672,10 @@ class CatalogSuggestFieldState extends ConsumerState<CatalogSuggestField> {
     _errorCode = null;
     _errorMessage = null;
     _suggestion = null;
+    _localItems = const <UnifiedItem>[];
+    _supplierItems = const <UnifiedItem>[];
+    _supplier = const SupplierSearchState();
+    _localReadySeq = 0;
     if (_status != _SuggestStatus.loading) _status = _SuggestStatus.idle;
   }
 
@@ -752,6 +864,15 @@ class CatalogSuggestFieldState extends ConsumerState<CatalogSuggestField> {
                 '也可以继续扫码或新建器件。',
                 style: theme.textTheme.bodySmall,
               ),
+              if (_supplierEmptyText() != null) ...<Widget>[
+                const SizedBox(height: 4),
+                Text(
+                  _supplierEmptyText()!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
               if (canFetch) ...<Widget>[
                 if (suggestion.message.isNotEmpty) ...<Widget>[
                   const SizedBox(height: 6),
@@ -796,13 +917,62 @@ class CatalogSuggestFieldState extends ConsumerState<CatalogSuggestField> {
           ),
         );
       case _SuggestStatus.results:
+        final notice = _supplierNotice();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            if (notice != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                child: Text(
+                  notice,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             for (var index = 0; index < _groups.length; index++)
               _buildRow(theme, index),
           ],
         );
+    }
+  }
+
+  /// Supplier state BELOW local results. It is informational, never an error:
+/// the local rows above it stay selectable.
+String? _supplierNotice() {
+    switch (_supplier.status) {
+      case SupplierSearchStatus.loading:
+        return '正在补入立创商城资料…';
+      case SupplierSearchStatus.unavailable:
+        return '立创查询暂时不可用，仅显示本地结果。';
+      case SupplierSearchStatus.skippedNonElectronic:
+        return '立创资料：该商品不属于电子元器件。';
+      case SupplierSearchStatus.invalid:
+        return '立创未检索此类输入，仅显示本地结果。';
+      case SupplierSearchStatus.idle:
+      case SupplierSearchStatus.found:
+      case SupplierSearchStatus.notFound:
+        return null;
+    }
+  }
+
+  /// Supplier state when the LOCAL half returned zero rows.
+  String? _supplierEmptyText() {
+    switch (_supplier.status) {
+      case SupplierSearchStatus.loading:
+        return '本地无匹配，正在查询立创商城…';
+      case SupplierSearchStatus.unavailable:
+        return '立创查询暂时不可用，本地也无匹配。';
+      case SupplierSearchStatus.notFound:
+        return '本地与立创均未找到匹配器件。';
+      case SupplierSearchStatus.skippedNonElectronic:
+        return '立创资料：该商品不属于电子元器件。';
+      case SupplierSearchStatus.invalid:
+        return '立创未检索此类输入。';
+      case SupplierSearchStatus.idle:
+      case SupplierSearchStatus.found:
+        return null;
     }
   }
 

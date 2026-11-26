@@ -1,5 +1,9 @@
 # 当前维护交接
 
+- [客户端 1.4.1+27 三端构建](handoffs/2026-11-26-client-1.4.1-27-build.md)记录三端成品、哈希、构建环境和未发布状态。
+- [双源检索生产部署](handoffs/2026-11-26-dual-source-production-deploy.md)记录两模块上线、网关放行、11 小时停服故障及回滚点。
+- [双源器件检索实现](handoffs/2026-11-25-dual-source-catalog-search-implementation.md)记录候选模块、Web 本地优先合并、供应商端点和未验证项。
+- [公网库存入口恢复](handoffs/2026-11-25-public-tunnel-recovery.md)记录 Cloudflare 530、Connector 重连和恢复复测。
 - [三端构建与 EDA 对齐](handoffs/2026-11-23-client-eda-alignment.md)记录功能、成品和验收范围。
 - [应用内更新通道](handoffs/2026-11-23-client-stable-release.md)记录正式 stable、签名来源及备份。
 - [网页库位树](handoffs/2026-11-22-warehouse-location-tree.md)记录已上线模块、权限和生产备份。

@@ -223,7 +223,7 @@ void main() {
         1,
         reason: 'the superseded keystroke never reaches the server',
       );
-      expect(api.calls.single.params['query'], 'C12');
+      expect(api.onlyParams(LabApiRoutes.catalogSearch)['query'], 'C12');
       expect(find.text('C12'), findsWidgets);
       expect(find.text('C1'), findsNothing);
     });
@@ -605,7 +605,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 260));
       await tester.pump();
       expect(api.countFor(LabApiRoutes.catalogSearch), 1);
-      expect(api.calls.single.params['query'], 'C12');
+      expect(api.onlyParams(LabApiRoutes.catalogSearch)['query'], 'C12');
     });
 
     testWidgets('read-only mode blocks typing and closes any open panel', (

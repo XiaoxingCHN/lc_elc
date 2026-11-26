@@ -1,0 +1,9 @@
+{
+  "file": "clients/linux/releases/1.4.1+27/LC_ELC-Linux-1.4.1+27.tar.gz",
+  "bytes": 16498748,
+  "sha256": "b8d688c2d9c0546c31c2ff8e6be2370eaf831db10192a01a7e3b4e72bb47eaa5",
+  "version": "1.4.1+27",
+  "source_manifest": "maintenance/registry/source-client-1.4.1-27-20261126.json",
+  "source_tree_sha256": "10fa0d5788896c63e2d390aea26cd24aad8cb3a2ab0f8d7ae0fe9a8324f22f6f",
+  "validation": "Built in WSL Ubuntu 22.04 with Flutter 3.47.7, private sysroot and pdfium; pub get, flutter test (543 pass, 5 skipped) and flutter build linux --release all exit 0. Archive top level and client-install.json (1.4.1, build 27) verified; executable mode retained; AOT contains supplier_search. No WSLg first-frame or native upgrade test this round."
+}

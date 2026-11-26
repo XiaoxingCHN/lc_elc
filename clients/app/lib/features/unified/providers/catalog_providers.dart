@@ -6,7 +6,7 @@ import '../../../models/lab_api_exception.dart';
 import '../../../services/lab_api_client.dart';
 import '../models/detail_models.dart';
 import '../models/catalog_query.dart';
-import '../models/identity.dart';
+import '../models/catalog_supplier.dart';
 import '../models/unified_item.dart';
 import 'cache_writer_providers.dart';
 import 'catalog_fetch_controller.dart';
@@ -29,6 +29,7 @@ class CatalogState {
     this.fetchSuggestion,
     this.fetchStatus,
     this.fetchBusy = false,
+    this.supplier = const SupplierSearchState(),
   });
 
   final CatalogQuery query;
@@ -62,10 +63,21 @@ class CatalogState {
   /// True while the fetch request itself (not the polling) is in flight.
   final bool fetchBusy;
 
+  /// The INDEPENDENT supplier half of this search.
+  ///
+  /// It is deliberately not folded into [error] or [loading]: the local list is
+  /// complete and usable while this still says `loading`, `unavailable` or
+  /// `notFound`.
+  final SupplierSearchState supplier;
+
   bool get hasMore => nextCursor != null && nextCursor!.isNotEmpty;
 
-  /// True only when the server really answered with zero rows and no error.
-  bool get isEmpty => items.isEmpty && !loading && error == null;
+  bool get supplierLoading => supplier.isLoading;
+
+  /// True only when the server really answered with zero rows and no error AND
+  /// the supplier half is not still in flight.
+  bool get isEmpty =>
+      items.isEmpty && !loading && error == null && !supplierLoading;
 
   bool get hasError => error != null;
 
@@ -85,6 +97,7 @@ class CatalogState {
     Object? fetchSuggestion = _unset,
     Object? fetchStatus = _unset,
     bool? fetchBusy,
+    SupplierSearchState? supplier,
   }) {
     return CatalogState(
       query: query ?? this.query,
@@ -105,6 +118,7 @@ class CatalogState {
           ? this.fetchStatus
           : fetchStatus as CatalogFetchStatus?,
       fetchBusy: fetchBusy ?? this.fetchBusy,
+      supplier: supplier ?? this.supplier,
     );
   }
 
@@ -135,9 +149,13 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
     void Function(List<UnifiedItem> items)? onPageLoaded,
     Duration fetchPollInterval = const Duration(seconds: 1),
     int maxFetchPolls = 60,
+    SupplierSearchCall? supplierSearch,
+    Duration supplierTimeout = const Duration(seconds: 6),
   })  : _api = api,
         _pageSize = pageSize.clamp(1, LabApiClient.maxPageSize),
         _onPageLoaded = onPageLoaded,
+        _supplierSearch = supplierSearch,
+        _supplierTimeout = supplierTimeout,
         super(CatalogState(query: initialQuery)) {
     _fetch = CatalogFetchController(
       api: _api,
@@ -150,6 +168,11 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
 
   final LabApiClient _api;
   final int _pageSize;
+
+  /// The independent supplier request, or `null` for a local-only notifier
+  /// (unit tests of paging/fetch keep this seam).
+  final SupplierSearchCall? _supplierSearch;
+  final Duration _supplierTimeout;
 
   /// The ONE fetch behind the search screen; receipt and detail screens own
   /// their own controller so no screen can start a fetch for another screen's
@@ -174,6 +197,14 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
   /// Guards against a stale response overwriting a newer query's results.
   int _requestToken = 0;
 
+  /// Token whose LOCAL first page is already on screen. A supplier response
+  /// that arrives earlier is held until this token matches, so supplier-only
+  /// cards can never paint before the local result.
+  int _localReadyToken = 0;
+
+  /// A supplier answer that arrived before the local first page.
+  ({int token, SupplierSearchResult result})? _pendingSupplier;
+
   /// Identity of the rows already on screen (merge protection).
   final Set<String> _seenKeys = <String>{};
 
@@ -187,10 +218,13 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
   /// carried into the new state so the operator can ask about it later. A
   /// settled (terminal) status belongs to the query being left and is dropped.
   Future<void> updateQuery(CatalogQuery query) {
-    _requestToken++;
+    final token = ++_requestToken;
     _seenKeys.clear();
+    _localReadyToken = 0;
+    _pendingSupplier = null;
     _fetch.cancel();
     final keptFetchStatus = _fetch.status;
+    final supplierText = _supplierQueryFor(query);
     state = state.copyWith(
       query: query,
       items: const <UnifiedItem>[],
@@ -203,8 +237,14 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
       fetchSuggestion: null,
       fetchStatus: keptFetchStatus,
       fetchBusy: false,
+      supplier: supplierText == null
+          ? const SupplierSearchState()
+          : SupplierSearchState(
+              status: SupplierSearchStatus.loading,
+              query: supplierText,
+            ),
     );
-    return _loadFirstPage(_requestToken);
+    return _startBothSources(token, supplierText);
   }
 
   /// Queues one exact C code / MPN for on-demand fetch and follows its state.
@@ -242,8 +282,11 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
 
   /// Reloads the first page of the current query (used after a write).
   Future<void> refresh() {
-    _requestToken++;
+    final token = ++_requestToken;
     _seenKeys.clear();
+    _localReadyToken = 0;
+    _pendingSupplier = null;
+    final supplierText = _supplierQueryFor(state.query);
     state = state.copyWith(
       items: const <UnifiedItem>[],
       nextCursor: null,
@@ -251,8 +294,31 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
       loadingMore: false,
       error: null,
       errorCode: null,
+      supplier: supplierText == null
+          ? const SupplierSearchState()
+          : SupplierSearchState(
+              status: SupplierSearchStatus.loading,
+              query: supplierText,
+            ),
     );
-    return _loadFirstPage(_requestToken);
+    return _startBothSources(token, supplierText);
+  }
+
+  String? _supplierQueryFor(CatalogQuery query) {
+    if (_supplierSearch == null) return null;
+    return supplierSearchQuery(query.text);
+  }
+
+  /// Runs the local and supplier requests CONCURRENTLY.
+  ///
+  /// Neither future is allowed to fail the other: `_loadFirstPage` and
+  /// `_loadSupplier` catch their own errors and only write their own state.
+  Future<void> _startBothSources(int token, String? supplierText) {
+    final futures = <Future<void>>[_loadFirstPage(token)];
+    if (supplierText != null) {
+      futures.add(_loadSupplier(token, supplierText));
+    }
+    return Future.wait(futures);
   }
 
   /// Appends the next page (no-op while a request is running or at the end).
@@ -266,7 +332,7 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
       if (token != _requestToken) return;
       _onPageLoaded?.call(page.items);
       state = state.copyWith(
-        items: _append(state.items, page.items),
+        items: _appendLocal(state.items, page.items),
         nextCursor: page.nextCursor,
         total: page.total > 0 ? page.total : state.total,
         loading: false,
@@ -288,8 +354,22 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
       final page = await _api.search(state.query, limit: _pageSize);
       if (token != _requestToken) return;
       _onPageLoaded?.call(page.items);
+      _localReadyToken = token;
+      var items = _appendLocal(const <UnifiedItem>[], page.items);
+      final pending = _pendingSupplier;
+      if (pending != null && pending.token == token) {
+        items = mergeSupplierItems(
+          items,
+          pending.result.items,
+          stockOnly: state.query.stockOnly,
+        );
+        _seenKeys
+          ..clear()
+          ..addAll(items.map((item) => item.itemKey));
+        _pendingSupplier = null;
+      }
       state = state.copyWith(
-        items: _append(const <UnifiedItem>[], page.items),
+        items: items,
         nextCursor: page.nextCursor,
         total: page.total,
         loading: false,
@@ -318,23 +398,103 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
     }
   }
 
-  /// De-duplicates by canonical identity while preserving server order.
-  List<UnifiedItem> _append(List<UnifiedItem> existing, List<UnifiedItem> incoming) {
-    final result = List<UnifiedItem>.of(existing);
-    for (final item in incoming) {
-      // A row with no usable identity is kept as its own card: merging two
-      // unidentified rows could hide a real component.
-      if (identityKindOf(item.itemKey) == IdentityKind.unknown) {
-        result.add(item);
-        continue;
-      }
-      if (_seenKeys.add(item.itemKey)) {
-        result.add(item);
-      }
+  /// Fetches the supplier half. It never touches the local list's error state.
+  Future<void> _loadSupplier(int token, String text) async {
+    final call = _supplierSearch;
+    if (call == null) return;
+    try {
+      final result = await call(
+        text,
+        limit: LabApiClient.defaultSupplierLimit,
+      ).timeout(_supplierTimeout);
+      if (!mounted || token != _requestToken) return;
+      _applySupplierResult(token, result);
+    } on TimeoutException {
+      _failSupplier(token, '立创查询超时，本地结果不受影响。');
+    } on LabApiException catch (error) {
+      final message = error.message.trim();
+      _failSupplier(
+        token,
+        message.isEmpty ? '立创查询暂时不可用，本地结果不受影响。' : '立创查询暂时不可用：$message',
+      );
+    } catch (_) {
+      _failSupplier(token, '立创查询暂时不可用，本地结果不受影响。');
     }
+  }
+
+  void _applySupplierResult(int token, SupplierSearchResult result) {
+    state = state.copyWith(supplier: SupplierSearchState.fromResult(result));
+    if (_localReadyToken != token) {
+      // The local first page is still in flight. Hold the supplier rows so the
+      // screen paints local results first; the local completion merges them.
+      _pendingSupplier = (token: token, result: result);
+      return;
+    }
+    _mergeSupplierRows(result);
+  }
+
+  void _mergeSupplierRows(SupplierSearchResult result) {
+    final items = mergeSupplierItems(
+      state.items,
+      result.items,
+      stockOnly: state.query.stockOnly,
+    );
+    _seenKeys
+      ..clear()
+      ..addAll(items.map((item) => item.itemKey));
+    state = state.copyWith(items: items);
+  }
+
+  void _failSupplier(int token, String message) {
+    if (!mounted || token != _requestToken) return;
+    _pendingSupplier = null;
+    state = state.copyWith(
+      supplier: SupplierSearchState(
+        status: SupplierSearchStatus.unavailable,
+        kind: state.supplier.kind,
+        query: state.supplier.query,
+        coverage: state.supplier.coverage,
+        message: message,
+      ),
+    );
+  }
+
+  /// Appends LOCAL rows, upgrading a supplier-only card in place.
+  ///
+  /// De-duplication is by canonical C code first (a local page may arrive after
+  /// the supplier already showed that code), then by identity for rows without a
+  /// usable code. Rows with no identity at all are never merged.
+  List<UnifiedItem> _appendLocal(
+    List<UnifiedItem> existing,
+    List<UnifiedItem> incoming,
+  ) {
+    final result = mergeLocalItems(existing, incoming);
+    _seenKeys
+      ..clear()
+      ..addAll(result.map((item) => item.itemKey));
     return result;
   }
 }
+
+/// The supplier half of a catalog search.
+///
+/// A function seam (not a widget seam): the same search runs from the catalog
+/// screen and from every shared picker field. Tests override this provider to
+/// emulate the supplier without any network.
+typedef SupplierSearchCall = Future<SupplierSearchResult> Function(
+  String query, {
+  int limit,
+});
+
+final catalogSupplierSearchProvider = Provider<SupplierSearchCall>((ref) {
+  // Account / server / database / company switches rebuild the API client and
+  // therefore this function; old in-flight supplier responses are discarded by
+  // the notifier / field sequence guards.
+  ref.watch(effectiveSessionScopeProvider);
+  final api = ref.watch(labApiProvider);
+  return (query, {int limit = LabApiClient.defaultSupplierLimit}) =>
+      api.supplierSearch(query, limit: limit);
+});
 
 /// The unified list, wired to the authenticated API and auto-refreshed after a
 /// successful stock write.
@@ -350,6 +510,7 @@ final catalogProvider = StateNotifierProvider<CatalogNotifier, CatalogState>((re
     // can offer the offline library (business fields are stripped by the store).
     // Fire-and-forget through the writer seam: no disk I/O on the UI path.
     onPageLoaded: cacheWriter.savePublicPage,
+    supplierSearch: ref.watch(catalogSupplierSearchProvider),
   );
 
   ref.listen<DataRevision>(dataRevisionProvider, (previous, next) {

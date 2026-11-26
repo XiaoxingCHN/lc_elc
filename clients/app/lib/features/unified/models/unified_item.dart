@@ -42,6 +42,10 @@ class UnifiedItem {
     required this.catalogStock,
     required this.parameters,
     required this.revision,
+    this.source = '',
+    this.supplierStatus = '',
+    this.supplierSources = const <String>[],
+    this.supplierOnly = false,
     this.raw = const <String, dynamic>{},
   });
 
@@ -100,10 +104,33 @@ class UnifiedItem {
   /// Inventory/catalog revision the row was computed from.
   final String revision;
 
+  /// Supplier provenance of a merged card: `lcsc_smt` or `lcsc_search`.
+  final String source;
+
+  /// Supplier readiness (`ready`), when the supplier answered.
+  final String supplierStatus;
+
+  /// Every supplier source that contributed facts to this card.
+  final List<String> supplierSources;
+
+  /// True only when this card exists ONLY because the supplier answered.
+  ///
+  /// A merged local card is never supplier-only: its identity, archives and
+  /// stock come from the laboratory. This flag is what the "stock only" filter
+  /// and the card layout use to decide whether a row may be shown at all.
+  final bool supplierOnly;
+
   /// The untouched server row (diagnostics and forward compatibility).
   final Map<String, dynamic> raw;
 
   IdentityKind get identityKind => identityKindOf(itemKey);
+
+  /// True when supplier facts were merged into this card.
+  bool get hasSupplierFacts =>
+      supplierOnly ||
+      source.isNotEmpty ||
+      supplierStatus.isNotEmpty ||
+      supplierSources.isNotEmpty;
 
   bool get isCatalogCard => identityKind == IdentityKind.catalog;
   bool get isLocalCard => identityKind == IdentityKind.lab;
@@ -139,7 +166,10 @@ class UnifiedItem {
         if (imageAlternateUrl != null) imageAlternateUrl!,
       ];
 
-  factory UnifiedItem.fromJson(Map<String, dynamic> json) {
+  factory UnifiedItem.fromJson(
+    Map<String, dynamic> json, {
+    bool supplierOnly = false,
+  }) {
     final catalogCode = normalizeCatalogCode(
       firstValue(json, const ['catalog_code', 'lcsc_code', 'code']),
     );
@@ -157,6 +187,12 @@ class UnifiedItem {
         singleTemplate > 0 &&
         !templateIds.contains(singleTemplate)) {
       templateIds.add(singleTemplate);
+    }
+
+    final source = firstString(json, const ['source']) ?? '';
+    final supplierSources = asStringList(json['supplier_sources']);
+    if (source.isNotEmpty && !supplierSources.contains(source)) {
+      supplierSources.add(source);
     }
 
     return UnifiedItem(
@@ -199,6 +235,11 @@ class UnifiedItem {
           firstDouble(json, const ['catalog_stock', 'mall_stock', 'stock']),
       parameters: UnifiedParameter.listFrom(json['parameters'] ?? json['params']),
       revision: firstString(json, const ['revision', 'inventory_revision']) ?? '',
+      source: source,
+      supplierStatus:
+          firstString(json, const ['supplier_status', 'supplierStatus']) ?? '',
+      supplierSources: supplierSources,
+      supplierOnly: supplierOnly || asBool(json['supplier_only']),
       raw: json,
     );
   }
@@ -214,6 +255,12 @@ class UnifiedItem {
   String get catalogStockLabel => catalogStock == null
       ? '未采集'
       : '立创现货 ${formatQuantity(catalogStock!)}';
+
+  /// Supplier-only cards label the mall number explicitly; it is never the
+  /// laboratory's quantity.
+  String get supplierStockLabel => catalogStock == null
+      ? '立创商城库存 未知'
+      : '立创商城库存 ${formatQuantity(catalogStock!)}';
 }
 
 /// One catalog parameter (`容值 = 10uF`).

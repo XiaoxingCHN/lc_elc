@@ -20,6 +20,8 @@
 
 ## 未来规划
 
+- [新版策划 · 本地库与立创库联合检索](requirements/NEXT_RELEASE_CATALOG_SEARCH_PLAN.md) · 实施中，服务端与 Web 候选已实现。
+- [项目用料与到货跟踪](requirements/NEXT_RELEASE_PROJECT_MATERIALS_PLAN.md) · 独立规划，待评审。
 - [打印接口与精臣功能包](requirements/OPTIONAL_PRINTER_PACK_PLAN.md) · 暂缓。计划将精臣直打拆成独立功能包，公开其他打印机的接入协议。
 
 原始长文档在local/archive/docs-original，可能过时，不应替代上述当前说明。API契约如果与源发生冲突以已测试服务端实际实现为准，修改者需同步维护契约与消费者。
