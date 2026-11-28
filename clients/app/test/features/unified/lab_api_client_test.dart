@@ -250,9 +250,9 @@ void main() {
         requestKey: 'KEY-2',
         borrowerId: 42,
         project: '项目A',
-        lines: <({int bagId, double quantity})>[
-          (bagId: 11, quantity: 5),
-          (bagId: 12, quantity: 2.5),
+        lines: <({int bagId, double? quantity, bool wholeBag})>[
+          (bagId: 11, quantity: 5, wholeBag: false),
+          (bagId: 12, quantity: 2.5, wholeBag: false),
         ],
         note: '',
       );

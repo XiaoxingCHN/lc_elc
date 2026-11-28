@@ -12,6 +12,7 @@ import '../providers/inventory_providers.dart';
 import '../providers/unified_providers.dart';
 import '../unified_routes.dart';
 import '../widgets/item_picker.dart';
+import '../widgets/scan_input.dart';
 import '../widgets/status_banner.dart';
 import '../widgets/status_views.dart';
 
@@ -25,10 +26,20 @@ import '../widgets/status_views.dart';
 ///     somebody else - the ACTOR is still recorded by the server from the
 ///     authenticated session, so a manager can never be logged as the borrower.
 class IssueScreen extends ConsumerStatefulWidget {
-  const IssueScreen({super.key, this.initialItemKey, this.initialItemName});
+  const IssueScreen({
+    super.key,
+    this.initialItemKey,
+    this.initialItemName,
+    this.initialBagId,
+    this.initialWholeBag = false,
+  });
 
   final String? initialItemKey;
   final String? initialItemName;
+
+  /// 从袋详情/扫码进入时预选的整袋。
+  final int? initialBagId;
+  final bool initialWholeBag;
 
   @override
   ConsumerState<IssueScreen> createState() => _IssueScreenState();
@@ -40,6 +51,7 @@ class _IssueScreenState extends ConsumerState<IssueScreen> {
   final Map<int, TextEditingController> _quantities =
       <int, TextEditingController>{};
   bool _prefilled = false;
+  bool _autoBagDone = false;
 
   @override
   void initState() {
@@ -68,6 +80,54 @@ class _IssueScreenState extends ConsumerState<IssueScreen> {
 
   TextEditingController _controllerFor(int bagId) {
     return _quantities.putIfAbsent(bagId, () => TextEditingController());
+  }
+
+  /// 等器件详情加载后，把路由带来的袋自动加入为整袋行。
+  void _applyInitialBag(CatalogDetail detail) {
+    if (_autoBagDone || widget.initialBagId == null) return;
+    _autoBagDone = true;
+    LabBag? match;
+    for (final bag in detail.bags) {
+      if (bag.id == widget.initialBagId) {
+        match = bag;
+        break;
+      }
+    }
+    if (match == null) return;
+    final bag = match;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(issueControllerProvider.notifier).addBag(bag);
+    });
+  }
+
+  /// 扫袋码：识别为实物袋后直接进入整袋领用，不再找器件/填数量。
+  Future<void> _scanBag(String raw) async {
+    try {
+      final resolved = await ref.read(labApiProvider).resolveCode(raw);
+      if (!mounted) return;
+      final bagId = resolved.bag?.id;
+      if (resolved.isBag && bagId != null && resolved.itemKey.isNotEmpty) {
+        context.pushReplacement(
+          UnifiedRoutes.issueWholeBag(resolved.itemKey, bagId),
+        );
+        return;
+      }
+      if (resolved.itemKey.isNotEmpty) {
+        ref
+            .read(issueControllerProvider.notifier)
+            .setItem(itemKey: resolved.itemKey);
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('没有识别出袋码或器件：${resolved.displayKind}')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('扫码解析失败：$error')),
+      );
+    }
   }
 
   Future<void> _pickItem() async {
@@ -164,6 +224,20 @@ class _IssueScreenState extends ConsumerState<IssueScreen> {
           Card(
             child: Padding(
               padding: const EdgeInsets.all(12),
+              child: ScanInputField(
+                label: '扫描袋码，整袋领用',
+                helperText: '扫到追溯袋码后自动选中该袋，按服务端实时可用量整袋领用。',
+                autofocus: false,
+                enabled: !state.isBusy,
+                onSubmit: _scanBag,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -211,7 +285,9 @@ class _IssueScreenState extends ConsumerState<IssueScreen> {
                             ref.invalidate(catalogDetailProvider(itemKey)),
                         compact: true,
                       ),
-                      data: (result) => _BagSelector(
+                      data: (result) {
+                        _applyInitialBag(result.detail);
+                        return _BagSelector(
                         detail: result.detail,
                         lines: state.lines,
                         controllerFor: _controllerFor,
@@ -224,7 +300,8 @@ class _IssueScreenState extends ConsumerState<IssueScreen> {
                         onQuantity: (bagId, value) => ref
                             .read(issueControllerProvider.notifier)
                             .updateQuantity(bagId, value),
-                      ),
+                      );
+                      },
                     ),
                   ],
                 ),

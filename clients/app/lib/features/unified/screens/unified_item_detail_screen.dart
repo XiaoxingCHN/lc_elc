@@ -429,11 +429,24 @@ class _DetailBody extends ConsumerWidget {
                               if (bag.supplier.isNotEmpty) '来料 ${bag.supplier}',
                             ].join(' · '),
                           ),
-                          trailing: Text(
-                            bag.quantity == null
-                                ? '—'
-                                : UnifiedItem.formatQuantity(bag.quantity!),
-                            style: theme.textTheme.titleSmall,
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Text(
+                                bag.quantity == null
+                                    ? '—'
+                                    : UnifiedItem.formatQuantity(bag.quantity!),
+                                style: theme.textTheme.titleSmall,
+                              ),
+                              if (bag.hasId)
+                                TextButton(
+                                  onPressed: () => context.push(
+                                    UnifiedRoutes.issueWholeBag(
+                                        itemKey, bag.id!),
+                                  ),
+                                  child: const Text('整袋领用'),
+                                ),
+                            ],
                           ),
                           onTap: bag.hasId
                               ? () => context.push(

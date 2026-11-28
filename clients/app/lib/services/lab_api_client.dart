@@ -491,7 +491,7 @@ class LabApiClient {
     required String requestKey,
     required int borrowerId,
     required String project,
-    required List<({int bagId, double quantity})> lines,
+    required List<({int bagId, double? quantity, bool wholeBag})> lines,
     String note = '',
   }) async {
     final data = await _invoke(LabApiRoutes.inventoryIssue, <String, dynamic>{
@@ -502,7 +502,10 @@ class LabApiClient {
           .map(
             (line) => <String, dynamic>{
               'bag_id': line.bagId,
-              'quantity': line.quantity,
+              if (line.wholeBag)
+                'whole_bag': true
+              else
+                'quantity': line.quantity,
             },
           )
           .toList(),

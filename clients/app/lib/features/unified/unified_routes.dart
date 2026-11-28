@@ -76,6 +76,17 @@ class UnifiedRoutes {
     return Uri(path: issue, queryParameters: query).toString();
   }
 
+  /// Issue prefilled with one whole bag (quantity chosen by the server).
+  static String issueWholeBag(String itemKey, int bagId, [String name = '']) => Uri(
+        path: issue,
+        queryParameters: <String, String>{
+          'item_key': itemKey,
+          'bag_id': '$bagId',
+          'whole': '1',
+          if (name.isNotEmpty) 'name': name,
+        },
+      ).toString();
+
   /// History filtered to one item (or the whole library when `null`).
   static String historyFor(String? itemKey) {
     if (itemKey == null || itemKey.isEmpty) return history;
@@ -167,6 +178,8 @@ final List<RouteBase> unifiedRoutes = <RouteBase>[
       child: IssueScreen(
       initialItemKey: state.uri.queryParameters['item_key'],
       initialItemName: state.uri.queryParameters['name'],
+      initialBagId: int.tryParse(state.uri.queryParameters['bag_id'] ?? ''),
+      initialWholeBag: state.uri.queryParameters['whole'] == '1',
     ),
     ),
   ),

@@ -232,6 +232,40 @@ void main() {
       controller.setWholeBag(11);
       expect(controller.state.lines.single.quantityText, '4');
     });
+
+    test('a whole bag is submitted as whole_bag without a quantity', () async {
+      api.answerWith(<String, Map<String, dynamic>>{
+        LabApiRoutes.inventoryIssue: <String, dynamic>{'inventory_revision': 'rev-9'},
+      });
+
+      final controller = buildIssueController();
+      controller.setItem(itemKey: 'lcsc:C1');
+      controller.addBag(LabBag.fromJson(<String, dynamic>{
+        'id': 11,
+        'trace_code': 'TRACE-11',
+        'quantity': 7,
+        'available_quantity': 5,
+      }));
+      controller.setBorrower(7);
+      controller.setProject('项目A');
+
+      expect(await controller.submit(), isTrue);
+      final params = api.onlyParams(LabApiRoutes.inventoryIssue);
+      expect(params['lines'], <Map<String, dynamic>>[
+        <String, dynamic>{'bag_id': 11, 'whole_bag': true},
+      ]);
+    });
+
+    test('a whole bag with zero available is refused before the request', () async {
+      final controller = buildIssueController();
+      controller.addBag(bag(quantity: 0));
+      controller.setBorrower(7);
+      controller.setProject('项目A');
+
+      expect(await controller.submit(), isFalse);
+      expect(controller.state.error, contains('实时可用为 0'));
+      expect(api.calls, isEmpty);
+    });
   });
 
   group('return', () {

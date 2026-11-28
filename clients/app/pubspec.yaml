@@ -2,7 +2,7 @@ name: lab_inventory_client
 description: Flutter cross-platform client for the laboratory component inventory system (Odoo 19 JSON-RPC, no middleware).
 publish_to: 'none'
 
-version: 1.4.2+28
+version: 1.4.3+29
 
 environment:
   sdk: '>=3.13.0 <4.0.0'

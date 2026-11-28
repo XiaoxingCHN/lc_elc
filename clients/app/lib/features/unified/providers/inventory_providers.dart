@@ -617,6 +617,7 @@ class IssueBagLine {
     required this.available,
     this.quantityText = '',
     this.locationLabel = '',
+    this.whole = false,
   });
 
   final int bagId;
@@ -633,19 +634,26 @@ class IssueBagLine {
   /// Where the bag sits (the return default is the original location).
   final String locationLabel;
 
+  /// 整袋领用：提交时不传数量，由服务端按锁后实时可用量决定。
+  final bool whole;
+
   double? get quantity => double.tryParse(quantityText.trim());
 
-  bool get hasQuantity => (quantity ?? 0) > 0;
+  /// 整袋行按实时可用量计数；部分领用行按手填数量。
+  double get effectiveQuantity => whole ? available : (quantity ?? 0);
 
-  bool get exceedsAvailable => (quantity ?? 0) > available + 0.000001;
+  bool get hasQuantity => effectiveQuantity > 0;
 
-  IssueBagLine copyWith({String? quantityText}) {
+  bool get exceedsAvailable => !whole && (quantity ?? 0) > available + 0.000001;
+
+  IssueBagLine copyWith({String? quantityText, bool? whole}) {
     return IssueBagLine(
       bagId: bagId,
       label: label,
       available: available,
       quantityText: quantityText ?? this.quantityText,
       locationLabel: locationLabel,
+      whole: whole ?? this.whole,
     );
   }
 
@@ -690,7 +698,7 @@ class IssueFormState {
   final String requestKey;
 
   double get totalQuantity =>
-      lines.fold<double>(0, (sum, line) => sum + (line.quantity ?? 0));
+      lines.fold<double>(0, (sum, line) => sum + line.effectiveQuantity);
 
   bool get hasLines => lines.isNotEmpty;
 
@@ -812,6 +820,7 @@ class IssueController extends StateNotifier<IssueFormState> {
           label: bag.display,
           available: issueable,
           quantityText: _issueQtyText(issueable),
+          whole: true,
           locationLabel: bag.locationCode.isNotEmpty
               ? bag.locationCode
               : bag.locationName,
@@ -827,7 +836,10 @@ class IssueController extends StateNotifier<IssueFormState> {
       lines: state.lines
           .map(
             (line) => line.bagId == bagId
-                ? line.copyWith(quantityText: _issueQtyText(line.available))
+                ? line.copyWith(
+                    quantityText: _issueQtyText(line.available),
+                    whole: true,
+                  )
                 : line,
           )
           .toList(),
@@ -846,7 +858,7 @@ class IssueController extends StateNotifier<IssueFormState> {
       lines: state.lines
           .map(
             (line) => line.bagId == bagId
-                ? line.copyWith(quantityText: quantityText)
+                ? line.copyWith(quantityText: quantityText, whole: false)
                 : line,
           )
           .toList(),
@@ -859,8 +871,16 @@ class IssueController extends StateNotifier<IssueFormState> {
     if (state.submitting) return false;
 
     final problems = <String>[];
-    final lines = <({int bagId, double quantity})>[];
+    final lines = <({int bagId, double? quantity, bool wholeBag})>[];
     for (final line in state.lines) {
+      if (line.whole) {
+        if (line.available <= 0) {
+          problems.add('袋 ${line.label} 实时可用为 0，不能整袋领用。');
+          continue;
+        }
+        lines.add((bagId: line.bagId, quantity: null, wholeBag: true));
+        continue;
+      }
       final quantity = line.quantity;
       if (quantity == null || quantity <= 0) {
         problems.add('袋 ${line.label} 的数量要大于 0。');
@@ -873,7 +893,7 @@ class IssueController extends StateNotifier<IssueFormState> {
         );
         continue;
       }
-      lines.add((bagId: line.bagId, quantity: quantity));
+      lines.add((bagId: line.bagId, quantity: quantity, wholeBag: false));
     }
     if (lines.isEmpty) problems.add('请至少选择一个来源袋并填写数量。');
     final borrowerId = state.borrowerId;
