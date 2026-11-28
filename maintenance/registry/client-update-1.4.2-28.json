@@ -1,0 +1,36 @@
+{
+  "version": "1.4.2+28",
+  "build_number": 28,
+  "release_sequence": 28,
+  "channel": "stable",
+  "source_commit": "6256428249ff9bd42b82b1463e62ea5109cd353d",
+  "source_manifest": "maintenance/registry/source-client-1.4.2-28-20261128.json",
+  "source_tree_sha256": "be44cce87374d59506484f310731d0bcf435d2e0f6c16d42ded121e8b5ecbf7f",
+  "published_at": "2026-11-28",
+  "backup_path": "/opt/odoo/backups/client-stable-before-1.4.2-28-hnsugd6i",
+  "key_id": "release-20261019",
+  "releases": {
+    "windows": {
+      "arch": "x64",
+      "release_id": "windows-1.4.2-build28-20261128",
+      "filename": "LC_ELC-Windows-1.4.2+28-x64.zip",
+      "size": 37763783,
+      "sha256": "350263cab198ed37fa4ae139b8156ee9b88a1a40f3dbe294c3aaa3331da800ec"
+    },
+    "android": {
+      "arch": "universal",
+      "release_id": "android-1.4.2-build28-20261128",
+      "filename": "LC_ELC-Android-1.4.2+28.apk",
+      "size": 108173292,
+      "sha256": "02f724c307b5e1ab0366da6371786a5baac050e38eb39868ff78141fa3927fa3"
+    },
+    "linux": {
+      "arch": "x64",
+      "release_id": "linux-1.4.2-build28-20261128",
+      "filename": "LC_ELC-Linux-1.4.2+28.tar.gz",
+      "size": 16498859,
+      "sha256": "d25635ba2eed9c9474ef611e0adc0623efb1d2a1588620460d8bd24c5bd5c8c2"
+    }
+  },
+  "verification": "Three public manifests from team.l-creation.club verified with registered Ed25519 public key; platform, arch, 1.4.2, build/sequence 28, size, SHA-256 and source commit 6256428 matched. Promoter verified each asset digest before promotion and wrote STABLE_SWITCH_COMPLETE. Backup of the previous 1.4.1+27 pointers kept at the recorded backup path. Odoo, nginx and lc-bore-public active. No authenticated download or device install tested."
+}

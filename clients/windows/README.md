@@ -1,6 +1,6 @@
 # Windows客户端
 
-本机成品为 `releases/1.4.2+28/LC_ELC-Windows-1.4.2+28-x64.zip`（37,763,783 B，SHA-256 `350263ca…00ec`）。解压整个 ZIP，在完整目录内运行 `lab_inventory_client.exe`。本轮已构建并打包，545 通过、5 跳过；应用内 stable 仍为 `1.4.1+27`，通道发布与原生升级/首帧复测未做。上一发布记录见[交接](../../maintenance/handoffs/2026-11-26-client-1.4.1-27-channel-release.md)。
+本机成品为 `releases/1.4.2+28/LC_ELC-Windows-1.4.2+28-x64.zip`（37,763,783 B，SHA-256 `350263ca…00ec`）。解压整个 ZIP，在完整目录内运行 `lab_inventory_client.exe`。本轮已构建并打包，545 通过、5 跳过；正式应用内 stable 已切换到 `1.4.2+28`（签名清单与归档已发布，备份 `/opt/odoo/backups/client-stable-before-1.4.2-28-hnsugd6i`）。原生升级/首帧复测未做。上一发布记录见[交接](../../maintenance/handoffs/2026-11-26-client-1.4.1-27-channel-release.md)。
 
 ## 开发环境与既有构建说明
 

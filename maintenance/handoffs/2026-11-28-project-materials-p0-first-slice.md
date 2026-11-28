@@ -65,7 +65,8 @@ WSL Ubuntu 22.04 只读 runtime + 私有 mount/PID 命名空间 + 临时 Postgre
 
 - 三端从同一源码构建，各端完整 `flutter test` **545 通过、5 跳过**，release 构建 exit 0。Windows 在短路径 `F:\lc_elc\local\build\client-p0-20261128` 构建（工作树长路径触发 MSVC FTK1011）；Linux 用私有 sysroot 的 `PKG_CONFIG_PATH`，并在本机 `dependencies/pub-cache-linux` 的 printing 5.15.1 CMake 中加入本机 `LC_PDFIUM_DIR` 离线分支（该缓存 Git 排除），避免 GitHub pdfium 下载卡住。
 - 成品：Windows `clients/windows/releases/1.4.2+28/` 37,763,783 B `350263ca…00ec`；Android `clients/android/releases/1.4.2+28/` 108,173,292 B `02f724c3…7fa3`，versionCode 28，证书 `8b4c2409…ff43`；Linux `clients/linux/releases/1.4.2+28/` 16,498,859 B `d25635ba…c8c2`，程序/升级助手 755。三份 `ARTIFACT.json` 与 `SOURCE_MANIFEST.json` 已写入。
-- 应用内 stable 仍为 `1.4.1+27`；未签名、未发布到更新通道，未做真机覆盖安装/首帧。
+- 已发布：源提交 `6256428249ff9bd42b82b1463e62ea5109cd353d`；三份清单用 `release-20261019` 签名，归档 `lc-elc-update-1.4.2-28.tar` 162,467,840 B `3512063d…c837`，生产原子切换输出 `STABLE_SWITCH_COMPLETE`；备份 `/opt/odoo/backups/client-stable-before-1.4.2-28-hnsugd6i`；正式域名三份清单重新验签通过。登记 `maintenance/registry/client-update-1.4.2-28.json`。未做真机覆盖安装/首帧。
+- 发布回滚：备份目录内按平台保存旧 `stable.json` 与 `.sha256`；恢复对应指针即可，不可变 release 目录保留。设备已看到 build 28 后可能拒绝回到 28 以下，需要更高 build 修正。
 
 ## 测试与未验证
 

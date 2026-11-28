@@ -6,7 +6,7 @@
 - 公网核对：`/team/lab/my-requisitions`、`/team/lab/requisitions` 及根级别名匿名 303；`requisitions/{mine,list,detail,issue,cancel}` 与 `/lab/api/eda/projects/list` 均到达 Odoo（会话过期 200；EDA 缺密钥返回 `MISSING_TOKEN`），不再是网关 404。
 - 整袋领取：用料单「发袋」新增整袋按钮，允许一次交付该袋实时可用量（可超过本行未发，超出计入已发并可按原单归还）；非整袋的部分超发仍拒绝。网页独立领用页改为「整袋加入」并默认实时可用量；Flutter 勾选袋子即预填可用量并加「整袋」按钮，上限改用 `available_quantity`。
 - 证据：隔离 Odoo 19 **29/29，0 failed 0 error**（整袋 5 发需求 2 成功、袋清零；填 4 拒绝）；真实浏览器两条链路通过（用料单需求 2/已发 5/已完成；独立领用 `LABI-000002`、袋清零）。
-- 客户端 `1.4.2+28` 三端已构建并打包：Windows `37,763,783 B / 350263ca…00ec`、Android `108,173,292 B / 02f724c3…7fa3`（versionCode 28、证书 `8b4c2409…ff43`）、Linux `16,498,859 B / d25635ba…c8c2`；各端 545 通过、5 跳过。成品在 `clients/*/releases/1.4.2+28/`，三端源码清单 `source-client-1.4.2-28-20261128.json`。应用内 stable 仍为 `1.4.1+27`，未签名发布到通道。
+- 客户端 `1.4.2+28` 三端已构建并打包：Windows `37,763,783 B / 350263ca…00ec`、Android `108,173,292 B / 02f724c3…7fa3`（versionCode 28、证书 `8b4c2409…ff43`）、Linux `16,498,859 B / d25635ba…c8c2`；各端 545 通过、5 跳过。成品在 `clients/*/releases/1.4.2+28/`，三端源码清单 `source-client-1.4.2-28-20261128.json`，源提交 `6256428`。三份 Ed25519 清单已原子切换 stable 到 `1.4.2+28`，备份 `/opt/odoo/backups/client-stable-before-1.4.2-28-hnsugd6i`；正式域名三份清单重新验签通过（平台/架构/1.4.2/build 28/大小/SHA-256/源提交），Odoo、nginx、网关 active。登记 `maintenance/registry/client-update-1.4.2-28.json`。真实设备下载与覆盖安装未验收。
 - 未验证：真实账号在生产页面/客户端做整袋领用；真实 EDA 宿主 bearer 提交；P1 采购到货与结项。见[交接](../../maintenance/handoffs/2026-11-28-project-materials-p0-first-slice.md)。
 
 ## 2026-11-28 项目用料 P0：隔离 Odoo 与浏览器验收通过（部署前的历史记录）
