@@ -1,5 +1,33 @@
 # 当前状态与已知限制
 
+## 2026-11-28 项目用料 P0 已部署；整袋领取上线
+
+- 生产已部署 `lab_workflow 19.0.2.0.6`、`lab_team_web 19.0.1.3.5`、`lab_eda 19.0.1.0.3`，网关新 release `p3-public-20261128-p0`（`nginx -t` 通过并 reload）。升级退出码 0、ERROR/CRITICAL/Traceback 0 行、`odoo.service` active、`/web/login` 200。备份 `/var/backups/lc-elc/20261128T122243Z-before-upgrade`（`db.dump` 120,559,335 B、`filestore.tar.gz` 20,639,082 B、旧模块源码与 MANIFEST）。
+- 公网核对：`/team/lab/my-requisitions`、`/team/lab/requisitions` 及根级别名匿名 303；`requisitions/{mine,list,detail,issue,cancel}` 与 `/lab/api/eda/projects/list` 均到达 Odoo（会话过期 200；EDA 缺密钥返回 `MISSING_TOKEN`），不再是网关 404。
+- 整袋领取：用料单「发袋」新增整袋按钮，允许一次交付该袋实时可用量（可超过本行未发，超出计入已发并可按原单归还）；非整袋的部分超发仍拒绝。网页独立领用页改为「整袋加入」并默认实时可用量；Flutter 勾选袋子即预填可用量并加「整袋」按钮，上限改用 `available_quantity`。
+- 证据：隔离 Odoo 19 **29/29，0 failed 0 error**（整袋 5 发需求 2 成功、袋清零；填 4 拒绝）；真实浏览器两条链路通过（用料单需求 2/已发 5/已完成；独立领用 `LABI-000002`、袋清零）。
+- 客户端 `1.4.2+28` 三端已构建并打包：Windows `37,763,783 B / 350263ca…00ec`、Android `108,173,292 B / 02f724c3…7fa3`（versionCode 28、证书 `8b4c2409…ff43`）、Linux `16,498,859 B / d25635ba…c8c2`；各端 545 通过、5 跳过。成品在 `clients/*/releases/1.4.2+28/`，三端源码清单 `source-client-1.4.2-28-20261128.json`。应用内 stable 仍为 `1.4.1+27`，未签名发布到通道。
+- 未验证：真实账号在生产页面/客户端做整袋领用；真实 EDA 宿主 bearer 提交；P1 采购到货与结项。见[交接](../../maintenance/handoffs/2026-11-28-project-materials-p0-first-slice.md)。
+
+## 2026-11-28 项目用料 P0：隔离 Odoo 与浏览器验收通过（部署前的历史记录）
+
+- 候选源码 `lab_workflow 19.0.2.0.6`、`lab_team_web 19.0.1.3.5`、`lab_eda 19.0.1.0.3`、EDA 插件 `4.3.0`；源清单 `source-server-project-materials-p0-20261128-r3.json` 已激活。生产仍为 `lab_team_web 19.0.1.3.4` / `lab_workflow 19.0.2.0.5`，未部署，网关新路径未上线。
+- 隔离 Odoo 19（WSL 只读 runtime + 私有命名空间 + 临时 PostgreSQL）安装四模块后 **28/28 通过，0 failed 0 error**：项目可见性、BOM 快照复用、按袋预览不写库存、提交幂等、取消、管理员按实物袋发料（真实 `stock.move`/`quant`、袋 5→3、同键重放不重复扣减）以及 9 个真实 HTTP 页面/接口用例。
+- Windows headless Chrome 经隔离实例完成管理员登录 → 队列 → 明细 → 选袋发 2；页面「已完成 / 已发 2 / 未发 0」，服务端 `state=done、issued=2、can_issue=false`，袋 `available=3`。截图与结果在 `local/build/p0-orm-20261128/`（Git 排除）。
+- 验收发现并修复：外层/内层发料请求键冲突（原实现必返回 CONFLICT）、详情缺 `can_issue` 导致按钮不渲染、前端未保存 `state.detail`、二次取消错误码、回放标记缺失；`lab_team_web` 递增到候选 `19.0.1.3.5`，`components.json` 同步。
+- 未做：生产部署与公网放行、真实 EDA 宿主 bearer 提交、Web 端项目创建/提交表单、P1 采购到货/结项。`lab_catalog` 工作区源码仍为 `19.0.2.0.25`，若其他分支有更高版本需先合入再发版。见[交接](../../maintenance/handoffs/2026-11-28-project-materials-p0-first-slice.md)。
+
+## 2026-11-26 账号管理接口公网放行
+
+- 管理页 `POST /lab/api/admin/user_create` 等四个账号维护接口此前被公网网关 404 拒绝；现已加入精确 POST 白名单。新网关 release `p3-public-20261126-admin`，`nginx -t` 通过并 reload。正式域名四个路径均 200，未登录到达 Odoo 会话校验。
+- 后端权限、最后管理员保护和管理员代操作逻辑未改。见[修复交接](../../maintenance/handoffs/2026-11-26-admin-api-gateway-fix.md)。
+
+## 2026-11-26 登录脚本作用域修复（19.0.1.3.4）
+
+- 另一台电脑登录 POST 连续返回 CSRF 400。生产日志与浏览器控制台定位到 `initialParams is not defined`：双源检索的深链启动代码误放进 `initNavDrawer()`，JavaScript 在绑定登录处理器前中断，表单退回无 CSRF 的原生 POST。
+- `lab_team_web 19.0.1.3.2` 起受此影响；`1.3.3` 的中间修复因旧脚本仍抛异常而让登录按钮保持禁用，随后由 `1.3.4` 取代。浏览器实测新页面按钮启用、无控制台异常。
+- 覆盖升级退出码 0、0 条 ERROR/Traceback；备份 `/var/backups/lc-elc/20261126T132638Z-before-upgrade`。见[修复交接](../../maintenance/handoffs/2026-11-26-login-csrf-scope-fix.md)。
+
 ## 2026-11-26 客户端 1.4.1+27 正式发布
 
 - Windows、Android、Linux 已从当前源码构建，均通过完整测试；成品登记在 `clients/*/releases/1.4.1+27/` 与 `maintenance/registry/artifact-*-1.4.1-27.json`。
@@ -19,7 +47,7 @@
 | --- | --- |
 | Windows x64、Android universal、Linux x64 | 正式 stable 为 `1.4.1+27`（build/sequence 27），三端均已签名上线；三端套件各 543 通过、5 跳过，Android 与 `1.4.0+26` 同证书。 |
 | EDA 专业版 | 本机候选 `4.2.0`，按 `.eext` 导入。浏览器模拟宿主已验证，真实嘉立创宿主未验收。 |
-| 网页与 Odoo | 2026-11-26 部署 `lab_catalog 19.0.2.0.25`、`lab_team_web 19.0.1.3.2`（联合检索，含 `19.0.2.0.24` 的 EDA 匹配修正）；`lab_workflow` 仍为 `19.0.2.0.5`。Odoo、nginx 和两个公网网关服务 active，内网与公网供应商接口已到达 Odoo。正式 EDA 入口已核对，缺密钥的请求返回 `MISSING_TOKEN`。 |
+| 网页与 Odoo | 2026-11-26 部署 `lab_catalog 19.0.2.0.25`、`lab_team_web 19.0.1.3.4`（联合检索与登录脚本修复）；`lab_workflow` 仍为 `19.0.2.0.5`。Odoo、nginx 和两个公网网关服务 active，内网与公网供应商接口已到达 Odoo。正式 EDA 入口已核对，缺密钥的请求返回 `MISSING_TOKEN`。 |
 
 - 三端 `1.4.0+26` 来自同一份冻结源，构建均通过 526 项测试，5 项跳过。仓位速览支持库位树、搜索与管理员更改上级。改名和停用仍在网页端。[构建交接](../../maintenance/handoffs/2026-11-23-client-eda-alignment.md)
 - Windows 和 Linux 手动安装包沿用原登记。应用内更新包需使用 `bundle/` 顶层，已另行打包并通过实际解包及首帧检查。Android 核对包名、版本和签名，覆盖安装待真机验证。

@@ -359,6 +359,7 @@ class _BagSelector extends StatelessWidget {
                   .where((candidate) => candidate.bagId == bag.id)
                   .toList();
               final line = matches.isEmpty ? null : matches.first;
+              final issueable = bag.availableQuantity ?? bag.remaining;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -384,7 +385,7 @@ class _BagSelector extends StatelessWidget {
                         if (bag.sn.isNotEmpty) 'SN ${bag.sn}',
                         if (bag.locationCode.isNotEmpty)
                           '库位 ${bag.locationCode}',
-                        '可用 ${_format(bag.remaining)}',
+                        '可用 ${_format(issueable)}',
                       ].join(' · '),
                     ),
                   ),
@@ -410,12 +411,21 @@ class _BagSelector extends StatelessWidget {
                               decoration: InputDecoration(
                                 isDense: true,
                                 labelText: '领用数量',
-                                helperText: '上限 ${_format(bag.remaining)}',
+                                helperText: '上限 ${_format(issueable)}',
                                 border: const OutlineInputBorder(),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 4),
+                          TextButton(
+                            onPressed: () {
+                              final text = _format(issueable);
+                              controllerFor(bag.id!).text = text;
+                              onQuantity(bag.id!, text);
+                            },
+                            child: const Text('整袋'),
+                          ),
+                          const SizedBox(width: 4),
                           if (line.exceedsAvailable)
                             Expanded(
                               child: Text(

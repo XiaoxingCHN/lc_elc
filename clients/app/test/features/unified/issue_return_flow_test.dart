@@ -209,6 +209,29 @@ void main() {
       controller.addBag(bag());
       expect(controller.state.lines.length, 1);
     });
+
+    test('selecting a bag pre-fills the whole available quantity', () {
+      final controller = buildIssueController();
+      controller.addBag(LabBag.fromJson(<String, dynamic>{
+        'id': 11,
+        'trace_code': 'TRACE-11',
+        'quantity': 10,
+        'available_quantity': 7,
+        'location_code': 'K000001',
+      }));
+
+      final line = controller.state.lines.single;
+      expect(line.available, 7);
+      expect(line.quantityText, '7');
+    });
+
+    test('整袋 restores the full available quantity after a partial edit', () {
+      final controller = buildIssueController();
+      controller.addBag(bag(quantity: 4));
+      controller.updateQuantity(11, '1');
+      controller.setWholeBag(11);
+      expect(controller.state.lines.single.quantityText, '4');
+    });
   });
 
   group('return', () {

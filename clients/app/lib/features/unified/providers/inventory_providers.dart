@@ -766,6 +766,9 @@ class IssueFormState {
 /// without one. The ACTOR is never sent by the client at all - the server takes
 /// it from the authenticated session, so a manager issuing on behalf of a
 /// colleague cannot be recorded as that colleague.
+String _issueQtyText(double value) =>
+    value == value.roundToDouble() ? value.toInt().toString() : value.toStringAsFixed(2);
+
 class IssueController extends StateNotifier<IssueFormState> {
   IssueController({
     required LabApiClient api,
@@ -794,21 +797,40 @@ class IssueController extends StateNotifier<IssueFormState> {
   }
 
   /// Adds a bag (ignored when it is already on the list).
+  ///
+  /// 整袋领取：默认填入该袋实时可用量（已扣预留），而不是空数量或 1 件；
+  /// 需要部分领用时由操作员在明细里改小。上限同样用 available，和服务器一致。
   void addBag(LabBag bag) {
     final existing = state.lines.any((line) => line.bagId == bag.id);
     if (existing || !bag.hasId) return;
+    final issueable = bag.availableQuantity ?? bag.remaining;
     state = state.copyWith(
       lines: <IssueBagLine>[
         ...state.lines,
         IssueBagLine(
           bagId: bag.id!,
           label: bag.display,
-          available: bag.remaining,
+          available: issueable,
+          quantityText: _issueQtyText(issueable),
           locationLabel: bag.locationCode.isNotEmpty
               ? bag.locationCode
               : bag.locationName,
         ),
       ],
+      error: null,
+    );
+  }
+
+  /// 把某一行恢复为整袋数量（实时可用量）。
+  void setWholeBag(int bagId) {
+    state = state.copyWith(
+      lines: state.lines
+          .map(
+            (line) => line.bagId == bagId
+                ? line.copyWith(quantityText: _issueQtyText(line.available))
+                : line,
+          )
+          .toList(),
       error: null,
     );
   }

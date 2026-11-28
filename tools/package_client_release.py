@@ -21,8 +21,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MAIN = Path(subprocess.check_output(
     ['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'],
     cwd=ROOT, text=True).strip()).resolve().parent
-VERSION = '1.4.1+27'
-MANIFEST = ROOT / 'maintenance/registry/source-client-1.4.1-27-20261126.json'
+VERSION = '1.4.2+28'
+MANIFEST = ROOT / 'maintenance/registry/source-client-1.4.2-28-20261128.json'
 
 
 def sha256(path: Path) -> str:

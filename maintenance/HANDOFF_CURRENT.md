@@ -1,5 +1,9 @@
 # 当前维护交接
 
+- [项目用料 P0 第一段](handoffs/2026-11-28-project-materials-p0-first-slice.md)记录模型/API、Web、EDA 4.3.0 源码、整袋领取修复、隔离 Odoo 29/29 与浏览器验收，以及 2026-11-28 生产部署（三模块 + 网关 release）和备份/回滚。
+- [PartLab 功能对照与下版计划](handoffs/2026-11-27-next-release-partlab-comparison.md)记录上次扫描的证据范围、24 项功能对照及建议排期。
+- [账号管理接口公网放行](handoffs/2026-11-26-admin-api-gateway-fix.md)记录四个 admin POST 的网关修复与回滚点。
+- [登录 CSRF 作用域修复](handoffs/2026-11-26-login-csrf-scope-fix.md)记录 `initNavDrawer` 异常、1.3.3 中间版本和 1.3.4 修复。
 - [客户端 1.4.1+27 通道发布](handoffs/2026-11-26-client-1.4.1-27-channel-release.md)记录三端 stable、签名清单、生产备份和未做设备验收。
 - [客户端 1.4.1+27 三端构建](handoffs/2026-11-26-client-1.4.1-27-build.md)记录三端成品、哈希和构建环境。
 - [双源检索生产部署](handoffs/2026-11-26-dual-source-production-deploy.md)记录两模块上线、网关放行、11 小时停服故障及回滚点。
