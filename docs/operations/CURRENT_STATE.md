@@ -1,5 +1,14 @@
 # 当前状态与已知限制
 
+## 2026-11-29 扫袋直接整袋领用（客户端 1.4.3+29）
+
+- 需求确认：仓管要**以袋为单位**领料——扫追溯袋码后直接整袋领走，不找器件、不勾选、不填数量。已按此实现。
+- 协议：`/lab/api/inventory/issue` 与 `/lab/api/requisitions/issue` 的明细支持 `whole_bag: true`，数量由服务端在锁住袋与实时 quant 后按可用量决定；可用为 0 拒绝。仍保留部分领用与整袋超需求规则。
+- 客户端：领料页新增「扫描袋码，整袋领用」，识别 `LABB:` 后自动选中该袋并整袋提交；器件详情的每个袋新增「整袋领用」；`/issue?bag_id=…&whole=1` 自动预选。网页按袋链接/扫码会自动把整袋加入明细。
+- 服务端已部署 `lab_workflow 19.0.2.0.7`、`lab_team_web 19.0.1.3.6`（备份 `/var/backups/lc-elc/20261128T143134Z-before-upgrade`，0 错误、服务 active）。
+- 验证：隔离 Odoo 19 **31/31**（含库存与用料单整袋意图、袋 5→0）；浏览器按袋链接自动整袋提交成功；Flutter 全量 **547 通过 / 5 跳过**、`analyze` 0 error。
+- 客户端 `1.4.3+29` 三端已构建、签名并原子切换 stable（源提交 `58fd7c2`，备份 `/opt/odoo/backups/client-stable-before-1.4.3-29-vukxc85v`）；正式域名三份清单验签通过，大小为 37,765,326 / 108,173,292 / 16,503,235 B。登记 `maintenance/registry/client-update-1.4.3-29.json`。真机下载与覆盖安装未验收。
+
 ## 2026-11-28 项目用料 P0 已部署；整袋领取上线
 
 - 生产已部署 `lab_workflow 19.0.2.0.6`、`lab_team_web 19.0.1.3.5`、`lab_eda 19.0.1.0.3`，网关新 release `p3-public-20261128-p0`（`nginx -t` 通过并 reload）。升级退出码 0、ERROR/CRITICAL/Traceback 0 行、`odoo.service` active、`/web/login` 200。备份 `/var/backups/lc-elc/20261128T122243Z-before-upgrade`（`db.dump` 120,559,335 B、`filestore.tar.gz` 20,639,082 B、旧模块源码与 MANIFEST）。

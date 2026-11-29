@@ -6,7 +6,7 @@
 
 ## 当前权威源码、分支和版本
 
-基线 `b3a80fb` 加本轮工作区改动。**已部署生产**：`lab_workflow 19.0.2.0.6`、`lab_team_web 19.0.1.3.5`、`lab_eda 19.0.1.0.3`，网关 release `p3-public-20261128-p0`。源清单 `source-server-project-materials-p0-20261128-r4.json`（整袋修复后重新冻结并激活，r2/r3 保留）、`source-eda-project-materials-4.3.0-20261128-r2.json`。客户端候选 `1.4.2+28` 源码与清单 `source-client-1.4.2-28-20261128.json` 已冻结，未构建未发布；stable 仍 `1.4.1+27`。`components.json` 已同步。
+基线 `b3a80fb` 加本轮工作区改动。**最新生产**：`lab_workflow 19.0.2.0.7`、`lab_team_web 19.0.1.3.6`、`lab_eda 19.0.1.0.3`（2026-11-29 扫码整袋修复；备份 `20261128T143134Z-before-upgrade`），网关 release `p3-public-20261128-p0`。源清单 `source-server-project-materials-p0-20261128-r5.json`（active，r2–r4 保留）、`source-eda-project-materials-4.3.0-20261128-r2.json`。客户端 `1.4.3+29` 已构建并发布 stable，清单 `source-client-1.4.3-29-20261128.json`，源提交 `58fd7c2`，备份 `client-stable-before-1.4.3-29-vukxc85v`。`components.json` 已同步。
 
 ## 已完成工作与实际证据
 
@@ -45,7 +45,17 @@ WSL Ubuntu 22.04 只读 runtime + 私有 mount/PID 命名空间 + 临时 Postgre
 
 浏览器验收：Windows headless Chrome 连接隔离实例（不经过公网），管理员登录 → 队列 → 明细 → 选真实袋 `TRC00000001`（可用 5）→ 发 2。页面显示「已完成 / 已发 2 / 未发 0」，`requisitions/detail` 返回 `issued=2、state=done、can_issue=false`，`inventory/bags` 返回袋 `quantity=3、available=3`。截图与结果在 `local/build/p0-orm-20261128/browser-requisition-issued.png`、`browser-result.json`（`local/` 不进 Git）。发料成功后的状态区文本为空（动作成功、明细已刷新），未据此判失败，记录为 UI 文案待观察项。
 
-## 整袋领取（验收中确认的用户需求）
+## 扫袋直接整袋领用（2026-11-29，用户再次确认的真实操作方式）
+
+用户要的是**以袋为单位**：扫袋码后一次领走整袋，不找器件、不勾选、不填数量。此前只做了“勾选后预填数量”，未满足。
+
+- 协议：`inventory.issue` 与 `requisitions.issue` 明细支持 `whole_bag: true`；数量由服务端在锁住袋与实时 quant 后按可用量计算，可用为 0 返回 `insufficient_stock`。部分领用/整袋超需求规则保留。
+- 客户端：领料页新增「扫描袋码，整袋领用」，识别 `LABB:` 后解析器件与袋，自动加入整袋行；器件详情每个袋新增「整袋领用」；`/issue?bag_id=…&whole=1` 自动预选。`IssueBagLine` 增加 `whole` 意图，提交发送 `whole_bag`。
+- 网页：`/lab/issues/new?bag_id=` 自动把整袋加入明细（不再需点“整袋加入”）；用料单发袋的「整袋」也发送 `whole_bag`。
+- 验证：隔离 Odoo **31/31**（新增库存/用料单整袋意图）；浏览器按袋链接自动整袋提交、袋清零；Flutter 全量 547 通过/5 跳过、analyze 0 error。
+- 发布：服务端 .7/.6 已部署；客户端 1.4.3+29 三端 stable 已切换，正式域名清单验签通过。真机覆盖安装与首帧未验收。
+
+## 整袋领取（2026-11-28 第一版：按数量）
 
 原实现没有整袋语义：网页独立领用页默认 1 件、Flutter 勾袋后数量为空且上限用袋的在库量（`quantity`）而服务器用可用量（`quantity − reserved`），用料单发袋则把数量硬限制在未发数量。
 

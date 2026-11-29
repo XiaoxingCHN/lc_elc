@@ -1,6 +1,6 @@
 # Android客户端
 
-本机成品为 `releases/1.4.2+28/LC_ELC-Android-1.4.2+28.apk`（108,173,292 B，SHA-256 `02f724c3…7fa3`）。包名 `com.example.lab_inventory_client`，`versionCode=28`，支持 ARM64 和 ARM32，最低 Android API 24；证书 SHA-256 与上一版一致（`8b4c2409…ff43`）。正式应用内 stable 已切换到 `1.4.2+28`；真机覆盖安装未做。上一发布记录见[交接](../../maintenance/handoffs/2026-11-26-client-1.4.1-27-channel-release.md)。
+本机成品为 `releases/1.4.3+29/LC_ELC-Android-1.4.3+29.apk`（108,173,292 B，SHA-256 `7d56f302…56be`）。包名 `com.example.lab_inventory_client`，`versionCode=29`，支持 ARM64 和 ARM32，最低 Android API 24；证书 SHA-256 与上一版一致（`8b4c2409…ff43`）。正式应用内 stable 已切换到 `1.4.3+29`；真机覆盖安装未做。发布记录见 `maintenance/registry/client-update-1.4.3-29.json`。
 
 ## 开发环境与既有构建说明
 

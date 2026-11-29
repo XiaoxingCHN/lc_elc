@@ -10,8 +10,8 @@
 - 测试（2026-11-28 复跑）：后端纯 26、Web 静态 23、Node 5、EDA 166、网关配置 22、Flutter 定向 18；隔离 Odoo 19（WSL 命名空间 + PostgreSQL 14）**29/29**、0 failed 0 error；headless Chrome 两条整袋链路通过；仓库检查 PASS（0 错误、16 条既有载荷告警）。
 - 部署：2026-11-28 生产升级三模块，退出码 0、0 ERROR、服务 active、`/web/login` 200；网关 release `p3-public-20261128-p0` 已 reload；公网新页面 303、接口到达 Odoo。备份 `/var/backups/lc-elc/20261128T122243Z-before-upgrade`。
 - 验收中修复：外层/内层请求键冲突、详情缺 `can_issue`、前端未保存 `state.detail`、二次取消错误码、回放标记未返回、候选版本未递增。
-- 客户端：`1.4.2+28` 三端已构建并打包（各端 545 通过、5 跳过）；未签名、未发布通道。
-- 未验证/未做：真实账号在生产做整袋领用、真实 EDA 宿主提交、Web 端项目创建/提交表单、P1 采购到货与结项。
+- 扫袋整袋：2026-11-29 实现 `whole_bag` 协议、客户端扫袋入口与网页自动加袋；服务端 .7/.6 已部署，客户端 1.4.3+29 三端已构建并发布 stable（547 通过/5 跳过）。
+- 未验证/未做：真实账号真机扫码整袋、真实 EDA 宿主提交、Web 端项目创建/提交表单、P1 采购到货与结项。
 - 发布：服务端已部署；客户端仅源码候选；未提交 Git。
 
 [交接](../handoffs/2026-11-28-project-materials-p0-first-slice.md) · [P0 契约](../../docs/requirements/PROJECT_MATERIALS_P0_CONTRACT.md)

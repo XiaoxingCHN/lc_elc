@@ -1,6 +1,6 @@
 # Linux客户端
 
-本机成品为 `releases/1.4.2+28/LC_ELC-Linux-1.4.2+28.tar.gz`（16,498,859 B，SHA-256 `d25635ba…c8c2`）。解压后保留整个目录及执行权限（程序与升级助手为 755）。本轮已构建并打包，545 通过、5 跳过；正式应用内 stable 已切换到 `1.4.2+28`，WSLg 首帧未复测。GitHub 仍提供旧的 `1.4.0+26` 手动包。上一发布记录见[交接](../../maintenance/handoffs/2026-11-26-client-1.4.1-27-channel-release.md)。
+本机成品为 `releases/1.4.3+29/LC_ELC-Linux-1.4.3+29.tar.gz`（16,503,235 B，SHA-256 `e647280d…239d`）。解压后保留整个目录及执行权限（程序与升级助手为 755）。本轮已构建并打包，547 通过、5 跳过；正式应用内 stable 已切换到 `1.4.3+29`，WSLg 首帧未复测。GitHub 仍提供旧的 `1.4.0+26` 手动包。发布记录见 `maintenance/registry/client-update-1.4.3-29.json`。
 
 ## 开发环境与既有构建说明
 
