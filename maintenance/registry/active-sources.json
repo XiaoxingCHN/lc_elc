@@ -1,5 +1,5 @@
 {
-  "client": "maintenance/registry/source-client-project-materials-v2-20261129-30.json",
-  "server": "maintenance/registry/source-server-project-materials-v2-20261129-r7.json",
+  "client": "maintenance/registry/source-client-1.4.4-30-20261130.json",
+  "server": "maintenance/registry/source-server-project-materials-v2-20261130-r8.json",
   "eda": "maintenance/registry/source-eda-4.4.0-20261129-r5.json"
 }
