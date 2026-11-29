@@ -24,7 +24,7 @@ import { handleOutbound } from '../shared/outbound.js';
 import { getEda, resolveEda, scanProjectBom, scanSchematic, toast } from './eda.js';
 import { installBridge, makeNonce, openOdooAction, openPanel } from './panel.js';
 
-export const VERSION = '4.2.0';
+export const VERSION = '4.3.0';
 
 /**
  * 宿主每次点菜单都会重新执行整个 bundle，模块级状态会丢。把运行时挂在
@@ -227,6 +227,12 @@ async function dispatch(method, params) {
       logger.info('eda.bom', { source: result.source, lines: (result.totals && result.totals.lines) || 0 });
       return result;
     }
+
+    case 'projects.list':
+      return requireApi().projectsList(params || {});
+
+    case 'requisitions.submit':
+      return requireApi().requisitionSubmit(params || {});
 
     case 'inventory.outbound': {
       // Legacy vs frozen behaviour lives in the shared handler so it can be

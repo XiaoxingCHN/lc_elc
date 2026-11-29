@@ -61,6 +61,52 @@ export function requireItemKey(value) {
   return parsed.key;
 }
 
+/**
+ * 项目用料行校验。`item_key` 必须是 C 编号或本地档案；数量按单套用量 > 0。
+ * 只透传统一契约里的可选字段，不透传未知字段，避免把界面状态带上服务端。
+ */
+export function validateRequisitionRows(rows) {
+  if (!Array.isArray(rows) || rows.length === 0) {
+    throw new ApiError(ERROR_CODES.VALIDATION_ERROR, '用料明细不能为空。', {
+      fields: { rows: 'required' },
+    });
+  }
+  if (rows.length > 2000) {
+    throw new ApiError(ERROR_CODES.VALIDATION_ERROR, '一次最多提交 2000 条用料明细。', {
+      fields: { rows: 'too_many' },
+    });
+  }
+  return rows.map((raw, index) => {
+    if (!raw || typeof raw !== 'object') {
+      throw new ApiError(ERROR_CODES.VALIDATION_ERROR, '用料明细第 ' + (index + 1) + ' 行格式无效。', {
+        fields: { rows: 'invalid' },
+      });
+    }
+    const itemKey = requireItemKey(raw.item_key);
+    const qtyValue = raw.qty_per_set !== undefined ? raw.qty_per_set : raw.quantity_per_set;
+    const qty = positiveQuantity(qtyValue, 'rows[' + index + '].qty_per_set');
+    const output = { item_key: itemKey, qty_per_set: qty };
+    const catalogCode = optionalText(raw.catalog_code, 'catalog_code', 64);
+    if (catalogCode) output.catalog_code = catalogCode;
+    const templateId = optionalPositiveId(raw.product_template_id, 'product_template_id');
+    if (templateId) output.product_template_id = templateId;
+    const texts = [
+      ['name', 200],
+      ['mpn', 200],
+      ['package', 100],
+      ['designators', 500],
+      ['substitute_note', 500],
+    ];
+    for (const [field, max] of texts) {
+      const value = optionalText(raw[field], field, max);
+      if (value) output[field] = value;
+    }
+    const sourceRow = Number(raw.source_row);
+    if (Number.isInteger(sourceRow) && sourceRow > 0) output.source_row = sourceRow;
+    return output;
+  });
+}
+
 export function validateIssueLines(lines) {
   if (!Array.isArray(lines) || lines.length === 0) {
     throw new ApiError(ERROR_CODES.VALIDATION_ERROR, '领用明细不能为空。', {

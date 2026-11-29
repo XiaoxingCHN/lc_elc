@@ -14,6 +14,7 @@ import {
   requiredText,
   requireItemKey,
   validateIssueLines,
+  validateRequisitionRows,
 } from '../shared/validate.js';
 
 function clampLimit(value, fallback = 30) {
@@ -167,5 +168,61 @@ export function createLabApi(client) {
     });
   }
 
-  return { search, detail, categories, equivalents, valueMatch, bootstrap, locations, issue };
+  /* ------------------------------------------------------------------ */
+  /* 项目用料（P0）                                                       */
+  /* ------------------------------------------------------------------ */
+
+  /*
+   * 路径说明（重要）：
+   * P0 契约里的通用入口是 `/lab/api/projects/*` 与 `/lab/api/requisitions/*`，
+   * 但 `lab_workflow` 的控制器是 `auth='user'`（Cookie 会话）。EDA 插件按设计
+   * 只能带 `Authorization: bearer`（Cookie 是 Fetch 禁止头），因此这里调用
+   * `lab_eda` 的 bearer 包装端点。服务端需在 `lab_eda` 暴露这两个路由，转发到
+   * 对应的 `lab.workflow.common` 项目用料方法。确认服务端最终路由后，只需改
+   * 下面两个常量即可切换到通用路径。
+   */
+  const PROJECTS_LIST_PATH = '/lab/api/eda/projects/list';
+  const REQUISITION_SUBMIT_PATH = '/lab/api/eda/requisitions/submit';
+
+  /**
+   * 当前账号可见的项目列表。服务端按记录规则过滤，插件不做权限推断。
+   *
+   * 返回数据形如 `{projects: [{id, name, owner_name?, ...}]}`；插件也容忍
+   * 直接返回数组的等价写法。
+   */
+  async function projectsList(params = {}) {
+    return client.call(PROJECTS_LIST_PATH, {
+      query: String(params.query || '').trim(),
+    });
+  }
+
+  /**
+   * 提交一张用料单。只提交已冻结的 BOM 行快照与请求号；服务端负责
+   * `request_key + 公司 + 内容` 幂等与 `qty_per_set × sets` 计算。
+   *
+   * 同样走 EDA bearer 包装端点（见上方路径说明）。
+   */
+  async function requisitionSubmit(input = {}) {
+    const requestKey = assertRequestKey(input.request_key);
+    const payload = {
+      sets: positiveId(input.sets, 'sets'),
+      rows: validateRequisitionRows(input.rows),
+      source: 'eda',
+      source_ref: requiredText(input.source_ref, 'source_ref', 200),
+      snapshot_hash: requiredText(input.snapshot_hash, 'snapshot_hash', 128),
+      request_key: requestKey,
+    };
+    if (input.project_id) payload.project_id = positiveId(input.project_id, 'project_id');
+    else payload.project_name = requiredText(input.project_name, 'project_name', 200);
+    const borrowerId = optionalPositiveId(input.borrower_id, 'borrower_id');
+    if (borrowerId) payload.borrower_id = borrowerId;
+    const note = optionalText(input.note, 'note', 500);
+    if (note) payload.note = note;
+    return client.call(REQUISITION_SUBMIT_PATH, payload);
+  }
+
+  return {
+    search, detail, categories, equivalents, valueMatch, bootstrap, locations, issue,
+    projectsList, requisitionSubmit,
+  };
 }

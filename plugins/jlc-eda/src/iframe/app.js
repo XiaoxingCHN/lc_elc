@@ -34,12 +34,26 @@ import {
   issueBorrowerName,
   locationSummary,
 } from '../shared/detail.js';
+import {
+  REQUISITION_OUTCOME,
+  buildRequisitionRows,
+  defaultSourceRef,
+  freezeRequisitionAttempt,
+  requisitionRequestParams,
+  classifyRequisitionResponse,
+  classifyRequisitionError,
+  requisitionNotice,
+  requisitionToast,
+  requisitionOf,
+  requisitionNumber,
+} from '../shared/requisition.js';
 
-const VERSION = '4.2.0';
+const VERSION = '4.3.0';
 
 const TABS = [
   { id: 'inventory', label: '器件库' },
   { id: 'bom', label: '原理图库存' },
+  { id: 'materials', label: '项目用料' },
   { id: 'settings', label: '连接设置' },
   { id: 'diagnostics', label: '诊断' },
 ];
@@ -122,6 +136,72 @@ function savePendingOutbound(value) {
   writeUserConfig(PENDING_OUTBOUND_KEY, record);
 }
 
+/**
+ * 项目用料：结果未知的用料单提交。与出库未决锁同源（服务器 + 用户隔离），
+ * 保存的是同一请求号，重开面板后仍能原样重试。
+ */
+const PENDING_REQUISITION_KEY = 'lab_eda_pending_requisition';
+
+function loadPendingRequisition() {
+  const saved = readUserConfig(PENDING_REQUISITION_KEY);
+  if (!saved || typeof saved !== 'object' || !saved.attempt || !saved.requestKey) return null;
+  if (!saved.attempt.draft || saved.attempt.draft.key !== saved.requestKey) return null;
+  const scope = outboundScope();
+  if (saved.serverUrl !== scope.serverUrl || Number(saved.uid) !== Number(scope.uid)) return null;
+  return saved;
+}
+
+function savePendingRequisition(value) {
+  if (!value) {
+    state.materials.pending = null;
+    writeUserConfig(PENDING_REQUISITION_KEY, null);
+    return;
+  }
+  const scope = outboundScope();
+  const record = {
+    serverUrl: scope.serverUrl,
+    uid: scope.uid,
+    requestKey: value.requestKey,
+    savedAt: new Date().toISOString(),
+    projectName: value.attempt && (value.attempt.project_name || value.attempt.project_id),
+    sets: value.attempt && value.attempt.sets,
+    attempt: value.attempt,
+  };
+  state.materials.pending = record;
+  writeUserConfig(PENDING_REQUISITION_KEY, record);
+}
+
+/** Reset the in-page requisition draft after the BOM content changes. An
+ * unresolved (`pending`) submission is kept: only its original key can retry. */
+function resetMaterialsDraft() {
+  const materials = state.materials;
+  materials.attempt = null;
+  materials.result = null;
+  materials.outcome = null;
+  materials.notice = null;
+  materials.error = null;
+}
+
+/**
+ * Drop everything that belonged to the previous server/account after a token
+ * change or logout. The pending record is re-read through the new identity's
+ * scope, so another user's request key can never be replayed here.
+ */
+function resetMaterialsForAccount() {
+  const materials = state.materials;
+  materials.projects = [];
+  materials.projectsLoaded = false;
+  materials.projectsError = null;
+  materials.projectId = '';
+  materials.projectName = '';
+  materials.borrowerId = '';
+  materials.sets = '1';
+  materials.note = '';
+  materials.submitting = false;
+  resetMaterialsDraft();
+  materials.pending = loadPendingRequisition();
+}
+
 function emptyBomOutbound() {
   return {
     computing: false,
@@ -187,6 +267,28 @@ const state = {
     // A frozen outbound attempt whose answer never arrived. It is NOT cleared
     // by a re-scan, a scope change or a closed panel: it carries the request
     // key that makes the retry safe.
+    pending: null,
+  },
+  materials: {
+    // The project list is fetched from the server; nothing is auto-selected.
+    projects: [],
+    projectsLoading: false,
+    projectsError: null,
+    projectsLoaded: false,
+    projectId: '',
+    projectName: '',
+    sets: '1',
+    sourceRef: '',
+    borrowerId: '',
+    note: '',
+    submitting: false,
+    error: null,
+    result: null,
+    outcome: null,
+    notice: null,
+    attempt: null,
+    // An unresolved submission whose answer never arrived. Cleared only by a
+    // same-key retry or an explicit discard after manual verification.
     pending: null,
   },
   settings: {
@@ -498,7 +600,7 @@ async function loadBootstrap() {
     state.bootstrapError = error;
   } finally {
     state.bootstrapLoading = false;
-    if (['settings', 'bom'].includes(state.tab)) render();
+    if (['settings', 'bom', 'materials'].includes(state.tab)) render();
   }
 }
 
@@ -518,6 +620,9 @@ function render() {
       break;
     case 'bom':
       renderBom();
+      break;
+    case 'materials':
+      renderMaterials();
       break;
     case 'settings':
       renderSettings();
@@ -576,7 +681,8 @@ async function init() {
     // An outbound whose answer never arrived stays blocked across a panel
     // restart: the saved request key is what makes the retry safe.
     state.bom.pending = loadPendingOutbound();
-    if (state.bom.pending) render();
+    state.materials.pending = loadPendingRequisition();
+    if (state.bom.pending || state.materials.pending) render();
     void loadBootstrap();
   }
   window.addEventListener('beforeunload', () => {
@@ -1377,6 +1483,449 @@ function renderBom() {
 }
 
 /* ------------------------------------------------------------------ */
+/* Project materials (EDA BOM -> frozen requisition, no stock change)  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 项目用料入口。
+ *
+ * 只提交**已确认**的 BOM 行（「原理图库存」读取并对比后的结果）。提交本身
+ * 不扣库存、不占料、不改库存；服务端按 `qty_per_set × sets` 计算需求。
+ * 本页绝不自动选项目、自动选替代料：项目和套数都要操作员明确选择。
+ */
+function renderMaterials() {
+  if (!isActive()) {
+    dom.view.appendChild(loginGate('项目用料'));
+    return;
+  }
+  const m = state.materials;
+  const bom = state.bom;
+  const built = buildRequisitionRows(bom.rows || []);
+  const borrowers = (state.bootstrap && state.bootstrap.borrowers) || [];
+
+  dom.view.appendChild(
+    el('section', { class: 'panel' }, [
+      el('h2', {}, '项目用料'),
+      el('p', { class: 'muted' }, '在嘉立创 EDA 里选项目和套数，把当前读取并确认的 BOM 提交为一张用料单。提交只生成单据，不扣库存、不占料、不替代；实际发料仍由仓管按 Odoo 实物袋办理。'),
+    ]),
+  );
+
+  if (m.pending) dom.view.appendChild(pendingRequisitionBanner(m.pending));
+
+  /* --- 来源 BOM ------------------------------------------------------ */
+  if (!bom.scan) {
+    dom.view.appendChild(
+      el('section', { class: 'panel' }, [
+        el('h2', {}, '先读取 BOM'),
+        el('p', { class: 'muted' }, '还没有读取当前工程 BOM。请先到「原理图库存」选择范围并「读取并对比」，确认无误后再回到这里提交用料单。'),
+        el('button', { class: 'btn primary', type: 'button', onclick: () => nav('bom') }, '去读取 BOM'),
+      ]),
+    );
+  } else {
+    const skipped = built.skipped;
+    // Unmapped (no LCSC C code) groups are never submitted: the contract needs
+    // an item_key, and we must not guess or auto-pick a substitute.
+    const noCode = Array.isArray(bom.unmappedGroups) ? bom.unmappedGroups.length : 0;
+    const skippedTotal = skipped.length + noCode;
+    const summaryPanel = el('section', { class: 'panel' }, [
+      el('div', { class: 'grid-3' }, [
+        stat('可提交行', fmtQty(built.rows.length)),
+        stat('需求（单套）', fmtQty(built.rows.reduce((sum, row) => sum + (Number(row.qty_per_set) || 0), 0))),
+        stat('未提交行', fmtQty(skippedTotal)),
+      ]),
+      el('p', { class: 'muted', style: 'margin-top:8px' },
+        '来源：' + defaultSourceRef(bom.scan) + '（' + (bom.scan.source === 'bom' ? '工程 BOM 导出' : '原理图读取') + '）' +
+        (bom.scannedAt ? ' · 读取时间 ' + fmtDate(bom.scannedAt) : '')),
+    ]);
+    if (skippedTotal) {
+      summaryPanel.appendChild(
+        el('div', { class: 'notice warn', style: 'margin-top:8px' },
+          '有 ' + skippedTotal + ' 行没有可提交的物料身份（无 C 编号、未选档案或用量为 0），已跳过，不会提交。请在「原理图库存」核对后再提交。'),
+      );
+    }
+    dom.view.appendChild(summaryPanel);
+
+    if (built.rows.length) {
+      dom.view.appendChild(
+        section('将提交的 BOM 行（单套用量）', [
+          table(
+            [
+              { label: 'C 编号' },
+              { label: '名称' },
+              { label: '单套用量', num: true },
+              { label: '位号' },
+            ],
+            built.rows.map((row) => [
+              el('span', { class: 'mono' }, row.catalog_code || row.item_key.replace('lcsc:', '')),
+              row.name || '—',
+              fmtQty(row.qty_per_set),
+              row.designators || '—',
+            ]),
+          ),
+        ]),
+      );
+    }
+  }
+
+  /* --- 提交表单 ------------------------------------------------------ */
+  const projects = m.projects || [];
+  const projectSelect = el(
+    'select',
+    { class: 'grow', 'aria-label': '选择项目' },
+    [
+      el('option', { value: '' }, projects.length ? '请选择项目（不会自动选择）' : '暂无可选项目'),
+      ...projects.map((project) =>
+        el(
+          'option',
+          { value: String(project.id), selected: String(m.projectId) === String(project.id) },
+          (project.name || ('项目 #' + project.id)) + (project.owner_name ? '（' + project.owner_name + '）' : ''),
+        ),
+      ),
+    ],
+  );
+  projectSelect.addEventListener('change', () => {
+    m.projectId = projectSelect.value;
+    render();
+  });
+
+  const projectNameInput = el('input', {
+    type: 'text',
+    value: m.projectName,
+    placeholder: '选中项目时忽略；没有项目时填新项目名称',
+  });
+  projectNameInput.addEventListener('input', () => {
+    m.projectName = projectNameInput.value;
+  });
+
+  const setsInput = el('input', { type: 'number', min: '1', step: '1', value: m.sets, 'aria-label': '计划套数' });
+  setsInput.addEventListener('input', () => {
+    m.sets = setsInput.value;
+  });
+
+  const sourceRefInput = el('input', { type: 'text', value: m.sourceRef || defaultSourceRef(bom.scan || {}), class: 'mono' });
+  sourceRefInput.addEventListener('input', () => {
+    m.sourceRef = sourceRefInput.value;
+  });
+
+  const noteInput = el('input', { type: 'text', value: m.note, placeholder: '可选，写入用料单备注' });
+  noteInput.addEventListener('input', () => {
+    m.note = noteInput.value;
+  });
+
+  const borrowerSelect = el(
+    'select',
+    { class: 'grow', 'aria-label': '领用人' },
+    [
+      el('option', { value: '' }, '本人（服务器按提交账号记录）'),
+      ...borrowers.map((borrower) =>
+        el(
+          'option',
+          { value: String(borrower.id), selected: String(m.borrowerId) === String(borrower.id) },
+          (borrower.name || borrower.login || String(borrower.id)) + (borrower.is_self ? '（本人）' : ''),
+        ),
+      ),
+    ],
+  );
+  borrowerSelect.addEventListener('change', () => {
+    m.borrowerId = borrowerSelect.value;
+  });
+
+  const form = el('section', { class: 'panel' }, [
+    el('div', { class: 'row', style: 'justify-content:space-between' }, [
+      el('h2', { style: 'margin:0' }, '提交用料单'),
+      el('button', { class: 'btn', type: 'button', disabled: m.projectsLoading, onclick: () => loadProjects() }, m.projectsLoading ? '刷新中…' : '刷新项目'),
+    ]),
+    el('div', { class: 'grid-2', style: 'margin-top:10px' }, [
+      field('项目', projectSelect, '只显示当前账号有权限的项目'),
+      field('或新建项目名称', projectNameInput, '没有合适项目时填写；选中项目后此项忽略'),
+      field('计划套数', setsInput, '用料需求 = 单套用量 × 套数'),
+      field('来源标识', sourceRefInput, '记录 EDA 来源；默认按本次读取范围生成'),
+      field('领用人（可选）', borrowerSelect, '普通下单默认本人；代领需服务端权限'),
+      field('备注（可选）', noteInput, '最多 500 字'),
+    ]),
+    el('div', { class: 'row', style: 'margin-top:12px' }, [
+      el('button', {
+        class: 'btn primary',
+        type: 'button',
+        disabled: !built.rows.length || m.submitting || Boolean(m.pending),
+        onclick: () => openRequisitionSubmit(),
+      }, m.pending ? '先处理未决用料单' : m.submitting ? '提交中…' : '提交用料单'),
+    ]),
+    el('p', { class: 'muted', style: 'margin-top:8px' }, '提交不会改变库存，也不代表已经发料；库存变动只在仓管实际发袋时发生。'),
+  ]);
+
+  if (m.projectsError) form.appendChild(el('div', { style: 'margin-top:10px' }, errorBox(m.projectsError, { retry: () => loadProjects() })));
+  dom.view.appendChild(form);
+
+  if (m.notice) {
+    dom.view.appendChild(
+      el('div', { class: 'notice ' + m.notice.tone, style: 'margin-top:10px' }, [
+        el('strong', {}, m.notice.title + '：'),
+        m.notice.text,
+      ]),
+    );
+  }
+  if (m.outcome === REQUISITION_OUTCOME.UNKNOWN && m.attempt) {
+    dom.view.appendChild(
+      el('div', { style: 'margin-top:8px' }, [
+        el('p', { class: 'muted' }, '本次请求号：' + shortKey(m.attempt.draft.key) + '（原样重试会复用同一请求号）'),
+        el('div', { class: 'row' }, [
+          el('button', { class: 'btn primary', type: 'button', disabled: m.submitting, onclick: () => retryRequisition() }, m.submitting ? '重试中…' : '原样重试（同一请求号）'),
+          el('button', { class: 'btn', type: 'button', onclick: () => copyText(m.attempt.draft.key, '已复制请求号') }, '复制请求号'),
+        ]),
+      ]),
+    );
+  }
+  if (m.error) dom.view.appendChild(el('div', { style: 'margin-top:8px' }, errorBox(m.error)));
+
+  if (m.outcome === REQUISITION_OUTCOME.SUCCESS && m.result) {
+    const req = requisitionOf(m.result) || m.result || {};
+    dom.view.appendChild(
+      section('用料单已提交', [
+        el('dl', { class: 'kv' }, [
+          el('dt', {}, '单号'), el('dd', {}, requisitionNumber(m.result) || '—'),
+          el('dt', {}, '状态'), el('dd', {}, req.state || req.status || '—'),
+          el('dt', {}, '项目'), el('dd', {}, req.project_name || (req.project_id ? '#' + req.project_id : (m.attempt && m.attempt.project_name) || '—')),
+          el('dt', {}, '套数'), el('dd', {}, fmtQty(req.sets || (m.attempt && m.attempt.sets) || 0)),
+        ]),
+        el('p', { class: 'muted', style: 'margin-top:8px' }, '可在同一库存账号的「我的用料单」查看进度；实际发料按 Odoo 实时库存办理。'),
+      ]),
+    );
+  }
+
+  if (isActive() && !m.projectsLoaded && !m.projectsLoading && !m.projectsError) void loadProjects();
+}
+
+function pendingRequisitionBanner(pending) {
+  const attempt = (pending && pending.attempt) || {};
+  const project = attempt.project_name || (attempt.project_id ? '#' + attempt.project_id : '—');
+  return el('section', { class: 'panel pending-outbound', role: 'alert' }, [
+    el('h2', {}, '有一张用料单结果未知'),
+    el('p', {}, '服务器没有返回明确的用料单：这次提交可能已经创建，也可能没有。本页不会显示已提交，也不会开始新的提交。'),
+    el('p', { class: 'muted' },
+      '项目 ' + project + ' · ' + fmtQty(attempt.sets || 0) + ' 套 · 请求号 ' + shortKey(pending.requestKey)),
+    el('div', { class: 'row' }, [
+      el('button', { class: 'btn primary', type: 'button', onclick: () => retryRequisition() }, '原样重试（同一请求号）'),
+      el('button', { class: 'btn', type: 'button', onclick: () => copyText(pending.requestKey, '已复制请求号') }, '复制请求号'),
+      el('button', {
+        class: 'btn',
+        type: 'button',
+        onclick: async () => {
+          const ok = await confirmModal(
+            '放弃未决用料单？',
+            el('p', {}, '请先在库存账号的「我的用料单」或请求记账里按请求号核对。只有确认它没有创建，才能放弃；放弃后再次提交会使用新的请求号。'),
+            '核对后放弃',
+          );
+          if (ok) discardPendingRequisition();
+        },
+      }, '核对后放弃'),
+    ]),
+  ]);
+}
+
+function materialSourceRef() {
+  const m = state.materials;
+  return (m.sourceRef || '').trim() || defaultSourceRef(state.bom.scan || {});
+}
+
+async function loadProjects() {
+  const m = state.materials;
+  if (m.projectsLoading) return;
+  m.projectsLoading = true;
+  m.projectsError = null;
+  render();
+  try {
+    const data = await call('projects.list', { query: '' });
+    const list = Array.isArray(data && data.projects) ? data.projects : Array.isArray(data) ? data : [];
+    m.projects = list.filter((project) => project && project.id);
+    m.projectsLoaded = true;
+    // Never auto-select. Drop a stale selection that is no longer accessible.
+    if (m.projectId && !m.projects.some((project) => String(project.id) === String(m.projectId))) {
+      m.projectId = '';
+    }
+  } catch (error) {
+    m.projectsError = error;
+  } finally {
+    m.projectsLoading = false;
+    render();
+  }
+}
+
+async function openRequisitionSubmit() {
+  const m = state.materials;
+  if (m.pending) {
+    toast('有一张用料单结果未知。请先用「原样重试」以同一请求号重发，或核对后放弃。', 'warn', 8000);
+    return;
+  }
+  if (m.submitting) return;
+  const built = buildRequisitionRows(state.bom.rows || []);
+  if (!built.rows.length) {
+    toast('没有可提交的 BOM 行，请先在「原理图库存」读取并对比。', 'error');
+    return;
+  }
+  const projectId = m.projectId ? Number(m.projectId) : null;
+  const projectName = (m.projectName || '').trim();
+  if (!projectId && !projectName) {
+    toast('请选择项目，或填写新项目名称。', 'error');
+    return;
+  }
+  const sets = Number(m.sets);
+  if (!Number.isInteger(sets) || sets <= 0) {
+    toast('套数必须是大于 0 的整数。', 'error');
+    return;
+  }
+
+  const content = el('div', {}, [
+    el('div', { class: 'grid-2' }, [
+      field('项目', el('span', {}, projectId ? (m.projects.find((p) => String(p.id) === String(projectId)) || {}).name || ('#' + projectId) : projectName)),
+      field('计划套数', el('span', {}, fmtQty(sets))),
+      field('来源标识', el('span', { class: 'mono' }, materialSourceRef())),
+      field('领用人', el('span', {}, m.borrowerId ? '#' + m.borrowerId : '本人（提交账号）')),
+    ]),
+    (built.skipped.length + (Array.isArray(state.bom.unmappedGroups) ? state.bom.unmappedGroups.length : 0))
+      ? el('div', { class: 'notice warn', style: 'margin-top:8px' },
+        '有 ' + (built.skipped.length + (Array.isArray(state.bom.unmappedGroups) ? state.bom.unmappedGroups.length : 0)) +
+        ' 行没有物料身份（无 C 编号或用量为 0），将被跳过，不会提交。')
+      : null,
+    table(
+      [
+        { label: 'C 编号' },
+        { label: '名称' },
+        { label: '单套用量', num: true },
+        { label: '总需求', num: true },
+      ],
+      built.rows.map((row) => [
+        el('span', { class: 'mono' }, row.catalog_code || row.item_key.replace('lcsc:', '')),
+        row.name || '—',
+        fmtQty(row.qty_per_set),
+        fmtQty((Number(row.qty_per_set) || 0) * sets),
+      ]),
+    ),
+    el('p', { class: 'muted', style: 'margin-top:8px' }, '确认后只创建用料单，不扣库存、不占料；相同请求号重试返回原单号，不会生成第二张。'),
+  ]);
+
+  const ok = await confirmModal('提交项目用料单（' + built.rows.length + ' 行）', content, '确认提交');
+  if (!ok) return;
+
+  let attempt;
+  try {
+    attempt = freezeRequisitionAttempt({
+      projectId,
+      projectName: projectId ? '' : projectName,
+      sets,
+      rows: built.rows,
+      sourceRef: materialSourceRef(),
+      borrowerId: m.borrowerId ? Number(m.borrowerId) : null,
+      note: m.note,
+    });
+  } catch (error) {
+    m.error = error;
+    render();
+    toast(String(error.message || error), 'error', 6000);
+    return;
+  }
+  m.attempt = attempt;
+  m.error = null;
+  m.result = null;
+  m.outcome = null;
+  m.notice = null;
+  await submitRequisition(attempt);
+}
+
+function applyRequisitionOutcome(materials, outcome, options = {}) {
+  materials.outcome = outcome;
+  materials.notice = requisitionNotice(outcome, options);
+  if (outcome !== REQUISITION_OUTCOME.SUCCESS) materials.result = null;
+}
+
+/** 提交（或重试）已冻结的用料单。重试必须复用同一请求号。 */
+async function submitRequisition(attempt) {
+  const m = state.materials;
+  let submitted;
+  try {
+    submitted = beginSubmit(attempt.draft);
+  } catch (error) {
+    m.error = error;
+    toast(error.message, 'warn');
+    return;
+  }
+  attempt.draft = submitted;
+  m.attempt = attempt;
+  m.submitting = true;
+  m.error = null;
+  m.outcome = null;
+  m.notice = null;
+  render();
+  try {
+    const response = await call('requisitions.submit', requisitionRequestParams(attempt), 120000);
+    const outcome = classifyRequisitionResponse(response);
+    m.submitting = false;
+    if (outcome === REQUISITION_OUTCOME.SUCCESS) {
+      savePendingRequisition(null);
+      attempt.draft = markSuccess(submitted, response);
+      m.result = requisitionOf(response) || response;
+      const number = requisitionNumber(m.result);
+      const status = (m.result && (m.result.state || m.result.status)) || '';
+      applyRequisitionOutcome(m, REQUISITION_OUTCOME.SUCCESS, {
+        number,
+        status,
+        count: attempt.rows.length,
+        replayed: Boolean(m.result && m.result.replayed),
+      });
+      const done = requisitionToast(REQUISITION_OUTCOME.SUCCESS, { number });
+      toast(done.text, done.tone);
+      render();
+      return;
+    }
+    // Response without a requisition: treat as unknown, keep the key retryable.
+    attempt.draft = markFailure(submitted, { code: 'TIMEOUT_AMBIGUOUS', mayHaveBeenSent: true });
+    savePendingRequisition({ requestKey: attempt.draft.key, attempt });
+    applyRequisitionOutcome(m, REQUISITION_OUTCOME.UNKNOWN);
+    const unknown = requisitionToast(REQUISITION_OUTCOME.UNKNOWN);
+    toast(unknown.text, unknown.tone, 6000);
+    render();
+  } catch (error) {
+    const outcome = classifyRequisitionError(error);
+    attempt.draft = markFailure(submitted, error);
+    m.submitting = false;
+    m.error = error;
+    if (outcome === REQUISITION_OUTCOME.UNKNOWN) {
+      savePendingRequisition({ requestKey: attempt.draft.key, attempt });
+    } else {
+      savePendingRequisition(null);
+    }
+    applyRequisitionOutcome(m, outcome);
+    const failed = requisitionToast(outcome);
+    toast(failed.text + ' ' + String(error.message || error.code || error), failed.tone, 6000);
+    render();
+  }
+}
+
+async function retryRequisition() {
+  const m = state.materials;
+  if (m.submitting) return;
+  const pending = m.pending;
+  const attempt = m.attempt || (pending && pending.attempt) || null;
+  if (!attempt) {
+    toast('没有可重试的用料单记录。请先重新读取 BOM 再提交。', 'error');
+    return;
+  }
+  m.attempt = attempt;
+  await submitRequisition(attempt);
+}
+
+function discardPendingRequisition() {
+  if (!state.materials.pending) return;
+  savePendingRequisition(null);
+  state.materials.attempt = null;
+  state.materials.result = null;
+  state.materials.outcome = null;
+  state.materials.notice = null;
+  toast('已放弃未决用料单。请先在库存账号核对确实没有创建，再重新提交。', 'warn', 8000);
+  render();
+}
+
+/* ------------------------------------------------------------------ */
 /* One-click outbound (BOM -> bag allocation -> real issue)            */
 /* ------------------------------------------------------------------ */
 
@@ -1651,6 +2200,7 @@ function scopeRadio(value, label, current) {
       state.bom.equivalentsError = null;
       state.bom.equivalentsExpanded = new Set();
       state.bom.outbound = emptyBomOutbound();
+      resetMaterialsDraft();
       render();
     }
   });
@@ -1807,6 +2357,7 @@ async function runBom() {
     bom.summary = summarize(bom.rows);
     bom.scannedAt = scan.scannedAt;
     bom.outbound = emptyBomOutbound();
+    resetMaterialsDraft();
   } catch (error) {
     bom.error = error;
   } finally {
@@ -1990,6 +2541,7 @@ async function saveConnection() {
       '（' + ((result.session && result.session.username) || '') + '）';
     state.bootstrap = null;
     state.bootstrapError = null;
+    resetMaterialsForAccount();
     toast('已连接', 'ok');
     void loadBootstrap();
   } catch (error) {
@@ -2012,6 +2564,7 @@ async function logout() {
     state.init.session = state.session;
     state.bootstrap = null;
     state.bootstrapError = null;
+    resetMaterialsForAccount();
     settings.hasToken = false;
     settings.message = '已断开，本机保存的密钥已清除。';
     toast('已断开', 'ok');
@@ -2081,6 +2634,8 @@ function renderDiagnostics() {
         'POST /web/session/destroy',
         'POST /lab/api/catalog/search|detail|categories|facets',
         'POST /lab/api/inventory/bootstrap',
+        'POST /lab/api/eda/projects/list（项目用料）',
+        'POST /lab/api/eda/requisitions/submit（项目用料提交，不扣库存）',
         'POST /lab/api/inventory/issue（仅经 inventory.outbound 一键出库调用）',
         'GET  /lab/api/asset?url=...（仅用于图片，同源白名单）',
       ].join('\n')),

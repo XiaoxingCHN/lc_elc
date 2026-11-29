@@ -8,6 +8,7 @@ import {
   optionalText,
   requireItemKey,
   validateIssueLines,
+  validateRequisitionRows,
 } from '../../shared/validate.js';
 
 test('positiveQuantity accepts decimal strings and rejects zero/NaN', () => {
@@ -52,4 +53,26 @@ test('validateIssueLines rejects empty, duplicate and over-100 lists', () => {
   );
   const tooMany = Array.from({ length: 101 }, (_, index) => ({ bag_id: index + 1, quantity: 1 }));
   assert.throws(() => validateIssueLines(tooMany), (error) => error.code === 'VALIDATION_ERROR');
+});
+
+test('validateRequisitionRows canonicalizes keys and accepts qty_per_set or quantity_per_set', () => {
+  assert.deepEqual(
+    validateRequisitionRows([
+      { item_key: 'c25804', qty_per_set: '2', catalog_code: 'C25804', name: ' 10k ', designators: 'R1,R2', source_row: '3' },
+      { item_key: 'lab:42', quantity_per_set: 1 },
+    ]),
+    [
+      { item_key: 'lcsc:C25804', qty_per_set: 2, catalog_code: 'C25804', name: '10k', designators: 'R1,R2', source_row: 3 },
+      { item_key: 'lab:42', qty_per_set: 1 },
+    ],
+  );
+  assert.throws(() => validateRequisitionRows([]), (error) => error.code === 'VALIDATION_ERROR' && error.fields.rows === 'required');
+  assert.throws(
+    () => validateRequisitionRows([{ item_key: 'lcsc:C1', qty_per_set: 0 }]),
+    (error) => error.code === 'VALIDATION_ERROR',
+  );
+  assert.throws(
+    () => validateRequisitionRows([{ item_key: 'garbage', qty_per_set: 1 }]),
+    (error) => error.code === 'VALIDATION_ERROR',
+  );
 });
