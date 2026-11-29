@@ -390,8 +390,13 @@
           card.appendChild(LC.el('button', {
             class: 'lc-btn lc-btn-primary', type: 'button',
             'data-lc-action': 'add-bag', 'data-bag-id': bag.id,
-            text: state.lock ? '未决提交未处理，暂不可加入' : '加入领用明细',
+            text: state.lock ? '未决提交未处理，暂不可加入' : '整袋加入',
             disabled: !!state.lock
+          }));
+          card.appendChild(LC.el('p', {
+            class: 'lc-hint',
+            text: '默认按该袋实时可用数量 ' + qtyText(available, bag.uom) +
+              ' 加入；需要部分领用时在明细里改小。'
           }));
         } else {
           card.appendChild(LC.el('p', {
@@ -441,7 +446,9 @@
         quantity: LC.parse.float(bag.quantity, 0),
         reserved: LC.parse.float(bag.reserved_quantity, 0),
         outstanding: LC.parse.float(bag.outstanding_quantity, 0),
-        qty: Math.min(1, available)
+        // 整袋领取：默认取该袋实时可用（已扣预留），可在明细里改小。
+        qty: available,
+        whole: true
       });
       LC.status.clear();
       renderCart();
@@ -475,6 +482,7 @@
         var qtyCell = LC.el('td', { 'data-label': '领用数量' });
         qtyCell.appendChild(LC.el('input', {
           class: 'lc-input lc-issue-qty', type: 'number', step: 'any', min: '0',
+          max: String(line.available),
           inputmode: 'decimal', 'data-lc-cart-qty': '', 'data-bag-id': line.bag_id,
           'aria-label': '领用数量（袋 ' + showText(line.trace_code) + '）',
           value: String(line.qty), disabled: !!state.lock
@@ -484,6 +492,11 @@
         }));
         tr.appendChild(qtyCell);
         var actionCell = LC.el('td', { 'data-label': '操作' });
+        actionCell.appendChild(LC.el('button', {
+          class: 'lc-btn lc-btn-outline', type: 'button',
+          'data-lc-action': 'whole-bag', 'data-bag-id': line.bag_id, text: '整袋',
+          disabled: !!state.lock
+        }));
         actionCell.appendChild(LC.el('button', {
           class: 'lc-btn lc-btn-ghost', type: 'button',
           'data-lc-action': 'remove-bag', 'data-bag-id': line.bag_id, text: '移除',
@@ -523,6 +536,7 @@
         return;
       }
       line.qty = value;
+      line.whole = false;
       LC.status.clear();
     }
 
@@ -573,7 +587,9 @@
       if (!borrowerId) borrowerId = state.uid;
       var project = (values.project || '').trim();
       var lines = state.cart.map(function (line) {
-        return { bag_id: line.bag_id, quantity: line.qty };
+        return line.whole
+          ? { bag_id: line.bag_id, whole_bag: true }
+          : { bag_id: line.bag_id, quantity: line.qty };
       });
       return {
         borrower_id: borrowerId,
@@ -598,6 +614,12 @@
       }
       for (var i = 0; i < state.cart.length; i += 1) {
         var line = state.cart[i];
+        if (line.whole) {
+          if (!(line.available > 0)) {
+            return { field: 'lines', message: '袋 ' + line.trace_code + ' 实时可用为 0。' };
+          }
+          continue;
+        }
         if (!(line.qty > 0)) {
           return { field: 'lines', message: '袋 ' + showText(line.trace_code) + ' 的数量必须大于 0。' };
         }
@@ -656,7 +678,8 @@
      * 页面刷新后用 LC.pendingAttempt(scope, endpoint) 恢复横幅，**不自动重发**。
      */
     var LOCK_ACTIONS = '[data-lc-action="add-bag"],[data-lc-action="remove-bag"],' +
-      '[data-lc-action="reset-cart"],[data-lc-action="submit-issue"]';
+      '[data-lc-action="whole-bag"],[data-lc-action="reset-cart"],' +
+      '[data-lc-action="submit-issue"]';
 
     function setLocked(locked) {
       LC.qsa(LOCK_ACTIONS, root).forEach(function (node) {
@@ -920,6 +943,22 @@
           return;
         }
         addBag(LC.parse.int(element.getAttribute('data-bag-id'), null));
+      } else if (action === 'whole-bag') {
+        event.preventDefault();
+        if (state.lock) return;
+        var wholeId = LC.parse.int(element.getAttribute('data-bag-id'), null);
+        var wholeLine = findBag(wholeId);
+        if (!wholeLine) return;
+        wholeLine.qty = wholeLine.available;
+        wholeLine.whole = true;
+        var wholeInput = root.querySelector(
+          '[data-lc-cart-qty][data-bag-id="' + wholeId + '"]');
+        if (wholeInput) wholeInput.value = String(wholeLine.available);
+        LC.status.show({
+          kind: 'empty',
+          message: '已按整袋加入：' + qtyText(wholeLine.available, wholeLine.uom) +
+            '（袋 ' + showText(wholeLine.trace_code) + '）。'
+        });
       } else if (action === 'remove-bag') {
         event.preventDefault();
         if (state.lock) return;
@@ -1055,6 +1094,11 @@
             state.found[bag.id] = bag;
             LC.clear(els.scanRows);
             els.scanRows.appendChild(bagResultCard(bag, '来自链接的袋'));
+            // 按袋链接/扫码进入：直接把整袋加入明细，省掉再点一次。
+            if (canIssue && !state.lock &&
+                LC.parse.float(bag.available_quantity, 0) > 0) {
+              addBag(bag.id);
+            }
           }).catch(function (error) {
             LC.show(els.scanEmpty, false);
             statusError(error, null);

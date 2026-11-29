@@ -75,6 +75,39 @@ class LogoutIsNativeFormTest(unittest.TestCase):
         self.assertIn('t-att-value="lc_csrf_token"', PAGES_XML)
 
 
+class LoginCannotNativePostBeforeJsTest(unittest.TestCase):
+    """A slow/failed team.js must not fall back to a CSRF-less native POST."""
+
+    def test_login_form_has_csrf_and_starts_unsubmittable(self):
+        form = re.search(r'<form[^>]*id="lc-login-form".*?</form>',
+                         PAGES_XML, re.S)
+        self.assertIsNotNone(form)
+        body = form.group(0)
+        self.assertIn('name="csrf_token"', body)
+        self.assertIn('t-att-value="lc_csrf_token"', body)
+        button = re.search(r'<button[^>]*data-lc-login-submit[^>]*>', body)
+        self.assertIsNotNone(button, '登录按钮缺少 JS 接管标记')
+        tag = button.group(0)
+        self.assertIn('type="button"', tag)
+        self.assertIn('disabled="disabled"', tag)
+        self.assertIn('data-lc-label="登录"', tag)
+
+    def test_js_enables_submit_only_after_binding(self):
+        self.assertIn("button.type = 'submit'", TEAM_JS)
+        self.assertIn('button.disabled = false', TEAM_JS)
+        bind = TEAM_JS.index("form.addEventListener('submit'")
+        enable = TEAM_JS.index("button.type = 'submit'")
+        self.assertGreater(enable, bind)
+
+    def test_warehouse_scope_does_not_leak_into_nav_drawer(self):
+        """A ReferenceError here aborts init() before the login handler binds."""
+        warehouse = TEAM_JS.index('function initWarehouse')
+        drawer = TEAM_JS.index('function initNavDrawer')
+        self.assertIn("initialParams.get('q')", TEAM_JS[warehouse:drawer])
+        self.assertNotIn('initialParams',
+                         TEAM_JS[drawer:TEAM_JS.index('// ------------------------------------------------------------------ 启动')])
+
+
 class BaseAwareRelativeUrlTest(unittest.TestCase):
     """lc_logout_url / lc_login_action 必须尊重 current_base() 且是站内相对路径。"""
 
@@ -128,7 +161,7 @@ class ModuleVersionTest(unittest.TestCase):
     """候选版本独立递增到 19.0.1.1.0，且页面展示版本与 manifest 一致。"""
 
     def test_manifest_version(self):
-        self.assertEqual(_manifest()["version"], "19.0.1.3.1")
+        self.assertEqual(_manifest()["version"], "19.0.1.3.6")
 
     def test_lc_version_matches_manifest(self):
         match = re.search(r"'lc_version':\s*'([^']+)'", COMMON_PY)

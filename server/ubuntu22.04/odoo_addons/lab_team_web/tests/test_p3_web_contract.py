@@ -49,6 +49,7 @@ VIEW_XML_FILES = (
     'workflow_issue.xml',
     'workflow_inventory.xml',
     'workflow_account.xml',
+    'workflow_project.xml',
 )
 
 #: 其它控制器已占用的路径：root_aliases 逻辑绝不能把它们卷进来
@@ -204,6 +205,7 @@ class TemplateRegistrationTest(unittest.TestCase):
             'issue': 'workflow_issue.xml',
             'inventory': 'workflow_inventory.xml',
             'account': 'workflow_account.xml',
+            'project': 'workflow_project.xml',
         }
         for page_id, spec in specs.items():
             with self.subTest(page=page_id):
@@ -322,6 +324,9 @@ class RolePolicyTest(unittest.TestCase):
     EXPECTED = {
         'receipts': 'lab',
         'scan': 'lab',
+        'projects': 'lab',
+        'requisitions_mine': 'lab',
+        'requisitions': 'manager',
         'bags': 'lab',
         'bag': 'lab',
         'labels': 'lab',
@@ -346,7 +351,7 @@ class RolePolicyTest(unittest.TestCase):
     def test_manager_pages_are_reachable_only_via_manager_need(self):
         specs = module_literal(MOD / 'controllers' / 'workflow_pages.py', 'PAGE_SPECS')
         manager_pages = [page for page, spec in specs.items() if spec['need'] == 'manager']
-        self.assertEqual(sorted(manager_pages), ['mappings', 'settings'])
+        self.assertEqual(sorted(manager_pages), ['mappings', 'requisitions', 'settings'])
 
 
 class RootAliasTest(unittest.TestCase):

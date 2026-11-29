@@ -132,6 +132,103 @@ class LabCatalogController(http.Controller):
                 params, clean_params, brands, packages, total),
         }
 
+    # ------------------------------------------------------------------ supplier
+    @http.route('/lab/api/catalog/supplier_search', type='jsonrpc', auth='user',
+                methods=['POST'])
+    @api_route
+    def catalog_supplier_search(self, params):
+        """Query LCSC without touching laboratory inventory.
+
+        This is deliberately separate from ``search``: a slow or limited
+        supplier must never block local results. Items from this endpoint are
+        facts from the supplier; ``lab_quantity`` stays ``None`` and
+        ``has_stock`` stays false until the client merges a local row.
+        """
+        from odoo.addons.lab_catalog.tools import catalog_search
+        from odoo.addons.lab_catalog.tools import lcsc_openapi
+        from odoo.addons.lab_catalog.models.lab_catalog_fetch import INLINE_TIMEOUT
+
+        plan = catalog_search.query_plan(params.get('query'))
+        limit = as_int(params.get('limit'), 'limit', default=10, minimum=1, maximum=20)
+        if not plan:
+            return {'kind': None, 'query': '', 'status': 'invalid', 'items': [],
+                    'coverage': 'none',
+                    'message': '请输入 C 编号、厂家型号或至少 5 个字符的关键词。'}
+
+        kind, query = plan['kind'], plan['query']
+        Fetch = request.env['lab.catalog.fetch.request'].sudo()
+        result = {'kind': kind, 'query': query, 'status': 'not_found',
+                  'items': [], 'coverage': 'exact'
+                  if kind == 'c_code' else 'first_page', 'message': ''}
+        try:
+            if kind == 'c_code':
+                rows = Fetch._official_with_pool(query)
+                if not rows:
+                    result.update(status='unavailable',
+                                  message='立创查询暂时不可用，本地库存不受影响。')
+                    return result
+                try:
+                    card = catalog_search.smt_card(rows[0], expected=query)
+                except ValueError:
+                    result.update(status='unavailable',
+                                  message='立创返回的编号不一致，已丢弃该结果。')
+                    return result
+                if not self._supplier_is_electronic(query, card.get('category_name')):
+                    result.update(status='skipped_non_electronic',
+                                  message='该商品不属于电子元器件。')
+                    return result
+                result['items'] = [card]
+                result['status'] = 'found'
+                return result
+
+            if kind == 'mpn':
+                item, candidates = lcsc_remote.resolve_mpn(
+                    query, timeout=INLINE_TIMEOUT)
+                rows = ([item] if item else []) + list(candidates or [])
+            else:
+                rows = lcsc_remote.search_candidates(
+                    query, limit=limit, timeout=INLINE_TIMEOUT)
+            cards = []
+            allowed = Fetch._allowed_roots()
+            for row in rows[:limit]:
+                code = lcsc_remote.normalize_catalog_code(
+                    row.get('productCode') or row.get('catalog_code'))
+                if not code:
+                    continue
+                if 'parentCatalogId' in row and lcsc_remote.classify_root(
+                        row.get('parentCatalogId'), row.get('isMro'), allowed) \
+                        == 'non_electronic':
+                    continue
+                cards.append(catalog_search.candidate_card({
+                    'catalog_code': code,
+                    'name': row.get('title') or row.get('name') or '',
+                    'mpn': row.get('productModel') or row.get('mpn') or '',
+                    'brand': row.get('brandNameEn') or row.get('brand') or '',
+                    'package': row.get('encapStandard') or row.get('package') or '',
+                }))
+            result['items'] = cards
+            result['status'] = 'found' if cards else 'not_found'
+            if not cards:
+                result['message'] = '立创未找到匹配器件。'
+            return result
+        except Exception as exc:          # network and upstream shape
+            _logger.warning('lab_catalog supplier search unavailable: %s', exc)
+            result.update(status='unavailable',
+                          message='立创查询暂时不可用，本地库存不受影响。')
+            return result
+
+    def _supplier_is_electronic(self, code, category_name):
+        """Match the supplier's type name to the existing catalog tree."""
+        Cat = request.env['lab.catalog.category'].sudo()
+        record = Cat.search([('name', '=', category_name)], limit=1)
+        if not record:
+            return True              # unknown type is shown, not silently lost
+        root = record
+        while root.parent_id:
+            root = root.parent_id
+        allowed = request.env['lab.catalog.fetch.request'].sudo()._allowed_roots()
+        return root.catalog_id in allowed
+
     # ------------------------------------------------------------------ fetch
     @http.route('/lab/api/catalog/fetch', type='jsonrpc', auth='user', methods=['POST'])
     @api_route
@@ -313,8 +410,7 @@ class LabCatalogController(http.Controller):
         id / category_id / parent_id 都是 PG id（前端点击后原样回传 search）；
         商城分类号另给 catalog_id；has_children 由 child_ids 计算（已加 depends）。
         """
-        cats = request.env['lab.catalog.category'].search(
-            [], order='level, sort, catalog_id', limit=CATEGORY_LIMIT)
+        cats = request.env['lab.catalog.category'].visible_categories()[:CATEGORY_LIMIT]
         nodes = [{
             'id': c.id,
             'category_id': c.id,

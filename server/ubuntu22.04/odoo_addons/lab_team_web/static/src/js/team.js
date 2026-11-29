@@ -29,6 +29,10 @@
   var BASE = normalizeBase(body.getAttribute('data-base'));
   var AUTHENTICATED = body.getAttribute('data-authenticated') === '1';
   var SEARCH_ENDPOINT = body.getAttribute('data-api-search') || '/lab/api/catalog/search';
+  var SUPPLIER_ENDPOINT = body.getAttribute('data-api-supplier') ||
+    '/lab/api/catalog/supplier_search';
+  var SUPPLIER_LIMIT = 10;
+  var SUPPLIER_TIMEOUT_MS = 8000;
   var PAGE_SIZE = 24;
 
   // ------------------------------------------------------------------ 基础工具
@@ -199,8 +203,10 @@
     if (!form) return;
 
     var errorEl = $('.lc-form-error', form);
-    var button = $('button[type="submit"]', form) || $('button', form);
-    var defaultLabel = button ? button.textContent : '登录';
+    var button = $('[data-lc-login-submit]', form) || $('button', form);
+    var defaultLabel = button
+      ? (button.getAttribute('data-lc-label') || button.textContent.trim() || '登录')
+      : '登录';
     var busy = false;
 
     function showError(message) {
@@ -301,6 +307,15 @@
         setBusy(false);
       }
     });
+
+    // The HTML button starts inert so a slow/failed script can never submit the
+    // form natively: /login requires a CSRF token bound to the session. Only
+    // after the submit handler above is attached do we make it submittable.
+    if (button) {
+      button.type = 'submit';
+      button.disabled = false;
+      button.textContent = defaultLabel;
+    }
   }
 
   // ------------------------------------------------------------------ 图片失败占位
@@ -375,6 +390,10 @@
       loading: false,
       sequence: 0,
       controller: null,
+      supplierController: null,
+      localItems: [],
+      supplierItems: [],
+      supplierStatus: 'idle',
       lastKey: '',
       lastFilters: null,
     };
@@ -528,15 +547,21 @@
       });
     }
 
-    function setMetaTotal(total, filters) {
+    function setMetaTotal(total, filters, supplierOnly) {
       if (!metaEl) return;
       metaEl.textContent = '';
 
-      metaEl.appendChild(document.createTextNode('共 '));
+      metaEl.appendChild(document.createTextNode('实验室 '));
       var bold = document.createElement('b');
       bold.textContent = String(total);
       metaEl.appendChild(bold);
       metaEl.appendChild(document.createTextNode(' 件'));
+      if (supplierOnly > 0) {
+        var extra = document.createElement('span');
+        extra.className = 'lc-supplier-count';
+        extra.textContent = ' · 立创另有 ' + String(supplierOnly) + ' 件';
+        metaEl.appendChild(extra);
+      }
 
       if (filters && filters.stockOnly) {
         var stockMeta = document.createElement('span');
@@ -579,9 +604,20 @@
       card.className = 'lc-item';
       card.setAttribute('data-item-key', key);
 
+      var supplierOnly = item.supplier_status === 'ready' &&
+        (item.lab_quantity === null || item.lab_quantity === undefined);
       var link = document.createElement('a');
       link.className = 'lc-item-link';
-      link.href = itemHref(key);
+      if (supplierOnly) {
+        link.href = typeof item.source_url === 'string' ? item.source_url : '';
+        if (!link.href) link.removeAttribute('href');
+        else {
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+        }
+      } else {
+        link.href = itemHref(key);
+      }
 
       var media = document.createElement('div');
       media.className = 'lc-item-media';
@@ -619,6 +655,13 @@
       if (item.package) metaParts.push(String(item.package));
       if (!metaParts.length && item.category_name) metaParts.push(String(item.category_name));
       meta.textContent = metaParts.length ? metaParts.join(' · ') : '—';
+      if (item.supplier_status === 'ready') {
+        var badge = document.createElement('span');
+        badge.className = 'lc-source-badge';
+        badge.textContent = supplierOnly ? '立创资料' : '含立创资料';
+        meta.appendChild(document.createTextNode(' '));
+        meta.appendChild(badge);
+      }
 
       var foot = document.createElement('div');
       foot.className = 'lc-item-foot';
@@ -630,13 +673,23 @@
       stock.className = 'lc-stock ' + (hasStock ? 'lc-in-stock' : 'lc-no-stock');
       // 与服务端模板一致：显示实验室总库存；可用量放在 title 里，
       // 避免初次渲染和 JS 追加卡片出现两套措辞。
-      stock.textContent = hasStock
-        ? '库存 ' + formatQuantity(item.lab_quantity)
-        : '无库存';
-      stock.title = '实验室库存 ' + formatQuantity(item.lab_quantity) +
-        '，可用 ' + formatQuantity(item.lab_available_quantity);
+      stock.textContent = supplierOnly
+        ? '实验室无库存'
+        : hasStock
+          ? '库存 ' + formatQuantity(item.lab_quantity)
+          : '无库存';
+      stock.title = supplierOnly
+        ? '该行仅来自立创资料，未进入实验室库存'
+        : '实验室库存 ' + formatQuantity(item.lab_quantity) +
+          '，可用 ' + formatQuantity(item.lab_available_quantity);
 
       foot.appendChild(stock);
+      if (item.catalog_stock !== null && item.catalog_stock !== undefined) {
+        var supplierStock = document.createElement('span');
+        supplierStock.className = 'lc-supplier-stock';
+        supplierStock.textContent = '立创商城 ' + formatQuantity(item.catalog_stock);
+        foot.appendChild(supplierStock);
+      }
 
       // 契约要求卡片脚注带 .lc-item-price。当前 pages.xml 的服务端卡片
       // 还没有价格节点，建议模板同步补上；JS 追加卡片先按契约输出，
@@ -678,6 +731,148 @@
         if (card) fragment.appendChild(card);
       });
       grid.appendChild(fragment);
+    }
+
+    // -------------------------------------------------- 双源结果与来源状态
+    /** Canonical C code; only a valid C + positive digits may join two rows. */
+    function canonicalC(item) {
+      var code = item && item.catalog_code ? String(item.catalog_code).trim().toUpperCase() : '';
+      if (!/^C[1-9][0-9]*$/.test(code)) {
+        var key = item && item.item_key ? String(item.item_key) : '';
+        code = key.indexOf('lcsc:') === 0 ? key.slice(5).toUpperCase() : '';
+      }
+      return /^C[1-9][0-9]*$/.test(code) ? code : '';
+    }
+
+    /**
+     * Merge once by C code. Laboratory identity, quantity and templates always
+     * win; supplier fields only fill blanks. A supplier-only row is omitted
+     * under "stock only" because it is not laboratory stock.
+     */
+    function mergeCatalogResults(localItems, supplierItems, stockOnly) {
+      var out = [];
+      var byCode = Object.create(null);
+      (localItems || []).forEach(function (item) {
+        var copy = Object.assign({}, item);
+        out.push(copy);
+        var code = canonicalC(copy);
+        if (code) byCode[code] = copy;
+      });
+      (supplierItems || []).forEach(function (supplier) {
+        var code = canonicalC(supplier);
+        var local = code ? byCode[code] : null;
+        if (local) {
+          Object.keys(supplier).forEach(function (field) {
+            if (['name', 'lab_quantity', 'lab_available_quantity', 'lab_template_ids',
+                 'has_stock', 'item_key', 'catalog_code'].indexOf(field) !== -1) return;
+            var value = supplier[field];
+            if (value !== null && value !== '' && !(Array.isArray(value) && !value.length) &&
+                (local[field] === null || local[field] === undefined || local[field] === '')) {
+              local[field] = value;
+            }
+          });
+          local.supplier_status = 'ready';
+          local.supplier_sources = [supplier.source || 'lcsc'];
+          return;
+        }
+        if (stockOnly) return;
+        var copy = Object.assign({}, supplier);
+        copy.supplier_status = 'ready';
+        copy.supplier_sources = [supplier.source || 'lcsc'];
+        out.push(copy);
+        if (code) byCode[code] = copy;
+      });
+      return out;
+    }
+
+    function supplierStatusText() {
+      if (state.supplierStatus === 'loading') return '正在合并立创资料…';
+      if (state.supplierStatus === 'unavailable') return '立创暂时不可用，当前只显示本地结果';
+      if (state.supplierStatus === 'not_found') return '立创没有匹配资料，当前只显示本地结果';
+      if (state.supplierStatus === 'found') return '已合并立创资料';
+      return '';
+    }
+
+    function renderSupplierStatus() {
+      var element = $('.lc-supplier-status', results);
+      var text = supplierStatusText();
+      if (!text) {
+        if (element) element.remove();
+        return;
+      }
+      if (!element) {
+        element = document.createElement('div');
+        element.className = 'lc-supplier-status';
+        element.setAttribute('role', 'status');
+        insertBeforeGrid(element);
+      }
+      element.textContent = text;
+    }
+
+    /** Redraw the merged snapshot; a late supplier response never appends a twin card. */
+    function renderMergedResults() {
+      var filters = state.lastFilters || readFilters();
+      var items = mergeCatalogResults(state.localItems, state.supplierItems, filters.stockOnly);
+      var localCodes = Object.create(null);
+      state.localItems.forEach(function (item) {
+        var code = canonicalC(item);
+        if (code) localCodes[code] = true;
+      });
+      var supplierOnly = filters.stockOnly ? 0 : state.supplierItems.filter(function (item) {
+        var code = canonicalC(item);
+        return !code || !localCodes[code];
+      }).length;
+      appendItems(items, true);
+      setMetaTotal(state.total, filters, supplierOnly);
+      // While the supplier is still running, an empty local grid is not yet
+      // "not found": the final message waits for both sources.
+      setHidden(emptyEl, grid.children.length > 0 || state.supplierStatus === 'loading');
+      renderSupplierStatus();
+    }
+
+    async function performSupplierSearch(filters, sequence) {
+      if (state.supplierController) {
+        try { state.supplierController.abort(); } catch (error) { /* ignore */ }
+      }
+      var controller = typeof AbortController === 'function' ? new AbortController() : null;
+      state.supplierController = controller;
+      state.supplierItems = [];
+      state.supplierStatus = filters.query ? 'loading' : 'idle';
+      renderSupplierStatus();
+      if (!filters.query) return;
+
+      var timeout = controller ? window.setTimeout(function () {
+        try { controller.abort(); } catch (error) { /* ignore */ }
+      }, SUPPLIER_TIMEOUT_MS) : 0;
+      try {
+        var payload = await postJson(SUPPLIER_ENDPOINT, {
+          query: filters.query,
+          limit: SUPPLIER_LIMIT,
+        }, controller ? controller.signal : undefined);
+        if (sequence !== state.sequence) return;
+        var result = payload && payload.result;
+        if (!result || result.error) {
+          state.supplierStatus = 'unavailable';
+        } else {
+          state.supplierItems = Array.isArray(result.items) ? result.items : [];
+          state.supplierStatus = result.status === 'unavailable' ? 'unavailable'
+            : result.status === 'not_found' ? 'not_found'
+            : state.supplierItems.length ? 'found' : result.status || 'not_found';
+        }
+        renderMergedResults();
+      } catch (error) {
+        if (sequence !== state.sequence) return;
+        if (error && error.name === 'AbortError') {
+          if (state.supplierController !== controller) return;
+          state.supplierStatus = 'unavailable';
+        } else {
+          state.supplierStatus = 'unavailable';
+        }
+        renderMergedResults();
+      } finally {
+        if (timeout) window.clearTimeout(timeout);
+        if (state.supplierController === controller) state.supplierController = null;
+      }
     }
 
     // ---------------------------------------------------------- URL 同步
@@ -723,6 +918,10 @@
       if (!isFinite(categoryNumber)) categoryNumber = null;
 
       var sequence = ++state.sequence;
+      if (reset) {
+        state.localItems = [];
+        performSupplierSearch(filters, sequence);
+      }
       if (state.controller) {
         try {
           state.controller.abort();
@@ -776,15 +975,18 @@
         }
 
         var items = Array.isArray(data.items) ? data.items : [];
-        appendItems(items, reset);
+        state.localItems = reset ? items.slice() : state.localItems.concat(items);
         state.nextCursor = data.next_cursor ? String(data.next_cursor) : null;
         state.total = Number(data.total) || 0;
         state.lastKey = requestKey;
         state.lastFilters = filters;
 
-        setMetaTotal(state.total, filters);
+        if (reset) renderMergedResults();
+        else {
+          appendItems(items, false);
+          setMetaTotal(state.total, filters, 0);
+        }
         results.setAttribute('data-total', String(state.total));
-        setHidden(emptyEl, grid.children.length > 0);
         hideAlert();
 
         if (state.nextCursor) {
@@ -901,6 +1103,12 @@
       state.lastFilters = null;
       performSearch(true, 'none', true);
     });
+
+    // A deep link with q was rendered server-side from local rows only. Run
+    // the same dual-source path once so that query gets the supplier half too.
+    if ((initialParams.get('q') || '').trim()) {
+      performSearch(true, 'none', true);
+    }
   }
 
   // ------------------------------------------------------------------ 导航抽屉

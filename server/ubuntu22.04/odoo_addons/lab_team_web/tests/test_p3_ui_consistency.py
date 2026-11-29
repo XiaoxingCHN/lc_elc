@@ -101,6 +101,8 @@ class PageScriptTest(unittest.TestCase):
         text = read(JS / "issue_new.js")
         self.assertIn("data-label", text)
         self.assertNotIn("issue_line_id)", text)
+        self.assertIn("whole_bag", text)
+        self.assertIn("addBag(bag.id)", text)
         self.assertIn("data-label", read(JS / "issues.js"))
 
 

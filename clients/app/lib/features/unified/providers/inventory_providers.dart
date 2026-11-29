@@ -6,6 +6,7 @@ import '../../../models/lab_api_exception.dart';
 import '../../../services/lab_api_client.dart';
 import '../models/detail_models.dart';
 import '../models/inventory.dart';
+import '../models/project.dart';
 import '../services/scan_sources.dart';
 import 'lab_errors.dart';
 import 'unified_providers.dart';
@@ -64,6 +65,17 @@ final inventoryLocationTreeProvider = FutureProvider<LabLocationTree>((
   ref.watch(effectiveSessionScopeProvider);
   final api = ref.watch(labApiProvider);
   return api.locationsTree(withStats: true);
+});
+
+/// The project ledger the issue flow selects from.
+///
+/// Separated from the inventory providers because it is NOT stock: a project is
+/// a business record, and loading it must not depend on an inventory revision.
+/// The screen invalidates it to refresh the list.
+final issueProjectsProvider = FutureProvider<ProjectPage>((ref) async {
+  ref.watch(effectiveSessionScopeProvider);
+  final api = ref.watch(labApiProvider);
+  return api.projectsList(limit: LabApiClient.maxPageSize);
 });
 
 // -----------------------------------------------------------------------------
@@ -669,6 +681,7 @@ class IssueFormState {
     this.itemName = '',
     this.lines = const <IssueBagLine>[],
     this.borrowerId,
+    this.projectId,
     this.project = '',
     this.note = '',
     this.submitting = false,
@@ -680,6 +693,11 @@ class IssueFormState {
     required this.requestKey,
   });
 
+  /// The ONE explicit fallback for material that is not charged to a ledger
+  /// project. It is a real option in the picker, not free text: the server still
+  /// requires a non-empty `project`, and this exact label is what it stores.
+  static const String temporaryProject = '临时/个人消耗';
+
   final String itemKey;
   final String itemName;
   final List<IssueBagLine> lines;
@@ -687,6 +705,14 @@ class IssueFormState {
   /// Selected system account. NEVER free text - the contract makes it required.
   final int? borrowerId;
 
+  /// The `lab.project` ledger row this issue is charged to.
+  ///
+  /// `null` means either "no project selected yet" or the explicit
+  /// [temporaryProject] fallback; [isTemporaryProject] distinguishes the two.
+  final int? projectId;
+
+  /// Project name (sent as `project`). It mirrors the selected ledger row's
+  /// name, or [temporaryProject] for the fallback - never free text.
   final String project;
   final String note;
   final bool submitting;
@@ -704,11 +730,16 @@ class IssueFormState {
 
   bool get isBusy => submitting;
 
+  /// The explicit "临时/个人消耗" fallback is selected.
+  bool get isTemporaryProject =>
+      projectId == null && project.trim() == temporaryProject;
+
+  /// A real ledger project (with its name) or the explicit fallback is chosen.
+  bool get hasProject =>
+      (projectId != null && project.trim().isNotEmpty) || isTemporaryProject;
+
   bool get canSubmit =>
-      !submitting &&
-      lines.isNotEmpty &&
-      borrowerId != null &&
-      project.trim().isNotEmpty;
+      !submitting && lines.isNotEmpty && borrowerId != null && hasProject;
 
   /// All blocking problems, in the order the operator should fix them.
   List<String> get problems {
@@ -721,7 +752,7 @@ class IssueFormState {
       result.add('领用数量超过袋内可用数量，请调整。');
     }
     if (borrowerId == null) result.add('请选择领用人（必须是已建立的系统账号）。');
-    if (project.trim().isEmpty) result.add('请填写项目。');
+    if (!hasProject) result.add('请选择项目。');
     return result;
   }
 
@@ -732,6 +763,7 @@ class IssueFormState {
     String? itemName,
     List<IssueBagLine>? lines,
     Object? borrowerId = _unset,
+    Object? projectId = _unset,
     String? project,
     String? note,
     bool? submitting,
@@ -749,6 +781,9 @@ class IssueFormState {
       borrowerId: identical(borrowerId, _unset)
           ? this.borrowerId
           : borrowerId as int?,
+      projectId: identical(projectId, _unset)
+          ? this.projectId
+          : projectId as int?,
       project: project ?? this.project,
       note: note ?? this.note,
       submitting: submitting ?? this.submitting,
@@ -774,8 +809,9 @@ class IssueFormState {
 /// without one. The ACTOR is never sent by the client at all - the server takes
 /// it from the authenticated session, so a manager issuing on behalf of a
 /// colleague cannot be recorded as that colleague.
-String _issueQtyText(double value) =>
-    value == value.roundToDouble() ? value.toInt().toString() : value.toStringAsFixed(2);
+String _issueQtyText(double value) => value == value.roundToDouble()
+    ? value.toInt().toString()
+    : value.toStringAsFixed(2);
 
 class IssueController extends StateNotifier<IssueFormState> {
   IssueController({
@@ -795,8 +831,27 @@ class IssueController extends StateNotifier<IssueFormState> {
     state = state.copyWith(itemKey: itemKey, itemName: itemName, error: null);
   }
 
-  void setProject(String value) =>
-      state = state.copyWith(project: value, error: null);
+  /// Selects a REAL `lab.project` ledger row.
+  ///
+  /// [name] is the row's own name and is what the wire `project` field carries.
+  /// Passing a non-null id with an empty name is refused at submit time
+  /// (`请选择项目。`), so a half-selected project can never reach the server.
+  void setProjectId(int? projectId, {String name = ''}) {
+    if (projectId == null) {
+      state = state.copyWith(projectId: null, project: '', error: null);
+      return;
+    }
+    state = state.copyWith(projectId: projectId, project: name, error: null);
+  }
+
+  /// The explicit fallback for material that belongs to no ledger project.
+  void selectTemporaryProject() {
+    state = state.copyWith(
+      projectId: null,
+      project: IssueFormState.temporaryProject,
+      error: null,
+    );
+  }
 
   void setNote(String value) => state = state.copyWith(note: value);
 
@@ -898,7 +953,7 @@ class IssueController extends StateNotifier<IssueFormState> {
     if (lines.isEmpty) problems.add('请至少选择一个来源袋并填写数量。');
     final borrowerId = state.borrowerId;
     if (borrowerId == null) problems.add('请选择领用人（必须是已建立的系统账号）。');
-    if (state.project.trim().isEmpty) problems.add('请填写项目。');
+    if (!state.hasProject) problems.add('请选择项目。');
 
     if (problems.isNotEmpty) {
       state = state.copyWith(error: problems.join('\n'));
@@ -906,7 +961,12 @@ class IssueController extends StateNotifier<IssueFormState> {
     }
 
     final total = state.totalQuantity;
-    final project = state.project.trim();
+    final projectId = state.projectId;
+    // The temporary fallback sends its explicit label and NO project_id; a
+    // ledger project sends its id and the row's own name.
+    final project = state.isTemporaryProject
+        ? IssueFormState.temporaryProject
+        : state.project.trim();
     state = state.copyWith(submitting: true, error: null, notice: null);
 
     try {
@@ -914,6 +974,7 @@ class IssueController extends StateNotifier<IssueFormState> {
         requestKey: state.requestKey,
         borrowerId: borrowerId!,
         project: project,
+        projectId: projectId,
         lines: lines,
         note: state.note.trim(),
       );

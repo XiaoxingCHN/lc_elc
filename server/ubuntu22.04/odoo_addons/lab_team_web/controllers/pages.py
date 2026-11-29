@@ -105,8 +105,8 @@ def _decorate_files(files):
 def _categories(base, query='', stock_only=False):
     """分类树（字段与 /lab/api/catalog/categories 对齐，id 一律 PG id）。"""
     try:
-        cats = in_savepoint(lambda: request.env['lab.catalog.category'].search(
-            [], order='level, sort, catalog_id', limit=CATEGORY_LIMIT))
+        cats = in_savepoint(lambda: request.env[
+            'lab.catalog.category'].visible_categories()[:CATEGORY_LIMIT])
     except Exception:                       # 分类表不可用不应让整页崩
         _logger.warning('lab_team_web: 读取分类失败', exc_info=True)
         return []

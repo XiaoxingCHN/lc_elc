@@ -1,0 +1,702 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ==================================================================
+         项目用料 P0 · 我的用料单 / 管理员队列（project 子任务写域）
+         ==================================================================
+         模板 id 与 controllers/workflow_pages.py 的 PAGE_SPECS 一致：
+           workflow_project_requisitions_mine   /lab/my-requisitions
+           workflow_project_requisitions        /lab/requisitions
+
+         约束（PROJECT_MATERIALS_P0_CONTRACT.md）：
+         * 只读列表走 requisitions/mine 与 requisitions/list，明细走
+           requisitions/detail；取消走 requisitions/cancel（LC.submit 生成 request_key）。
+         * 页面不调用供应商检索，不写 stock.move / stock.quant；
+           提交与取消都不改变已发数量。
+         * 只有外链脚本；无内联 <script>、无 on* 事件属性、无 javascript:。
+         * 所有表格表头带 scope="col"；无 JS 时仍渲染骨架与空状态。
+         * 模板里不查询业务数据，全部由 JS 经 window.LC 读取。
+         ================================================================== -->
+
+    <!-- ==================================================================
+         我的用料单（/lab/my-requisitions）
+         当前账号为提交人或领用人的单据；逐行展示需求 / 已发 / 缺料。
+         ================================================================== -->
+    <template id="workflow_project_requisitions_mine" name="P0 我的用料单">
+        <t t-call="lab_team_web.workflow_page">
+            <div class="lc-req" data-lc-req-page="mine">
+
+                <form class="lc-toolbar lc-req-filter" data-lc-form="req-filter-mine"
+                      novalidate="novalidate">
+                    <div class="lc-field">
+                        <label class="lc-field-label" for="lc-req-state-mine">状态</label>
+                        <select id="lc-req-state-mine" class="lc-input" name="state"
+                                data-lc-field="state">
+                            <option value="">全部状态</option>
+                            <option value="submitted">待处理</option>
+                            <option value="processing">处理中</option>
+                            <option value="partial">部分发料</option>
+                            <option value="done">已完成</option>
+                            <option value="cancelled">已取消</option>
+                        </select>
+                    </div>
+                    <button class="lc-btn lc-btn-primary" type="submit"
+                            data-lc-action="req-search">查询</button>
+                    <span class="lc-toolbar-spacer"></span>
+                    <button class="lc-btn lc-btn-outline" type="button"
+                            data-lc-action="req-reload">刷新</button>
+                </form>
+
+                <section class="lc-req-states" data-lc-req="breakdown"
+                         aria-label="用料单状态统计">
+                    <article class="lc-req-state" data-req-state="submitted">
+                        <span class="lc-req-state-label">待处理</span>
+                        <strong class="lc-req-state-value" data-lc-count="submitted">0</strong>
+                    </article>
+                    <article class="lc-req-state" data-req-state="processing">
+                        <span class="lc-req-state-label">处理中</span>
+                        <strong class="lc-req-state-value" data-lc-count="processing">0</strong>
+                    </article>
+                    <article class="lc-req-state" data-req-state="partial">
+                        <span class="lc-req-state-label">部分发料</span>
+                        <strong class="lc-req-state-value" data-lc-count="partial">0</strong>
+                    </article>
+                    <article class="lc-req-state" data-req-state="done">
+                        <span class="lc-req-state-label">已完成</span>
+                        <strong class="lc-req-state-value" data-lc-count="done">0</strong>
+                    </article>
+                    <article class="lc-req-state" data-req-state="cancelled">
+                        <span class="lc-req-state-label">已取消</span>
+                        <strong class="lc-req-state-value" data-lc-count="cancelled">0</strong>
+                    </article>
+                </section>
+                <p class="lc-hint" data-lc-req="breakdown-note">
+                    状态统计按当前已加载的单据汇总。
+                </p>
+
+                <section class="lc-panel">
+                    <div class="lc-panel-head">
+                        <h2 class="lc-section-title">我的用料单</h2>
+                        <span class="lc-toolbar-note">提交不扣库存；已发数量以实际发袋为准</span>
+                    </div>
+                    <div class="lc-panel-body">
+                        <div class="lc-loading" data-lc-loading="req-mine"
+                             hidden="hidden">加载中…</div>
+                        <p class="lc-empty" data-lc-empty="req-mine" hidden="hidden">
+                            还没有用料单。
+                        </p>
+                        <div class="lc-table-wrap">
+                            <table class="lc-table" data-lc-table="req-mine">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">单号</th>
+                                        <th scope="col">项目</th>
+                                        <th scope="col">套数</th>
+                                        <th scope="col">状态</th>
+                                        <th scope="col">发料进度</th>
+                                        <th scope="col">提交人</th>
+                                        <th scope="col">领用人</th>
+                                        <th scope="col">提交时间</th>
+                                        <th scope="col">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody data-lc-rows="req-mine"></tbody>
+                            </table>
+                        </div>
+                        <div class="lc-actions">
+                            <button class="lc-btn lc-btn-outline" type="button"
+                                    data-lc-action="req-more" hidden="hidden">加载更多</button>
+                        </div>
+                        <noscript>
+                            <p class="lc-hint">
+                                用料单列表需要启用 JavaScript；未启用时本页不读取数据，也不会提交或取消任何单据。
+                            </p>
+                        </noscript>
+                    </div>
+                </section>
+
+                <section class="lc-panel" data-lc-panel="req-detail" hidden="hidden"
+                         tabindex="-1" aria-labelledby="lc-req-detail-title-mine">
+                    <div class="lc-panel-head">
+                        <h2 class="lc-section-title" id="lc-req-detail-title-mine"
+                            data-lc-req="detail-title">用料单明细</h2>
+                        <button class="lc-btn lc-btn-ghost" type="button"
+                                data-lc-action="req-detail-close">收起</button>
+                    </div>
+                    <div class="lc-panel-body">
+                        <div class="lc-loading" data-lc-loading="req-lines"
+                             hidden="hidden">读取明细…</div>
+                        <p class="lc-empty" data-lc-empty="req-lines" hidden="hidden">
+                            该单据没有明细行。
+                        </p>
+                        <dl class="lc-kv" data-lc-summary="req-detail"></dl>
+                        <div class="lc-table-wrap">
+                            <table class="lc-table" data-lc-table="req-lines">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">器件</th>
+                                        <th scope="col">立创编号</th>
+                                        <th scope="col">封装</th>
+                                        <th scope="col">需求</th>
+                                        <th scope="col">已发</th>
+                                        <th scope="col">未发（缺料）</th>
+                                        <th scope="col">已取消</th>
+                                        <th scope="col">状态</th>
+                                        <th scope="col">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody data-lc-rows="req-lines"></tbody>
+                            </table>
+                        </div>
+                        <div class="lc-actions">
+                            <button class="lc-btn lc-btn-outline" type="button"
+                                    data-lc-action="req-cancel" hidden="hidden">取消未发数量</button>
+                            <button class="lc-btn lc-btn-ghost" type="button"
+                                    data-lc-action="req-detail-close">关闭</button>
+                        </div>
+                        <p class="lc-hint">
+                            取消只影响尚未发出的数量；已发记录和原领用行不变。
+                            用料单提交与取消都不会改变库存数量。
+                        </p>
+                    </div>
+                </section>
+
+            </div>
+        </t>
+    </template>
+
+    <!-- ==================================================================
+         用料单处理（/lab/requisitions）
+         库存管理员本公司队列；包含提交人 / 领用人，便于代领与核查。
+         ================================================================== -->
+    <template id="workflow_project_requisitions" name="P0 用料单处理">
+        <t t-call="lab_team_web.workflow_page">
+            <div class="lc-req" data-lc-req-page="queue">
+
+                <form class="lc-toolbar lc-req-filter" data-lc-form="req-filter-queue"
+                      novalidate="novalidate">
+                    <div class="lc-field">
+                        <label class="lc-field-label" for="lc-req-state-queue">状态</label>
+                        <select id="lc-req-state-queue" class="lc-input" name="state"
+                                data-lc-field="state">
+                            <option value="">全部状态</option>
+                            <option value="submitted">待处理</option>
+                            <option value="processing">处理中</option>
+                            <option value="partial">部分发料</option>
+                            <option value="done">已完成</option>
+                            <option value="cancelled">已取消</option>
+                        </select>
+                    </div>
+                    <button class="lc-btn lc-btn-primary" type="submit"
+                            data-lc-action="req-search">查询</button>
+                    <span class="lc-toolbar-spacer"></span>
+                    <button class="lc-btn lc-btn-outline" type="button"
+                            data-lc-action="req-reload">刷新</button>
+                </form>
+
+                <p class="lc-hint">
+                    本页只显示本公司队列；用料单不预留库存，发料仍按实时实物袋执行。
+                </p>
+
+                <section class="lc-req-states" data-lc-req="breakdown"
+                         aria-label="队列状态统计">
+                    <article class="lc-req-state" data-req-state="submitted">
+                        <span class="lc-req-state-label">待处理</span>
+                        <strong class="lc-req-state-value" data-lc-count="submitted">0</strong>
+                    </article>
+                    <article class="lc-req-state" data-req-state="processing">
+                        <span class="lc-req-state-label">处理中</span>
+                        <strong class="lc-req-state-value" data-lc-count="processing">0</strong>
+                    </article>
+                    <article class="lc-req-state" data-req-state="partial">
+                        <span class="lc-req-state-label">部分发料</span>
+                        <strong class="lc-req-state-value" data-lc-count="partial">0</strong>
+                    </article>
+                    <article class="lc-req-state" data-req-state="done">
+                        <span class="lc-req-state-label">已完成</span>
+                        <strong class="lc-req-state-value" data-lc-count="done">0</strong>
+                    </article>
+                    <article class="lc-req-state" data-req-state="cancelled">
+                        <span class="lc-req-state-label">已取消</span>
+                        <strong class="lc-req-state-value" data-lc-count="cancelled">0</strong>
+                    </article>
+                </section>
+                <p class="lc-hint" data-lc-req="breakdown-note">
+                    状态统计按当前已加载的单据汇总。
+                </p>
+
+                <section class="lc-panel">
+                    <div class="lc-panel-head">
+                        <h2 class="lc-section-title">本公司用料单队列</h2>
+                        <span class="lc-toolbar-note">发料进度以服务端已发数量为准</span>
+                    </div>
+                    <div class="lc-panel-body">
+                        <div class="lc-loading" data-lc-loading="req-queue"
+                             hidden="hidden">加载中…</div>
+                        <p class="lc-empty" data-lc-empty="req-queue" hidden="hidden">
+                            没有符合条件的用料单。
+                        </p>
+                        <div class="lc-table-wrap">
+                            <table class="lc-table" data-lc-table="req-queue">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">单号</th>
+                                        <th scope="col">项目</th>
+                                        <th scope="col">套数</th>
+                                        <th scope="col">状态</th>
+                                        <th scope="col">发料进度</th>
+                                        <th scope="col">提交人</th>
+                                        <th scope="col">领用人</th>
+                                        <th scope="col">提交时间</th>
+                                        <th scope="col">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody data-lc-rows="req-queue"></tbody>
+                            </table>
+                        </div>
+                        <div class="lc-actions">
+                            <button class="lc-btn lc-btn-outline" type="button"
+                                    data-lc-action="req-more" hidden="hidden">加载更多</button>
+                        </div>
+                        <noscript>
+                            <p class="lc-hint">
+                                队列需要启用 JavaScript；未启用时本页不读取数据，也不会取消任何单据。
+                            </p>
+                        </noscript>
+                    </div>
+                </section>
+
+                <section class="lc-panel" data-lc-panel="req-detail" hidden="hidden"
+                         tabindex="-1" aria-labelledby="lc-req-detail-title-queue">
+                    <div class="lc-panel-head">
+                        <h2 class="lc-section-title" id="lc-req-detail-title-queue"
+                            data-lc-req="detail-title">用料单明细</h2>
+                        <button class="lc-btn lc-btn-ghost" type="button"
+                                data-lc-action="req-detail-close">收起</button>
+                    </div>
+                    <div class="lc-panel-body">
+                        <div class="lc-loading" data-lc-loading="req-lines"
+                             hidden="hidden">读取明细…</div>
+                        <p class="lc-empty" data-lc-empty="req-lines" hidden="hidden">
+                            该单据没有明细行。
+                        </p>
+                        <dl class="lc-kv" data-lc-summary="req-detail"></dl>
+                        <div class="lc-table-wrap">
+                            <table class="lc-table" data-lc-table="req-lines">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">器件</th>
+                                        <th scope="col">立创编号</th>
+                                        <th scope="col">封装</th>
+                                        <th scope="col">需求</th>
+                                        <th scope="col">已发</th>
+                                        <th scope="col">未发（缺料）</th>
+                                        <th scope="col">已取消</th>
+                                        <th scope="col">状态</th>
+                                        <th scope="col">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody data-lc-rows="req-lines"></tbody>
+                            </table>
+                        </div>
+                        <div class="lc-actions">
+                            <button class="lc-btn lc-btn-outline" type="button"
+                                    data-lc-action="req-cancel" hidden="hidden">取消未发数量</button>
+                            <button class="lc-btn lc-btn-ghost" type="button"
+                                    data-lc-action="req-detail-close">关闭</button>
+                        </div>
+                        <p class="lc-hint">
+                            取消只影响尚未发出的数量；已发记录和原领用行不变。
+                            实际发袋由仓管按实时库存执行，本页不写库存。
+                        </p>
+                    </div>
+                </section>
+
+            </div>
+        </t>
+    </template>
+
+<!-- ==================================================================
+         项目管理中心（/lab/projects）
+         项目列表 + 详情面板（子板卡片、新增子板、用料单摘要、占用、缺料）。
+         只读数据走 projects/list、projects/detail、projects/boards、
+         projects/occupancy、projects/shortage；新增子板走 projects/board_create
+         的 LC.submit。本页不写库存，占用与缺料均为服务端计算结果。
+         ================================================================== -->
+    <template id="workflow_project_projects" name="P0 项目管理中心">
+        <t t-call="lab_team_web.workflow_page">
+            <div class="lc-proj" data-lc-proj-page="center">
+
+                <form class="lc-toolbar lc-proj-filter" data-lc-form="proj-filter"
+                      method="get" action="#" novalidate="novalidate">
+                    <div class="lc-field">
+                        <label class="lc-field-label" for="lc-proj-query">搜索项目</label>
+                        <input class="lc-input" id="lc-proj-query" type="search"
+                               name="query" data-lc-field="query" autocomplete="off"
+                               maxlength="200" placeholder="按项目名称或说明搜索"/>
+                    </div>
+                    <button class="lc-btn lc-btn-primary" type="submit"
+                            data-lc-action="proj-search">查询</button>
+                    <span class="lc-toolbar-spacer"></span>
+                    <span class="lc-toolbar-note">
+                        管理员看到本公司全部项目；实验室用户只看到自己负责或参与的项目。
+                    </span>
+                    <button class="lc-btn lc-btn-outline" type="button"
+                            data-lc-action="proj-reload">刷新</button>
+                </form>
+
+                <p class="lc-hint">
+                    占用含所有来源未归还领用；整袋按实际出库量；项目结束归还料袋填实际剩余。
+                </p>
+
+                <section class="lc-panel">
+                    <div class="lc-panel-head">
+                        <h2 class="lc-section-title">项目列表</h2>
+                        <span class="lc-toolbar-note">计划套数与子板以项目记录为准</span>
+                    </div>
+                    <div class="lc-panel-body">
+                        <div class="lc-loading" data-lc-loading="proj-list"
+                             hidden="hidden">加载中…</div>
+                        <p class="lc-empty" data-lc-empty="proj-list" hidden="hidden">
+                            还没有项目。
+                        </p>
+                        <div class="lc-table-wrap">
+                            <table class="lc-table" data-lc-table="projects">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">项目</th>
+                                        <th scope="col">负责人</th>
+                                        <th scope="col">计划套数</th>
+                                        <th scope="col">子板数</th>
+                                        <th scope="col">BOM 版本数</th>
+                                        <th scope="col">用料单</th>
+                                        <th scope="col">状态</th>
+                                        <th scope="col">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody data-lc-rows="proj-list"></tbody>
+                            </table>
+                        </div>
+                        <div class="lc-actions">
+                            <button class="lc-btn lc-btn-outline" type="button"
+                                    data-lc-action="proj-more" hidden="hidden">加载更多</button>
+                        </div>
+                        <noscript>
+                            <p class="lc-hint">
+                                项目列表需要启用 JavaScript；未启用时本页不读取数据，也不会创建子板。
+                            </p>
+                        </noscript>
+                    </div>
+                </section>
+
+                <section class="lc-panel lc-proj-detail" data-lc-panel="proj-detail"
+                         hidden="hidden" tabindex="-1"
+                         aria-labelledby="lc-proj-detail-title">
+                    <div class="lc-panel-head">
+                        <h2 class="lc-section-title" id="lc-proj-detail-title"
+                            data-lc-proj="detail-title">项目详情</h2>
+                        <button class="lc-btn lc-btn-ghost" type="button"
+                                data-lc-action="proj-close">收起</button>
+                    </div>
+                    <div class="lc-panel-body">
+                        <div class="lc-loading" data-lc-loading="proj-detail"
+                             hidden="hidden">读取项目详情…</div>
+                        <dl class="lc-kv" data-lc-summary="proj-detail"></dl>
+
+                        <section class="lc-proj-section"
+                                 data-lc-proj-section="requisitions">
+                            <div class="lc-panel-head">
+                                <h3 class="lc-section-title">用料单</h3>
+                                <span class="lc-toolbar-note"
+                                      data-lc-proj="req-summary">—</span>
+                            </div>
+                            <p class="lc-hint">
+                                本页只读汇总；提交、处理与取消仍走既有用料单页面。
+                            </p>
+                            <div class="lc-actions">
+                                <a class="lc-btn lc-btn-outline"
+                                   t-att-href="lc_entry_urls['requisitions_mine']">
+                                    我的用料单
+                                </a>
+                                <a class="lc-btn lc-btn-outline"
+                                   t-if="lc_workflow_permissions.get('is_manager')"
+                                   t-att-href="lc_entry_urls['requisitions']">
+                                    用料单处理队列
+                                </a>
+                            </div>
+                        </section>
+
+                        <section class="lc-proj-section" data-lc-proj-section="boards">
+                            <div class="lc-panel-head">
+                                <h3 class="lc-section-title">子板</h3>
+                                <span class="lc-toolbar-note"
+                                      data-lc-proj="board-count">0 块</span>
+                            </div>
+                            <div class="lc-empty" data-lc-empty="proj-boards"
+                                 hidden="hidden">该项目还没有子板。</div>
+                            <div class="lc-proj-boards" data-lc-cards="proj-boards"></div>
+                        </section>
+
+                        <section class="lc-proj-section"
+                                 data-lc-proj-section="assets">
+                            <div class="lc-panel-head">
+                                <h3 class="lc-section-title">工程资料</h3>
+                                <span class="lc-toolbar-note"
+                                      data-lc-proj="asset-count">—</span>
+                            </div>
+                            <div class="lc-actions lc-proj-asset-actions">
+                                <label class="lc-field">
+                                    <span class="lc-field-label">子板筛选</span>
+                                    <select class="lc-input" data-lc-asset-field="board"
+                                            aria-label="按子板筛选工程资料">
+                                        <option value="">全部子板</option>
+                                    </select>
+                                </label>
+                                <button class="lc-btn lc-btn-outline" type="button"
+                                        data-lc-action="asset-refresh">刷新资料</button>
+                            </div>
+                            <p class="lc-hint">
+                                资料只以文件形式下载，不在页面内渲染上传的 HTML。
+                            </p>
+                            <div class="lc-loading" data-lc-loading="proj-assets"
+                                 hidden="hidden">读取工程资料…</div>
+                            <p class="lc-empty" data-lc-empty="proj-assets"
+                               hidden="hidden">该项目还没有工程资料。</p>
+                            <div class="lc-table-wrap">
+                                <table class="lc-table" data-lc-table="assets">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">类型</th>
+                                            <th scope="col">文件名</th>
+                                            <th scope="col">大小</th>
+                                            <th scope="col">来源/上传人</th>
+                                            <th scope="col">时间</th>
+                                            <th scope="col">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody data-lc-rows="proj-assets"></tbody>
+                                </table>
+                            </div>
+                        </section>
+
+                        <section class="lc-proj-section"
+                                 data-lc-proj-section="board-create">
+                            <div class="lc-panel-head">
+                                <h3 class="lc-section-title">新增子板</h3>
+                                <span class="lc-badge">写入项目记录</span>
+                            </div>
+                            <form class="lc-form-grid" data-lc-form="proj-board-create"
+                                  method="post" action="#" novalidate="novalidate">
+                                <div class="lc-field">
+                                    <label class="lc-field-label"
+                                           for="lc-proj-board-name">名称</label>
+                                    <input class="lc-input" id="lc-proj-board-name"
+                                           type="text" name="name" data-lc-field="name"
+                                           maxlength="200" autocomplete="off"
+                                           required="required" placeholder="例如 主控板"/>
+                                </div>
+                                <div class="lc-field">
+                                    <label class="lc-field-label"
+                                           for="lc-proj-board-code">EDA 标识</label>
+                                    <input class="lc-input" id="lc-proj-board-code"
+                                           type="text" name="code" data-lc-field="code"
+                                           maxlength="200" autocomplete="off"
+                                           placeholder="EDA 工程中的 PCB 名称或 UUID"/>
+                                </div>
+                                <div class="lc-field">
+                                    <label class="lc-field-label"
+                                           for="lc-proj-board-multiplier">单机倍率</label>
+                                    <input class="lc-input" id="lc-proj-board-multiplier"
+                                           type="number" name="multiplier"
+                                           data-lc-field="multiplier" min="1" max="1000"
+                                           step="1" value="1"/>
+                                    <p class="lc-hint">这块板在一台整机中的数量，缺料按倍率放大。</p>
+                                </div>
+                                <div class="lc-field">
+                                    <label class="lc-field-label"
+                                           for="lc-proj-board-note">备注</label>
+                                    <input class="lc-input" id="lc-proj-board-note"
+                                           type="text" name="note" data-lc-field="note"
+                                           maxlength="2000" autocomplete="off"
+                                           placeholder="可选"/>
+                                </div>
+                                <div class="lc-actions">
+                                    <button class="lc-btn lc-btn-primary" type="submit">
+                                        创建子板
+                                    </button>
+                                </div>
+                            </form>
+                            <p class="lc-hint">
+                                新增子板只写入项目记录，不生成 BOM、不改变库存。
+                                结果未知时请先刷新核对，重试会复用同一请求。
+                            </p>
+                        </section>
+
+                        <section class="lc-proj-section"
+                                 data-lc-proj-section="occupancy">
+                            <div class="lc-panel-head">
+                                <h3 class="lc-section-title">占用</h3>
+                                <span class="lc-toolbar-note"
+                                      data-lc-proj="occupancy-total">合计 0</span>
+                            </div>
+                            <p class="lc-hint">
+                                占用含所有来源未归还领用；整袋按实际出库量；项目结束归还料袋填实际剩余。
+                            </p>
+                            <div class="lc-loading" data-lc-loading="proj-occupancy"
+                                 hidden="hidden">读取占用…</div>
+                            <p class="lc-empty" data-lc-empty="proj-occupancy"
+                               hidden="hidden">当前没有未归还领用。</p>
+                            <div class="lc-table-wrap">
+                                <table class="lc-table" data-lc-table="occupancy">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">器件</th>
+                                            <th scope="col">SN</th>
+                                            <th scope="col">未归还数量</th>
+                                            <th scope="col">袋码明细</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody data-lc-rows="proj-occupancy"></tbody>
+                                </table>
+                            </div>
+                        </section>
+
+                        <section class="lc-proj-section" data-lc-proj-section="shortage">
+                            <div class="lc-panel-head">
+                                <h3 class="lc-section-title">缺料</h3>
+                                <span class="lc-toolbar-note"
+                                      data-lc-proj="shortage-total">合计缺口 0</span>
+                            </div>
+                            <p class="lc-hint" data-lc-proj="shortage-boms">BOM 版本：—</p>
+                            <p class="lc-hint" data-lc-proj="missing-bom"
+                               hidden="hidden"></p>
+                            <div class="lc-loading" data-lc-loading="proj-shortage"
+                                 hidden="hidden">读取缺料…</div>
+                            <p class="lc-empty" data-lc-empty="proj-shortage"
+                               hidden="hidden">当前没有缺料。</p>
+                            <div class="lc-table-wrap">
+                                <table class="lc-table" data-lc-table="shortage">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">器件</th>
+                                            <th scope="col">需求</th>
+                                            <th scope="col">已领</th>
+                                            <th scope="col">缺口</th>
+                                            <th scope="col">BOM 版本</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody data-lc-rows="proj-shortage"></tbody>
+                                </table>
+                            </div>
+                        </section>
+
+                        <div class="lc-actions">
+                            <button class="lc-btn lc-btn-outline" type="button"
+                                    data-lc-action="proj-refresh-detail">刷新详情</button>
+                            <button class="lc-btn lc-btn-ghost" type="button"
+                                    data-lc-action="proj-close">关闭</button>
+                        </div>
+                        <p class="lc-hint">
+                            占用与缺料按当前项目、计划套数与最新 BOM 计算；本页不写库存。
+                        </p>
+                    </div>
+                </section>
+
+                <section class="lc-panel" data-lc-panel="picks">
+                    <div class="lc-panel-head">
+                        <h2 class="lc-section-title">拣货单</h2>
+                        <span class="lc-toolbar-note" data-lc-pick="summary">—</span>
+                    </div>
+                    <div class="lc-panel-body">
+                        <p class="lc-hint">
+                            拣货单只是软预占；到货架扫码确认后才扣库存。
+                        </p>
+                        <div class="lc-actions">
+                            <button class="lc-btn lc-btn-outline" type="button"
+                                    data-lc-action="pick-reload">刷新拣货单</button>
+                        </div>
+                        <div class="lc-loading" data-lc-loading="pick-list"
+                             hidden="hidden">加载中…</div>
+                        <p class="lc-empty" data-lc-empty="pick-list" hidden="hidden">
+                            当前没有拣货单。
+                        </p>
+                        <div class="lc-table-wrap">
+                            <table class="lc-table" data-lc-table="picks">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">单号</th>
+                                        <th scope="col">项目/子板</th>
+                                        <th scope="col">状态</th>
+                                        <th scope="col">过期时间</th>
+                                        <th scope="col">行数</th>
+                                        <th scope="col">来源</th>
+                                        <th scope="col">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody data-lc-rows="pick-list"></tbody>
+                            </table>
+                        </div>
+                        <div class="lc-actions">
+                            <button class="lc-btn lc-btn-outline" type="button"
+                                    data-lc-action="pick-more" hidden="hidden">加载更多</button>
+                        </div>
+                        <noscript>
+                            <p class="lc-hint">
+                                拣货单需要启用 JavaScript；未启用时本页不读取数据，也不会取消任何拣货单。
+                            </p>
+                        </noscript>
+                    </div>
+                </section>
+
+                <section class="lc-panel" data-lc-panel="pick-detail" hidden="hidden"
+                         tabindex="-1" aria-labelledby="lc-pick-detail-title">
+                    <div class="lc-panel-head">
+                        <h2 class="lc-section-title" id="lc-pick-detail-title"
+                            data-lc-pick="detail-title">拣货单明细</h2>
+                        <button class="lc-btn lc-btn-ghost" type="button"
+                                data-lc-action="pick-detail-close">收起</button>
+                    </div>
+                    <div class="lc-panel-body">
+                        <div class="lc-loading" data-lc-loading="pick-lines"
+                             hidden="hidden">读取明细…</div>
+                        <p class="lc-empty" data-lc-empty="pick-lines" hidden="hidden">
+                            该拣货单没有明细行。
+                        </p>
+                        <dl class="lc-kv" data-lc-summary="pick-detail"></dl>
+                        <div class="lc-table-wrap">
+                            <table class="lc-table" data-lc-table="pick-lines">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">袋码</th>
+                                        <th scope="col">库位</th>
+                                        <th scope="col">数量</th>
+                                        <th scope="col">行状态</th>
+                                    </tr>
+                                </thead>
+                                <tbody data-lc-rows="pick-lines"></tbody>
+                            </table>
+                        </div>
+                        <div class="lc-actions">
+                            <button class="lc-btn lc-btn-outline" type="button"
+                                    data-lc-action="pick-cancel" hidden="hidden">取消拣货单</button>
+                            <button class="lc-btn lc-btn-ghost" type="button"
+                                    data-lc-action="pick-detail-close">关闭</button>
+                        </div>
+                        <p class="lc-hint">
+                            拣货单只是软预占；到货架扫码确认后才扣库存。
+                            取消只释放预占，不改变库存数量。
+                        </p>
+                    </div>
+                </section>
+
+                <noscript>
+                    <p class="lc-hint">
+                        项目详情、工程资料、拣货单、占用与缺料需要启用 JavaScript。
+                    </p>
+                </noscript>
+
+            </div>
+        </t>
+    </template>
+
+</odoo>

@@ -25,3 +25,24 @@ access_lab_request_log_manager,lab.request.log manager,model_lab_request_log,gro
 access_lab_location_mapping_user,lab.location.mapping user read,model_lab_location_mapping,group_lab_user,1,0,0,0
 access_lab_location_mapping_operator,lab.location.mapping operator read,model_lab_location_mapping,group_lab_operator,1,0,0,0
 access_lab_location_mapping_manager,lab.location.mapping manager,model_lab_location_mapping,group_lab_manager,1,1,1,1
+access_lab_project_user,lab.project user read,model_lab_project,group_lab_user,1,0,0,0
+access_lab_project_manager,lab.project manager read,model_lab_project,group_lab_manager,1,0,0,0
+access_lab_project_asset_user,lab.project.asset user read,model_lab_project_asset,group_lab_user,1,0,0,0
+access_lab_project_asset_operator,lab.project.asset operator read,model_lab_project_asset,group_lab_operator,1,0,0,0
+access_lab_project_asset_manager,lab.project.asset manager read,model_lab_project_asset,group_lab_manager,1,0,0,0
+access_lab_pick_order_user,lab.pick.order user read,model_lab_pick_order,group_lab_user,1,0,0,0
+access_lab_pick_order_operator,lab.pick.order operator read,model_lab_pick_order,group_lab_operator,1,0,0,0
+access_lab_pick_order_manager,lab.pick.order manager read,model_lab_pick_order,group_lab_manager,1,0,0,0
+access_lab_pick_line_user,lab.pick.line user read,model_lab_pick_line,group_lab_user,1,0,0,0
+access_lab_pick_line_operator,lab.pick.line operator read,model_lab_pick_line,group_lab_operator,1,0,0,0
+access_lab_pick_line_manager,lab.pick.line manager read,model_lab_pick_line,group_lab_manager,1,0,0,0
+access_lab_project_board_user,lab.project.board user read,model_lab_project_board,group_lab_user,1,0,0,0
+access_lab_project_board_manager,lab.project.board manager read,model_lab_project_board,group_lab_manager,1,0,0,0
+access_lab_project_bom_user,lab.project.bom user read,model_lab_project_bom,group_lab_user,1,0,0,0
+access_lab_project_bom_manager,lab.project.bom manager read,model_lab_project_bom,group_lab_manager,1,0,0,0
+access_lab_project_bom_line_user,lab.project.bom.line user read,model_lab_project_bom_line,group_lab_user,1,0,0,0
+access_lab_project_bom_line_manager,lab.project.bom.line manager read,model_lab_project_bom_line,group_lab_manager,1,0,0,0
+access_lab_material_requisition_user,lab.material.requisition user read,model_lab_material_requisition,group_lab_user,1,0,0,0
+access_lab_material_requisition_manager,lab.material.requisition manager read,model_lab_material_requisition,group_lab_manager,1,0,0,0
+access_lab_material_requisition_line_user,lab.material.requisition.line user read,model_lab_material_requisition_line,group_lab_user,1,0,0,0
+access_lab_material_requisition_line_manager,lab.material.requisition.line manager read,model_lab_material_requisition_line,group_lab_manager,1,0,0,0

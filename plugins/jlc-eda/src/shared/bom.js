@@ -20,6 +20,17 @@ function clean(value) {
   return value === null || value === undefined ? '' : String(value).trim();
 }
 
+/**
+ * Pieces represented by one component record.
+ *
+ * Schematic primitives are one piece each, so the default is 1. PCB BOM rows
+ * carry an aggregated quantity (e.g. R1–R5 as quantity 5) that must be kept.
+ */
+function componentQuantity(component) {
+  const quantity = Number(component && component.quantity);
+  return Number.isFinite(quantity) && quantity > 0 ? quantity : 1;
+}
+
 export function groupBom(components, options = {}) {
   const bomOnly = options.bomOnly !== false;
   const lines = new Map();
@@ -58,7 +69,7 @@ export function groupBom(components, options = {}) {
       });
     }
     const line = lines.get(key);
-    line.quantity += 1;
+    line.quantity += componentQuantity(component);
     if (component.designator) {
       for (const designator of String(component.designator).split(/[,，\s]+/)) {
         if (designator) line.designators.push(designator);
@@ -155,10 +166,12 @@ export function groupUnmappedByValue(unmapped) {
       };
       groups.set(key, group);
     }
-    group.quantity += 1;
-    const designator = clean(component.designator);
-    if (designator && !group.designators.includes(designator)) {
-      group.designators.push(designator);
+    group.quantity += componentQuantity(component);
+    const designators = clean(component.designator).split(/[,，;；\s]+/);
+    for (const designator of designators) {
+      if (designator && !group.designators.includes(designator)) {
+        group.designators.push(designator);
+      }
     }
   }
   return Array.from(groups.values()).sort((a, b) => a.query.localeCompare(b.query, 'en'));
@@ -435,7 +448,8 @@ const COLUMN_MATCHERS = [
   ['addIntoBom', /add\s*into\s*bom|加入\s*bom/i],
 ];
 
-export function parseCsvRows(text) {
+export function parseCsvRows(text, options = {}) {
+  const delimiter = options.delimiter === '\t' ? '\t' : ',';
   const rows = [];
   let row = [];
   let cell = '';
@@ -458,7 +472,7 @@ export function parseCsvRows(text) {
     }
     if (ch === '"') {
       quoted = true;
-    } else if (ch === ',') {
+    } else if (ch === delimiter) {
       row.push(cell);
       cell = '';
     } else if (ch === '\n' || ch === '\r') {

@@ -1,0 +1,9 @@
+{
+  "file": "plugins/jlc-eda/releases/4.4.0/lab-inventory-odoo_v4.4.0.eext",
+  "bytes": 131013,
+  "sha256": "f698ddbefb9b3ecf6fbcc5bdd4f8cec89dfb8d00f6d1c32fa8130f0582e3b367",
+  "version": "4.4.0",
+  "source_manifest": "maintenance/registry/source-eda-4.4.0-20261129-r5.json",
+  "source_tree_sha256": "a2fccc8ec8b1d4f7e4d9e684f3f811cfd11fe62018a387e4a448aa340037871a",
+  "validation": "pending; add actual build/test environment and results before release"
+}

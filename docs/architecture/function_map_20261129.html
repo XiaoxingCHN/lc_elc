@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>力创实验室库存系统 · 功能地图 2026-11-29</title>
+<style>
+  :root{
+    --bg:#0d0d0d; --ink:#f2f2f2; --muted:#a6a6a6; --line:#ececec;
+    --red:#ff6161; --green:#8adf9f; --amber:#f2c94c; --blue:#8ab4f8; --purple:#c9a4f5;
+    --panel:#151515; --panel2:#111111;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink)}
+  body{font-family:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;font-size:14px;line-height:1.55}
+  .page{position:relative;width:2000px;margin:0 auto;padding:34px 44px 46px;overflow:visible}
+  #wires{position:absolute;left:0;top:0;z-index:0;pointer-events:none;overflow:visible}
+  .hero,.band,.footer{position:relative;z-index:1}
+  .hero{display:flex;justify-content:space-between;align-items:flex-start;gap:30px;margin-bottom:26px}
+  h1{margin:0;font-size:30px;letter-spacing:.02em;font-weight:700}
+  h1 .accent{color:#fff;border-bottom:3px solid var(--red);padding-bottom:2px}
+  .sub{margin:9px 0 0;color:var(--muted);font-size:13.5px;max-width:1100px}
+  .tip{margin:7px 0 0;color:#8f8f8f;font-size:12.5px}
+  .save-btn{font:inherit;font-size:12px;color:#dcdcdc;background:#1b1b1b;border:1px solid #5a5a5a;border-radius:5px;padding:1px 8px;cursor:pointer}
+  .save-btn:hover{border-color:#8ab4f8;color:#fff}
+  @media print{.save-btn{display:none}}
+  .legend{width:430px;flex:0 0 430px;border:1px solid #4c4c4c;border-radius:12px;padding:13px 16px;background:#111}
+  .legend h3{margin:0 0 8px;font-size:13px;letter-spacing:.08em;color:#d8d8d8;font-weight:600}
+  .legend-row{display:flex;align-items:center;gap:9px;margin:6px 0;font-size:12.5px;color:#cfcfcf}
+  .legend-line{width:56px;height:0;border-top:1.6px solid #e5e5e5;position:relative}
+  .legend-line.dashed{border-top-style:dashed;border-top-color:#bbbbbb}
+  .legend-line.red{border-top-color:var(--red)}
+  .legend-box{width:26px;height:16px;border:1.6px solid #ececec;border-radius:4px;background:#151515;flex:0 0 26px}
+  .legend-box.red{border-color:var(--red)}
+  .legend-box.dashed{border-style:dashed;border-color:#9a9a9a}
+  .chips{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
+  .band{border:1px dashed #484848;border-radius:18px;padding:19px 26px 26px;margin-bottom:32px;background:rgba(255,255,255,.012)}
+  .band-head{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+  .band-num{display:inline-flex;align-items:center;justify-content:center;width:27px;height:27px;border:1.5px solid #dcdcdc;border-radius:50%;font-weight:700;font-size:14px;flex:0 0 27px}
+  .band h2{margin:0;font-size:19px;font-weight:650;letter-spacing:.02em}
+  .band-note{margin-left:auto;color:#8b8b8b;font-size:12px}
+  .node{background:var(--panel);border:1.6px solid var(--line);border-radius:10px;padding:11px 15px;box-shadow:0 1px 0 rgba(255,255,255,.03)}
+  .node .t{font-size:14.5px;font-weight:600}
+  .node .t.small{font-size:13px;font-weight:500;color:#e4e4e4}
+  .node .sub{font-size:12px;color:var(--muted);margin-top:3px;font-weight:400;line-height:1.5}
+  .node .sub.tiny{font-size:11.5px}
+  .node.main{padding:15px 18px;text-align:center}
+  .node.main .t{font-size:18px}
+  .node.big .t{font-size:16px}
+  .node.leaf{padding:9px 12px}
+  .node.leaf .t{font-size:12.5px}
+  .node.overlap{border-color:var(--red);box-shadow:0 0 0 1px rgba(255,97,97,.18) inset}
+  .node.dashed{border-style:dashed;border-color:#9b9b9b}
+  .node.mutedbox{background:#101010}
+  .editable{outline:none;border-radius:3px}
+  .editable:hover{background:rgba(138,180,248,.08)}
+  .editable:focus{outline:1.5px dashed var(--blue);background:rgba(138,180,248,.08)}
+  .node[contenteditable="true"]{cursor:text}
+  .node[contenteditable="true"]:focus{outline:1.5px dashed var(--blue);outline-offset:3px}
+  .note-panel{min-height:64px}
+  .note-panel .t{outline:none}
+  .chip{display:inline-block;margin-left:7px;padding:1px 7px;border-radius:20px;font-size:10.5px;line-height:1.6;border:1px solid;white-space:nowrap;vertical-align:2px;font-weight:500}
+  .chip.ok{color:var(--green);border-color:rgba(138,223,159,.55);background:rgba(138,223,159,.07)}
+  .chip.partial{color:var(--amber);border-color:rgba(242,201,76,.55);background:rgba(242,201,76,.07)}
+  .chip.todo{color:var(--blue);border-color:rgba(138,180,248,.55);background:rgba(138,180,248,.07)}
+  .chip.verify{color:var(--purple);border-color:rgba(201,164,245,.55);background:rgba(201,164,245,.07)}
+  .chip.overlap{color:var(--red);border-color:rgba(255,97,97,.6);background:rgba(255,97,97,.08)}
+  .chain{display:flex;justify-content:center;gap:150px;align-items:center;margin:4px 0 8px}
+  .chain .node{width:315px}
+  .chain .node#n-projui{width:360px}
+  .branch-area{display:grid;grid-template-columns:1.08fr .92fr;gap:70px;margin-top:36px;align-items:start}
+  .branch-col{display:flex;flex-direction:column;align-items:center;gap:30px}
+  .branch-col .node{width:300px;text-align:center}
+  .branch-col .node.side{width:310px;align-self:flex-start;margin-left:36px}
+  .leaf-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;width:100%}
+  .leaf-grid.two{grid-template-columns:repeat(2,1fr);gap:20px;width:100%}
+  .leaf-grid .node{width:auto;text-align:left}
+  .leaf-grid.two .node{min-height:104px}
+  .split-2{display:grid;grid-template-columns:.86fr 1.14fr;gap:46px;align-items:start}
+  .panel-title{margin:0 0 12px;font-size:14px;font-weight:650;color:#dcdcdc;letter-spacing:.03em}
+  .panel-title .muted{font-weight:400;color:#8c8c8c;font-size:12px;margin-left:8px}
+  .current-tabs{display:flex;flex-direction:column;gap:13px}
+  .chain-col{display:flex;flex-direction:column;align-items:center;gap:18px}
+  .opt-root{width:270px;text-align:center}
+  .opt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;width:100%;margin-top:8px}
+  .branch-card{border:1px solid #3d3d3d;border-radius:14px;padding:13px 12px 16px;background:#101010;display:flex;flex-direction:column;align-items:stretch;gap:12px}
+  .branch-card > .node{text-align:center}
+  .branch-card .stack{display:flex;flex-direction:column;gap:11px}
+  .branch-card .stack .node{width:auto}
+  .current-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:26px;align-items:start}
+  .current-col{display:flex;flex-direction:column;gap:13px}
+  .current-col > .node{text-align:left}
+  .col-title{font-size:15px}
+  .mini-list{display:flex;flex-direction:column;gap:9px}
+  .mini-list .node{padding:9px 12px}
+  .mini-list .node .t{font-size:12.5px;font-weight:500}
+  .mini-list .node .sub{font-size:11.5px;margin-top:2px}
+  .overlap-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .overlap-grid .node{padding:14px 17px}
+  .footer{margin-top:4px}
+  .boundary{border:1.5px solid var(--red);border-radius:12px;padding:14px 18px;background:rgba(255,97,97,.05);font-size:13.5px;line-height:1.65}
+  .boundary strong{color:#fff}
+  .verify{margin-top:18px;border:1px solid #444;border-radius:12px;padding:14px 18px;background:#101010}
+  .verify h3,.sources h3{margin:0 0 8px;font-size:13px;color:#dcdcdc;font-weight:650;letter-spacing:.05em}
+  .verify ul{margin:0;padding-left:19px;color:#b9b9b9}
+  .verify li{margin:4px 0}
+  .sources{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+  .source{border:1px solid #383838;border-radius:9px;padding:10px 12px;background:#0f0f0f;font-size:11.5px;color:#a9a9a9;line-height:1.55}
+  .source b{display:block;color:#d6d6d6;font-size:12px;margin-bottom:2px;font-weight:600}
+  code{font-family:Consolas,"Courier New",monospace;font-size:.92em;color:#cfcfcf}
+  .wire-label{font-size:11.5px;fill:#b9b9b9;paint-order:stroke;stroke:#0d0d0d;stroke-width:4.5px;stroke-linejoin:round}
+  @media print{body{background:#0d0d0d}}
+</style>
+</head>
+<body>
+<div class="page" id="page">
+  <svg id="wires" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#d8d8d8"></path>
+      </marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#ff6161"></path>
+      </marker>
+    </defs>
+  </svg>
+
+  <header class="hero">
+    <div>
+      <h1 contenteditable="true">力创实验室库存系统 · <span class="accent">功能地图</span></h1>
+      <p class="sub" contenteditable="true">当前已实现 × 用户新需求 · 2026-11-29 · 源码基线：Flutter 客户端 1.4.3+29 / 网页 lab_team_web 19.0.1.3.6 / lab_workflow 19.0.2.0.8 / lab_eda 19.0.1.0.4 / EDA 插件 4.3.1</p>
+      <p class="tip">点击任意框内文字可直接编辑；连线会随内容自动重排。改完可点
+        <button type="button" id="save-html" class="save-btn">保存改动为 HTML</button>
+        或用
+        <button type="button" id="add-note" class="save-btn">添加备注框</button>
+        补充新的功能/关系（箭头请在 PNG 上画，或直接告诉我加在哪两个节点之间）。虚线＝新需求 / 规划；红色边＝当前重叠 / 待合并。</p>
+    </div>
+    <aside class="legend" aria-label="图例">
+      <h3>图例 LEGEND</h3>
+      <div class="legend-row"><span class="legend-line"></span><span contenteditable="true">实线：已实现 / 已存在的数据流</span></div>
+      <div class="legend-row"><span class="legend-line dashed"></span><span contenteditable="true">虚线：新需求 / 规划 / 未落地</span></div>
+      <div class="legend-row"><span class="legend-line red"></span><span contenteditable="true">红线：当前重叠 / 待合并关系</span></div>
+      <div class="legend-row"><span class="legend-box"></span><span contenteditable="true">白边框：功能节点</span></div>
+      <div class="legend-row"><span class="legend-box red"></span><span contenteditable="true">红边框：同一能力或数据被两处覆盖</span></div>
+      <div class="chips">
+        <span class="chip ok">已实现</span>
+        <span class="chip partial">部分实现</span>
+        <span class="chip todo">未实现</span>
+        <span class="chip verify">待验证</span>
+        <span class="chip overlap">重叠</span>
+      </div>
+    </aside>
+  </header>
+
+  <!-- ===================== 1. 新增项目管理 ===================== -->
+  <section class="band" id="band-new">
+    <div class="band-head">
+      <span class="band-num">1</span>
+      <h2 contenteditable="true">新增项目管理功能 · 服务器端 · 新增项目管理界面</h2>
+      <span class="band-note" contenteditable="true">对应需求图右上主线</span>
+    </div>
+
+    <div class="chain">
+      <div class="node main" contenteditable="true" id="n-newfeature"><div class="t editable">新增项目管理功能</div></div>
+      <div class="node main" contenteditable="true" id="n-server"><div class="t editable">服务器端</div><div class="sub">Odoo 19 · lab_workflow / lab_eda</div></div>
+      <div class="node main" contenteditable="true" id="n-projui"><div class="t editable">新增项目管理界面</div><div class="sub">项目列表 / 项目详情 / BOM / 占用 / 缺料<span class="chip todo">未实现</span></div></div>
+    </div>
+
+    <div class="branch-area">
+      <div class="branch-col">
+        <div class="node side" contenteditable="true" id="n-plugin-request">
+          <div class="t editable">接收来自插件端的项目建立申请</div>
+          <div class="sub">插件「项目用料」可填新项目名，随用料单提交时自动建档；无独立“申请”单据<span class="chip partial">部分</span></div>
+        </div>
+        <div class="node big" contenteditable="true" id="n-project-establish">
+          <div class="t editable">项目建立</div>
+          <div class="sub">已有 <code>lab.project</code> 与会话 API；Web 无创建表单，插件可隐式新建<span class="chip partial">部分</span></div>
+        </div>
+        <div class="node big" contenteditable="true" id="n-sync">
+          <div class="t editable">同步内容（对标 PartLab）</div>
+          <div class="sub">当前只有 BOM 行快照；工程文件、交互式 BOM、缩略图均无<span class="chip todo">未实现</span></div>
+        </div>
+        <div class="leaf-grid">
+          <div class="node leaf" contenteditable="true" id="n-backup">
+            <div class="t editable">项目整体备份至服务器</div>
+            <div class="sub">工程文件 / 设计存档<span class="chip todo">未实现</span></div>
+          </div>
+          <div class="node leaf" contenteditable="true" id="n-bom">
+            <div class="t editable">BOM 表</div>
+            <div class="sub">BOM 快照 + 版本 + 行已存在（lab.project.bom）<span class="chip ok">已实现</span></div>
+          </div>
+          <div class="node leaf" contenteditable="true" id="n-ibom">
+            <div class="t editable">交互式 BOM 表</div>
+            <div class="sub">网页可交互选料 / 定位 / 分配<span class="chip todo">未实现</span></div>
+          </div>
+          <div class="node leaf" contenteditable="true" id="n-thumb">
+            <div class="t editable">PCB 缩略图</div>
+            <div class="sub">EDA 导出与服务器存储<span class="chip todo">未实现</span><span class="chip verify">数据源待验证</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="branch-col">
+        <div class="node big" contenteditable="true" id="n-project-manage">
+          <div class="t editable">项目管理</div>
+          <div class="sub">现有网页只有「我的用料单 / 用料单处理」，没有独立项目页<span class="chip partial">部分</span></div>
+        </div>
+        <div class="leaf-grid two">
+          <div class="node overlap" contenteditable="true" id="n-occupancy">
+            <div class="t editable">当前项目物料占用</div>
+            <div class="sub">所有来源领用都计入；整袋按实际出库量计入；项目结束归还料袋并填写实际剩余<span class="chip partial">后端已实现</span><span class="chip todo">界面未实现</span></div>
+          </div>
+          <div class="node" contenteditable="true" id="n-shortage">
+            <div class="t editable">项目缺料列表</div>
+            <div class="sub">计划套数 × BOM 单套用量 − 未归还占用；整袋余料先算占用，缺料不为负<span class="chip partial">后端已实现</span><span class="chip todo">界面未实现</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 2. 插件取料界面 ===================== -->
+  <section class="band" id="band-eda">
+    <div class="band-head">
+      <span class="band-num">2</span>
+      <h2 contenteditable="true">插件端 · 取料界面优化（EDA 4.3.1 现状对照）</h2>
+      <span class="band-note" contenteditable="true">对应需求图右下主线</span>
+    </div>
+
+    <div class="split-2">
+      <div>
+        <h3 class="panel-title">当前 EDA 插件页签 <span class="muted">plugins/jlc-eda/src/iframe/app.js · TABS</span></h3>
+        <div class="current-tabs">
+          <div class="node" contenteditable="true" id="n-tab-inventory">
+            <div class="t editable">器件库<span class="chip ok">已实现</span></div>
+            <div class="sub">C 号 / 型号 / 名称 / 品牌检索；分类、仅看有库存；卡片显示在库与可用；详情含库位、袋、参数；分页</div>
+          </div>
+          <div class="node overlap" contenteditable="true" id="n-tab-bom">
+            <div class="t editable">原理图库存<span class="chip ok">已实现</span><span class="chip overlap">与新 BOM 优化重叠</span></div>
+            <div class="sub">范围：选中器件 / 当前工程 BOM / 当前图页 / 已加载图页；BOM 导出优先、失败回退原理图；逐行库存、缺口、库位、袋；替代候选；一键出库</div>
+          </div>
+          <div class="node overlap" contenteditable="true" id="n-tab-materials">
+            <div class="t editable">项目用料<span class="chip ok">已实现</span><span class="chip overlap">与项目管理重叠</span></div>
+            <div class="sub">读取当前 BOM 后选项目 / 套数 / 领用人，提交用料单；不扣库存；未决结果保留请求号重试</div>
+          </div>
+          <div class="node" contenteditable="true" id="n-tab-settings">
+            <div class="t editable">连接设置<span class="chip ok">已实现</span></div>
+            <div class="sub">服务器地址 + EDA 密钥（bearer）；显示当前绑定账号与会话状态</div>
+          </div>
+          <div class="node" contenteditable="true" id="n-tab-diag">
+            <div class="t editable">诊断<span class="chip ok">已实现</span></div>
+            <div class="sub">端点映射、状态、请求日志；只读排查</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chain-col">
+        <div class="node main opt-root" contenteditable="true" id="n-retrieval">
+          <div class="t editable">取料界面优化</div>
+          <div class="sub">用户新需求 · 三条子线</div>
+        </div>
+        <div class="opt-grid">
+          <div class="branch-card">
+            <div class="node big" contenteditable="true" id="n-bom-read"><div class="t editable">BOM 读取</div><div class="sub">自动识别当前 PCB</div></div>
+            <div class="stack">
+              <div class="node" contenteditable="true" id="n-auto-bom">
+                <div class="t editable">自动读取当前 PCB BOM 表</div>
+                <div class="sub">当前需手动「读取并对比」；无 PCB 级自动选择<span class="chip todo">未实现</span></div>
+              </div>
+              <div class="node" contenteditable="true" id="n-fix-bug">
+                <div class="t editable">修复“必须点开原理图才能扫描到”</div>
+                <div class="sub">当前工程 BOM 导出优先；失败回退到已加载图页，未打开页读不到<span class="chip partial">部分</span></div>
+              </div>
+              <div class="node" contenteditable="true" id="n-pcb-select">
+                <div class="t editable">下拉选择当前工程指定 PCB</div>
+                <div class="sub">多板 / 多 PCB 工程只能靠当前编辑器上下文<span class="chip todo">未实现</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="branch-card">
+            <div class="node big" contenteditable="true" id="n-layout"><div class="t editable">优化显示布局</div><div class="sub">替代料列</div></div>
+            <div class="stack">
+              <div class="node" contenteditable="true" id="n-sub-column">
+                <div class="t editable">可选替代单独一列，放在 C 编号和名称中间</div>
+                <div class="sub">需求中的目标版式<span class="chip todo">未实现</span></div>
+              </div>
+              <div class="node" contenteditable="true" id="n-sub-dropdown">
+                <div class="t editable">配下拉窗口直接选择</div>
+                <div class="sub">下拉即选，不跳行<span class="chip todo">未实现</span></div>
+              </div>
+              <div class="node overlap" contenteditable="true" id="n-sub-current">
+                <div class="t editable">当前：行下展开「可选替代 n」复选</div>
+                <div class="sub">每行下方额外一行，勾选一个替代；不是独立列<span class="chip ok">已实现</span><span class="chip overlap">待合并</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="branch-card">
+            <div class="node big" contenteditable="true" id="n-directions"><div class="t editable">两个领取方向</div><div class="sub">二选一（单选）：需求补领 / 整项目出库</div></div>
+            <div class="stack">
+              <div class="node" contenteditable="true" id="n-refill">
+                <div class="t editable">需求补领</div>
+                <div class="sub">只补差额：计划套数 × 单套用量 − 未归还占用；直接出库<span class="chip partial">后端已实现</span><span class="chip todo">界面未实现</span></div>
+              </div>
+              <div class="leaf-grid two" style="gap:9px">
+                <div class="node leaf" contenteditable="true" id="n-refill-bag">
+                  <div class="t editable">按袋</div>
+                  <div class="sub">勾选整袋补领<span class="chip todo">未实现</span></div>
+                </div>
+                <div class="node leaf" contenteditable="true" id="n-refill-qty">
+                  <div class="t editable">按实际数量</div>
+                  <div class="sub">行级部分领用已存在<span class="chip partial">部分</span></div>
+                </div>
+              </div>
+              <div class="node" contenteditable="true" id="n-whole">
+                <div class="t editable">整项目出库</div>
+                <div class="sub">整项目出库 + 库存缺口提交缺料单<span class="chip todo">未实现</span></div>
+              </div>
+              <div class="leaf-grid two" style="gap:9px">
+                <div class="node leaf" contenteditable="true" id="n-whole-bag">
+                  <div class="t editable">按袋</div>
+                  <div class="sub">由人选择每行用哪袋<span class="chip todo">未实现</span></div>
+                </div>
+                <div class="node leaf" contenteditable="true" id="n-whole-qty">
+                  <div class="t editable">按实际数量</div>
+                  <div class="sub">一键出库按需求数量自动分袋<span class="chip partial">部分</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 3. 当前已实现 ===================== -->
+  <section class="band" id="band-current">
+    <div class="band-head">
+      <span class="band-num">3</span>
+      <h2 contenteditable="true">当前已实现 · Flutter 客户端 / 网页端 / 服务端</h2>
+      <span class="band-note" contenteditable="true">源码与 CURRENT_STATE 为准</span>
+    </div>
+
+    <div class="current-grid">
+      <!-- Flutter -->
+      <div class="current-col">
+        <div class="node big" contenteditable="true" id="n-client">
+          <div class="t editable col-title">Flutter 客户端 · 1.4.3+29<span class="chip ok">已实现</span></div>
+          <div class="sub">三端共享 clients/app；Windows / Android / Linux stable</div>
+        </div>
+        <div class="mini-list">
+          <div class="node" contenteditable="true" id="n-client-login">
+            <div class="t editable">登录 / 账号</div>
+            <div class="sub">服务器 + 数据库 + 账号密码；OS 安全存储；记住账号/清除；连续 10 天无成功登录重新验证；内网加速切换会重新验证</div>
+          </div>
+          <div class="node" contenteditable="true" id="n-client-offline">
+            <div class="t editable">离线</div>
+            <div class="sub">/catalog?offline=1 仅访问已缓存公开资料；不显示库存、SN、袋、领用人、项目或流水</div>
+          </div>
+          <div class="node" contenteditable="true" id="n-client-shell">
+            <div class="t editable">四个分区</div>
+            <div class="sub">库存速览（器件种类/有库存/仓位/实物袋/在库量）· 仓位速览（库位树、搜索、管理员建库位/改上级）· 器件库（本地+立创双源、同 C 合卡、本地优先）· 库存管理（五入口）</div>
+          </div>
+          <div class="node" contenteditable="true" id="n-client-ops">
+            <div class="t editable">作业</div>
+            <div class="sub">采购入库（待入库制袋 → 标签 → 扫码上架，确认前不加库存）· 领料（扫袋码整袋领用 / 选袋 / 整袋 / 实际数量 / 领用人 / 项目文字）· 归还（关联原领用行）· 标签打印（A4 / 毫米）· 历史追溯（人 / 项目 / 袋 / 库位）</div>
+          </div>
+          <div class="node" contenteditable="true" id="n-client-update">
+            <div class="t editable">应用内更新</div>
+            <div class="sub">三端更新清单与签名/大小校验；入口在登录页、器件库、内网加速页</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Server -->
+      <div class="current-col">
+        <div class="node big" contenteditable="true" id="n-server-current">
+          <div class="t editable col-title">服务端 Odoo 19<span class="chip ok">已实现</span></div>
+          <div class="sub">lab_workflow 19.0.2.0.8 · lab_eda 19.0.1.0.4 · lab_team_web 19.0.1.3.6</div>
+        </div>
+        <div class="node" contenteditable="true" id="n-stock-authority">
+          <div class="t editable">库存权威：stock.quant / stock.move</div>
+          <div class="sub">实物袋、批次、库位来自 Odoo；发料/归还只走统一库存事务，不在客户端或项目表另建余额<span class="chip ok">已实现</span></div>
+        </div>
+        <div class="mini-list">
+          <div class="node" contenteditable="true" id="n-server-models">
+            <div class="t editable">项目与用料模型</div>
+            <div class="sub">lab.project · lab.project.bom / bom.line（快照哈希、版本、只读历史）· lab.material.requisition / line（需求快照、进度、缺料）</div>
+          </div>
+          <div class="node" contenteditable="true" id="n-server-api">
+            <div class="t editable">接口</div>
+            <div class="sub">/lab/api/projects/{list,create,detail} · /requisitions/{preview,submit,mine,list,detail,issue,cancel} · EDA bearer /lab/api/eda/{projects/list,requisitions/submit,inventory/issue} · 幂等 request_key</div>
+          </div>
+          <div class="node" contenteditable="true" id="n-server-perm">
+            <div class="t editable">权限</div>
+            <div class="sub">库存角色 user / operator / manager；项目仅负责人、成员、管理员可见；用料单仅提交人、领用人、管理员；领用人必须是系统账号；代领与发料需管理员</div>
+          </div>
+          <div class="node" contenteditable="true" id="n-server-issue">
+            <div class="t editable">按用料单发料</div>
+            <div class="sub">管理员选真实袋 → 调现有 _lab_issue_once → 写回已发/未发、状态、原领用行；支持 whole_bag；重复请求号不重复扣库存</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Web -->
+      <div class="current-col">
+        <div class="node big" contenteditable="true" id="n-web">
+          <div class="t editable col-title">网页端 lab_team_web · 19.0.1.3.6<span class="chip ok">已实现</span></div>
+          <div class="sub">页面路由 /team/lab/* 与根级别名；页面级权限在服务端判定</div>
+        </div>
+        <div class="mini-list">
+          <div class="node" contenteditable="true" id="n-web-receipt">
+            <div class="t editable">入库线</div>
+            <div class="sub">采购入库 · 扫码 · 实物袋 · 袋追溯 · 标签中心（每袋一个追溯 QR，库位另用库码）</div>
+          </div>
+          <div class="node" contenteditable="true" id="n-web-issue">
+            <div class="t editable">领用线</div>
+            <div class="sub">领用（扫码/选袋，整袋加入）· 领用记录（按原行归还）· 作业流水</div>
+          </div>
+          <div class="node overlap" contenteditable="true" id="n-web-project">
+            <div class="t editable">项目线<span class="chip overlap">与项目管理重叠</span></div>
+            <div class="sub">我的用料单（提交不扣库存、逐行缺料）· 用料单处理（管理员队列、按实际袋发料、整袋、取消未发）</div>
+          </div>
+          <div class="node" contenteditable="true" id="n-web-stock">
+            <div class="t editable">库存线</div>
+            <div class="sub">库位（树、建/改名/停用、改上级）· 类别映射 · 管理（成员角色 / EDA 密钥 / 立创密钥）· 器件档案（C 号绑定）</div>
+          </div>
+          <div class="node" contenteditable="true" id="n-web-account">
+            <div class="t editable">我的账号</div>
+            <div class="sub">当前会话身份、项目权限、安全说明</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 4. 重叠与待合并 ===================== -->
+  <section class="band" id="band-overlap">
+    <div class="band-head">
+      <span class="band-num">4</span>
+      <h2 contenteditable="true">当前重叠 / 待合并（红边）</h2>
+      <span class="band-note" contenteditable="true">新需求不能画成已实现，先在这里对齐口径</span>
+    </div>
+    <div class="overlap-grid">
+      <div class="node overlap" contenteditable="true">
+        <div class="t editable">原理图库存（EDA）↔ 取料界面优化<span class="chip overlap">同一 BOM</span></div>
+        <div class="sub">两边都以工程 BOM + 库存对比为输入。当前范围是“选中器件 / 当前工程 BOM / 当前图页 / 已加载图页”，没有 PCB 下拉；替代料是行下展开复选，不是 C 编号与名称之间的独立列。</div>
+      </div>
+      <div class="node overlap" contenteditable="true">
+        <div class="t editable">项目用料（EDA）/ 用料单处理（Web）↔ 项目管理占用<span class="chip overlap">界面待合并</span></div>
+        <div class="sub">用料单和发料进度已经能按项目单号查看；但没有“项目物料占用”汇总。现有领用只写 <code>project</code> 文本，未写 <code>project_id</code>，无法可靠统计“通过 EDA 插件整袋出库”的占用。</div>
+      </div>
+      <div class="node overlap" contenteditable="true">
+        <div class="t editable">整袋领取（Flutter / Web / 用料单）↔ 两个领取方向<span class="chip overlap">能力已有，组织未做</span></div>
+        <div class="sub">服务端 <code>whole_bag</code> 与客户端/网页“整袋”已上线，行级实际数量也存在；但还没有按“需求补领 / 整项目出库 × 按袋 / 按实际数量”组织成两个入口。</div>
+      </div>
+      <div class="node overlap" contenteditable="true">
+        <div class="t editable">项目字段：文本 vs 项目台账<span class="chip overlap">待统一</span></div>
+        <div class="sub">现有领用/流水使用自由文本项目名；新项目管理使用 <code>lab.project</code> 的 ID 与成员权限。两者需要合并口径，否则历史领用无法归入项目占用，项目成员也看不到自己的占用。</div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="boundary" contenteditable="true">
+      <strong>当前数据 / 权限边界：</strong>
+      提交用料单不扣库存、不预留、不生成袋；实物发料与归还只通过 Odoo <code>stock.move</code> / <code>stock.quant</code> 库存事务。项目占用统计所有来源的未归还领用，整袋按实际出库量计入；项目结束归还料袋并填写实际剩余。缺料 = 计划套数 × BOM 单套用量 − 未归还占用，不足为 0。后端 <code>project_id</code>、占用与缺料接口已实现（32/32 隔离测试），界面与插件两个领取方向尚未实现。
+    </div>
+
+    <div class="verify">
+      <h3>待验证 / 已知缺口（不画成已实现）</h3>
+      <ul>
+        <li contenteditable="true">真实嘉立创 EDA 宿主安装 4.3.1、bearer 提交与工程 BOM 导出：只有浏览器模拟宿主记录，真实宿主未验收。</li>
+        <li contenteditable="true">Web 项目创建 / 提交表单、项目详情、项目级占用与缺料汇总页：源码中不存在；EDA 是当前提交入口。</li>
+        <li contenteditable="true">Flutter 原生项目 / 用料单页面：当前没有；项目按单查询只在网页端。</li>
+        <li contenteditable="true">项目整体备份、交互式 BOM、PCB 缩略图：未实现，EDA 侧数据源与存储方式待验证。</li>
+        <li contenteditable="true">生产真实账号整袋领用 / 项目流程未复测；真机覆盖安装与首帧未验收。库位改名/停用仍只在网页端。</li>
+      </ul>
+    </div>
+
+    <div class="sources">
+      <div class="source" contenteditable="true"><b>EDA 插件</b><code>plugins/jlc-eda/src/iframe/app.js</code>（TABS / 原理图库存 / 项目用料）· <code>src/main/eda.js</code>（工程 BOM 导出与回退）</div>
+      <div class="source" contenteditable="true"><b>网页端</b><code>lab_team_web/controllers/workflow_pages.py</code>（PAGE_SPECS）· <code>views/workflow_*.xml</code></div>
+      <div class="source" contenteditable="true"><b>服务端</b><code>lab_workflow/models/lab_project.py</code> · <code>lab_project_api.py</code> · <code>lab_requisition.py</code> · <code>lab_eda/controllers/lab_eda_api.py</code></div>
+      <div class="source" contenteditable="true"><b>客户端 / 状态</b><code>clients/app/lib/features/{unified,warehouse}</code> · <code>docs/operations/CURRENT_STATE.md</code> · 计划 <code>docs/requirements/NEXT_RELEASE_PROJECT_MATERIALS_PLAN.md</code></div>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var page = document.getElementById('page');
+  var svg = document.getElementById('wires');
+
+  var wires = [
+    { a: 'n-newfeature', b: 'n-server', style: 'dashed' },
+    { a: 'n-server', b: 'n-projui', style: 'dashed' },
+    { a: 'n-plugin-request', b: 'n-project-establish', style: 'dashed' },
+    { a: 'n-project-establish', b: 'n-sync', style: 'dashed' },
+    { a: 'n-server', b: 'n-project-establish', style: 'dashed' },
+    { a: 'n-server', b: 'n-project-manage', style: 'dashed' },
+    { a: 'n-sync', b: 'n-backup', style: 'dashed' },
+    { a: 'n-sync', b: 'n-bom', style: 'dashed' },
+    { a: 'n-sync', b: 'n-ibom', style: 'dashed' },
+    { a: 'n-sync', b: 'n-thumb', style: 'dashed' },
+    { a: 'n-project-manage', b: 'n-occupancy', style: 'dashed' },
+    { a: 'n-project-manage', b: 'n-shortage', style: 'dashed' },
+    { a: 'n-project-establish', b: 'n-projui', style: 'dashed', label: '界面展示' },
+    { a: 'n-project-manage', b: 'n-projui', style: 'dashed' },
+    { a: 'n-tab-bom', b: 'n-bom-read', style: 'red', label: '同一 BOM' },
+    { a: 'n-tab-materials', b: 'n-directions', style: 'red', label: '项目用料' },
+    { a: 'n-tab-materials', b: 'n-plugin-request', style: 'dashed', label: '项目建立来源' },
+    { a: 'n-retrieval', b: 'n-bom-read', style: 'dashed' },
+    { a: 'n-retrieval', b: 'n-layout', style: 'dashed' },
+    { a: 'n-retrieval', b: 'n-directions', style: 'dashed' },
+    { a: 'n-bom-read', b: 'n-auto-bom', style: 'dashed' },
+    { a: 'n-bom-read', b: 'n-fix-bug', style: 'dashed' },
+    { a: 'n-bom-read', b: 'n-pcb-select', style: 'dashed' },
+    { a: 'n-layout', b: 'n-sub-column', style: 'dashed' },
+    { a: 'n-layout', b: 'n-sub-dropdown', style: 'dashed' },
+    { a: 'n-sub-current', b: 'n-sub-column', style: 'red', label: '待合并' },
+    { a: 'n-directions', b: 'n-refill', style: 'dashed' },
+    { a: 'n-directions', b: 'n-whole', style: 'dashed' },
+    { a: 'n-refill', b: 'n-refill-bag', style: 'dashed' },
+    { a: 'n-refill', b: 'n-refill-qty', style: 'dashed' },
+    { a: 'n-whole', b: 'n-whole-bag', style: 'dashed' },
+    { a: 'n-whole', b: 'n-whole-qty', style: 'dashed' },
+    { a: 'n-client', b: 'n-server-current', style: 'solid', label: 'HTTP 会话' },
+    { a: 'n-web', b: 'n-server-current', style: 'solid', label: 'Odoo 会话' },
+    { a: 'n-server-current', b: 'n-stock-authority', style: 'solid', label: '唯一库存权威' }
+  ];
+
+  function anchorPoints(a, b) {
+    var ar = a.getBoundingClientRect();
+    var br = b.getBoundingClientRect();
+    var ax = ar.left + ar.width / 2, ay = ar.top + ar.height / 2;
+    var bx = br.left + br.width / 2, by = br.top + br.height / 2;
+    var dx = bx - ax, dy = by - ay;
+    var pad = 2;
+    if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+      if (dx >= 0) return [[ar.right + pad, ay], [br.left - pad, by], true];
+      return [[ar.left - pad, ay], [br.right + pad, by], true];
+    }
+    if (dy >= 0) return [[ax, ar.bottom + pad], [bx, br.top - pad], false];
+    return [[ax, ar.top - pad], [bx, br.bottom + pad], false];
+  }
+
+  function pathFor(p1, p2, horizontal) {
+    var x1 = p1[0], y1 = p1[1], x2 = p2[0], y2 = p2[1];
+    var dx = x2 - x1, dy = y2 - y1;
+    var c1, c2;
+    if (horizontal) {
+      c1 = [x1 + dx * 0.45, y1];
+      c2 = [x2 - dx * 0.45, y2];
+    } else {
+      c1 = [x1, y1 + dy * 0.48];
+      c2 = [x2, y2 - dy * 0.48];
+    }
+    return {
+      d: 'M ' + x1 + ' ' + y1 + ' C ' + c1[0] + ' ' + c1[1] + ', ' + c2[0] + ' ' + c2[1] + ', ' + x2 + ' ' + y2,
+      mid: [0.125 * x1 + 0.375 * c1[0] + 0.375 * c2[0] + 0.125 * x2,
+            0.125 * y1 + 0.375 * c1[1] + 0.375 * c2[1] + 0.125 * y2]
+    };
+  }
+
+  function draw() {
+    var pageRect = page.getBoundingClientRect();
+    svg.setAttribute('width', page.scrollWidth);
+    svg.setAttribute('height', page.scrollHeight);
+    svg.setAttribute('viewBox', '0 0 ' + page.scrollWidth + ' ' + page.scrollHeight);
+
+    while (svg.childNodes.length > 1) svg.removeChild(svg.lastChild);
+
+    wires.forEach(function (w) {
+      var a = document.getElementById(w.a);
+      var b = document.getElementById(w.b);
+      if (!a || !b) return;
+
+      var pts = anchorPoints(a, b);
+      var p1 = [pts[0][0] - pageRect.left, pts[0][1] - pageRect.top];
+      var p2 = [pts[1][0] - pageRect.left, pts[1][1] - pageRect.top];
+      var path = pathFor(p1, p2, pts[2]);
+      var red = w.style === 'red';
+
+      var line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      line.setAttribute('d', path.d);
+      line.setAttribute('fill', 'none');
+      line.setAttribute('stroke', red ? '#ff6161' : '#cfcfcf');
+      line.setAttribute('stroke-width', red ? '1.7' : '1.35');
+      line.setAttribute('stroke-dasharray', w.style === 'dashed' ? '6 5' : '');
+      line.setAttribute('opacity', red ? '0.95' : '0.78');
+      line.setAttribute('marker-end', red ? 'url(#arrow-red)' : 'url(#arrow)');
+      svg.appendChild(line);
+
+      if (w.label) {
+        var label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        label.setAttribute('x', path.mid[0] + 4);
+        label.setAttribute('y', path.mid[1] - 4);
+        label.setAttribute('class', 'wire-label');
+        label.textContent = w.label;
+        svg.appendChild(label);
+      }
+    });
+  }
+
+  var pending = null;
+  function schedule() {
+    if (pending) cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(function () {
+      pending = null;
+      draw();
+    });
+  }
+
+  window.addEventListener('resize', schedule);
+  page.addEventListener('input', schedule);
+  document.addEventListener('focusout', schedule, true);
+
+  // 让所有文字区域可编辑（标题之外此前只有 h1/h2 带属性）
+  document.querySelectorAll('.node, .band-note, .legend-row > span:last-child, .boundary, .verify h3, .verify li, .sources .source')
+    .forEach(function (el) {
+      el.setAttribute('contenteditable', 'true');
+      el.setAttribute('spellcheck', 'false');
+    });
+
+  var addNote = document.getElementById('add-note');
+  if (addNote) {
+    addNote.addEventListener('click', function () {
+      var section = document.createElement('section');
+      section.className = 'band';
+      section.innerHTML = '<div class="band-head"><span class="band-num">＋</span>'
+        + '<h2 contenteditable="true">新增备注 / 逻辑关系</h2>'
+        + '<span class="band-note" contenteditable="true">在这里写补充</span></div>'
+        + '<div class="node big note-panel" contenteditable="true" contenteditable="true">'
+        + '<div class="t">（写新的功能、关系或需要连线的两个节点）</div></div>';
+      page.insertBefore(section, document.querySelector('footer.footer'));
+      schedule();
+      var target = section.querySelector('.note-panel');
+      if (target) target.focus();
+    });
+  }
+
+  var saveBtn = document.getElementById('save-html');
+  if (saveBtn) {
+    saveBtn.addEventListener('click', function () {
+      var clone = document.documentElement.cloneNode(true);
+      var html = '<!DOCTYPE html>\n' + clone.outerHTML;
+      var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      var link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'function_map_20261129.html';
+      document.body.appendChild(link);
+      link.click();
+      setTimeout(function () { URL.revokeObjectURL(link.href); link.remove(); }, 1500);
+    });
+  }
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(schedule);
+  }
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(schedule);
+    ro.observe(page);
+  }
+  window.addEventListener('load', function () {
+    schedule();
+    setTimeout(schedule, 120);
+    setTimeout(schedule, 450);
+  });
+  schedule();
+})();
+</script>
+</body>
+</html>

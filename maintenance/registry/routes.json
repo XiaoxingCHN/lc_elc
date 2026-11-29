@@ -6,7 +6,7 @@
       "path": "/account",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "account",
-      "line": 275,
+      "line": 316,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -53,7 +53,7 @@
       "path": "/lab/api/catalog/bind",
       "source": "server/ubuntu22.04/odoo_addons/lab_catalog/controllers/catalog_api.py",
       "handler": "catalog_bind",
-      "line": 368,
+      "line": 464,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -66,7 +66,7 @@
       "path": "/lab/api/catalog/categories",
       "source": "server/ubuntu22.04/odoo_addons/lab_catalog/controllers/catalog_api.py",
       "handler": "catalog_categories",
-      "line": 311,
+      "line": 408,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -79,7 +79,7 @@
       "path": "/lab/api/catalog/create_material",
       "source": "server/ubuntu22.04/odoo_addons/lab_catalog/controllers/catalog_api.py",
       "handler": "catalog_create_material",
-      "line": 406,
+      "line": 502,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -92,7 +92,7 @@
       "path": "/lab/api/catalog/detail",
       "source": "server/ubuntu22.04/odoo_addons/lab_catalog/controllers/catalog_api.py",
       "handler": "catalog_detail",
-      "line": 263,
+      "line": 360,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -105,7 +105,7 @@
       "path": "/lab/api/catalog/equivalents",
       "source": "server/ubuntu22.04/odoo_addons/lab_catalog/controllers/catalog_api.py",
       "handler": "catalog_equivalents",
-      "line": 278,
+      "line": 375,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -118,7 +118,7 @@
       "path": "/lab/api/catalog/facets",
       "source": "server/ubuntu22.04/odoo_addons/lab_catalog/controllers/catalog_api.py",
       "handler": "catalog_facets",
-      "line": 337,
+      "line": 433,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -131,7 +131,7 @@
       "path": "/lab/api/catalog/fetch",
       "source": "server/ubuntu22.04/odoo_addons/lab_catalog/controllers/catalog_api.py",
       "handler": "catalog_fetch",
-      "line": 138,
+      "line": 235,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -144,7 +144,7 @@
       "path": "/lab/api/catalog/fetch_status",
       "source": "server/ubuntu22.04/odoo_addons/lab_catalog/controllers/catalog_api.py",
       "handler": "catalog_fetch_status",
-      "line": 248,
+      "line": 345,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -167,10 +167,23 @@
       }
     },
     {
+      "path": "/lab/api/catalog/supplier_search",
+      "source": "server/ubuntu22.04/odoo_addons/lab_catalog/controllers/catalog_api.py",
+      "handler": "catalog_supplier_search",
+      "line": 139,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": [
+          "POST"
+        ]
+      }
+    },
+    {
       "path": "/lab/api/lcsc/key_create",
       "source": "server/ubuntu22.04/odoo_addons/lab_catalog/controllers/catalog_api.py",
       "handler": "lcsc_key_create",
-      "line": 528,
+      "line": 624,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -184,7 +197,7 @@
       "path": "/lab/api/lcsc/key_remove",
       "source": "server/ubuntu22.04/odoo_addons/lab_catalog/controllers/catalog_api.py",
       "handler": "lcsc_key_remove",
-      "line": 546,
+      "line": 642,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -198,7 +211,7 @@
       "path": "/lab/api/lcsc/key_reset",
       "source": "server/ubuntu22.04/odoo_addons/lab_catalog/controllers/catalog_api.py",
       "handler": "lcsc_key_reset",
-      "line": 552,
+      "line": 648,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -212,7 +225,7 @@
       "path": "/lab/api/lcsc/key_toggle",
       "source": "server/ubuntu22.04/odoo_addons/lab_catalog/controllers/catalog_api.py",
       "handler": "lcsc_key_toggle",
-      "line": 539,
+      "line": 635,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -226,7 +239,7 @@
       "path": "/lab/api/lcsc/keys",
       "source": "server/ubuntu22.04/odoo_addons/lab_catalog/controllers/catalog_api.py",
       "handler": "lcsc_keys",
-      "line": 522,
+      "line": 618,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -240,7 +253,7 @@
       "path": "/lab/bags",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "bags",
-      "line": 209,
+      "line": 232,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -250,7 +263,7 @@
       "path": "/lab/bags/<int:bag_id>",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "bag_detail",
-      "line": 214,
+      "line": 237,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -288,7 +301,7 @@
       "path": "/lab/history",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "history",
-      "line": 244,
+      "line": 267,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -298,7 +311,7 @@
       "path": "/lab/issues",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "issues",
-      "line": 239,
+      "line": 262,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -308,7 +321,7 @@
       "path": "/lab/issues/new",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "issue_new",
-      "line": 230,
+      "line": 253,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -328,7 +341,7 @@
       "path": "/lab/labels",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "labels",
-      "line": 222,
+      "line": 245,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -374,7 +387,7 @@
       "path": "/lab/location-mappings",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "mappings",
-      "line": 257,
+      "line": 298,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -384,7 +397,7 @@
       "path": "/lab/locations",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "locations",
-      "line": 252,
+      "line": 293,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -394,7 +407,27 @@
       "path": "/lab/materials",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "materials",
-      "line": 267,
+      "line": 308,
+      "registration": {
+        "type": "http",
+        "auth": "public"
+      }
+    },
+    {
+      "path": "/lab/my-requisitions",
+      "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
+      "handler": "requisitions_mine",
+      "line": 280,
+      "registration": {
+        "type": "http",
+        "auth": "public"
+      }
+    },
+    {
+      "path": "/lab/projects",
+      "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
+      "handler": "projects",
+      "line": 275,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -404,7 +437,17 @@
       "path": "/lab/receipts",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "receipts",
-      "line": 196,
+      "line": 219,
+      "registration": {
+        "type": "http",
+        "auth": "public"
+      }
+    },
+    {
+      "path": "/lab/requisitions",
+      "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
+      "handler": "requisitions",
+      "line": 285,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -446,7 +489,7 @@
       "path": "/lab/settings",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "settings",
-      "line": 262,
+      "line": 303,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -718,7 +761,7 @@
       "path": "/scan",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "scan",
-      "line": 202,
+      "line": 225,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -748,7 +791,7 @@
       "path": "/team/account",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "account",
-      "line": 275,
+      "line": 316,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -781,7 +824,7 @@
       "path": "/team/lab/bags",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "bags",
-      "line": 209,
+      "line": 232,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -791,7 +834,7 @@
       "path": "/team/lab/bags/<int:bag_id>",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "bag_detail",
-      "line": 214,
+      "line": 237,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -801,7 +844,7 @@
       "path": "/team/lab/history",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "history",
-      "line": 244,
+      "line": 267,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -811,7 +854,7 @@
       "path": "/team/lab/issues",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "issues",
-      "line": 239,
+      "line": 262,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -821,7 +864,7 @@
       "path": "/team/lab/issues/new",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "issue_new",
-      "line": 230,
+      "line": 253,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -841,7 +884,7 @@
       "path": "/team/lab/labels",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "labels",
-      "line": 222,
+      "line": 245,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -851,7 +894,7 @@
       "path": "/team/lab/location-mappings",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "mappings",
-      "line": 257,
+      "line": 298,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -861,7 +904,7 @@
       "path": "/team/lab/locations",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "locations",
-      "line": 252,
+      "line": 293,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -871,7 +914,27 @@
       "path": "/team/lab/materials",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "materials",
-      "line": 267,
+      "line": 308,
+      "registration": {
+        "type": "http",
+        "auth": "public"
+      }
+    },
+    {
+      "path": "/team/lab/my-requisitions",
+      "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
+      "handler": "requisitions_mine",
+      "line": 280,
+      "registration": {
+        "type": "http",
+        "auth": "public"
+      }
+    },
+    {
+      "path": "/team/lab/projects",
+      "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
+      "handler": "projects",
+      "line": 275,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -881,7 +944,17 @@
       "path": "/team/lab/receipts",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "receipts",
-      "line": 196,
+      "line": 219,
+      "registration": {
+        "type": "http",
+        "auth": "public"
+      }
+    },
+    {
+      "path": "/team/lab/requisitions",
+      "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
+      "handler": "requisitions",
+      "line": 285,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -891,7 +964,7 @@
       "path": "/team/lab/settings",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "settings",
-      "line": 262,
+      "line": 303,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -929,7 +1002,7 @@
       "path": "/team/scan",
       "source": "server/ubuntu22.04/odoo_addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "scan",
-      "line": 202,
+      "line": 225,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -939,7 +1012,7 @@
       "path": "dynamic-route",
       "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
       "handler": "manage_tokens",
-      "line": 145,
+      "line": 155,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -951,7 +1024,7 @@
       "path": "dynamic-route",
       "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
       "handler": "manage_issue",
-      "line": 152,
+      "line": 162,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -963,7 +1036,7 @@
       "path": "dynamic-route",
       "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
       "handler": "manage_revoke",
-      "line": 172,
+      "line": 182,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -975,7 +1048,7 @@
       "path": "dynamic-route",
       "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
       "handler": "eda_bootstrap",
-      "line": 206,
+      "line": 216,
       "registration": {
         "type": "jsonrpc",
         "auth": "none",
@@ -987,7 +1060,7 @@
       "path": "dynamic-route",
       "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
       "handler": "eda_borrowers",
-      "line": 230,
+      "line": 240,
       "registration": {
         "type": "jsonrpc",
         "auth": "none",
@@ -999,7 +1072,7 @@
       "path": "dynamic-route",
       "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
       "handler": "eda_catalog_search",
-      "line": 249,
+      "line": 259,
       "registration": {
         "type": "jsonrpc",
         "auth": "none",
@@ -1011,7 +1084,7 @@
       "path": "dynamic-route",
       "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
       "handler": "eda_catalog_detail",
-      "line": 269,
+      "line": 279,
       "registration": {
         "type": "jsonrpc",
         "auth": "none",
@@ -1023,7 +1096,7 @@
       "path": "dynamic-route",
       "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
       "handler": "eda_catalog_categories",
-      "line": 284,
+      "line": 294,
       "registration": {
         "type": "jsonrpc",
         "auth": "none",
@@ -1035,7 +1108,7 @@
       "path": "dynamic-route",
       "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
       "handler": "eda_catalog_equivalents",
-      "line": 302,
+      "line": 312,
       "registration": {
         "type": "jsonrpc",
         "auth": "none",
@@ -1047,7 +1120,7 @@
       "path": "dynamic-route",
       "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
       "handler": "eda_catalog_value_match",
-      "line": 335,
+      "line": 345,
       "registration": {
         "type": "jsonrpc",
         "auth": "none",
@@ -1059,7 +1132,7 @@
       "path": "dynamic-route",
       "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
       "handler": "eda_locations",
-      "line": 435,
+      "line": 445,
       "registration": {
         "type": "jsonrpc",
         "auth": "none",
@@ -1071,7 +1144,189 @@
       "path": "dynamic-route",
       "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
       "handler": "eda_issue",
-      "line": 445,
+      "line": 455,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "none",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
+      "handler": "eda_projects_list",
+      "line": 469,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "none",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
+      "handler": "eda_projects_create",
+      "line": 481,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "none",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
+      "handler": "eda_projects_boards",
+      "line": 490,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "none",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
+      "handler": "eda_projects_board_create",
+      "line": 500,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "none",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
+      "handler": "eda_projects_occupancy",
+      "line": 509,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "none",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
+      "handler": "eda_projects_shortage",
+      "line": 519,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "none",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
+      "handler": "eda_project_asset_upload",
+      "line": 529,
+      "registration": {
+        "type": "http",
+        "auth": "none",
+        "methods": [
+          "POST"
+        ],
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
+      "handler": "eda_project_assets_list",
+      "line": 580,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "none",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
+      "handler": "eda_project_asset_detail",
+      "line": 589,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "none",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
+      "handler": "eda_picks_dispatch",
+      "line": 599,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "none",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
+      "handler": "eda_picks_reserve",
+      "line": 608,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "none",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
+      "handler": "eda_picks_list",
+      "line": 617,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "none",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
+      "handler": "eda_picks_detail",
+      "line": 629,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "none",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
+      "handler": "eda_picks_cancel",
+      "line": 639,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "none",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_eda/controllers/lab_eda_api.py",
+      "handler": "eda_requisition_submit",
+      "line": 648,
       "registration": {
         "type": "jsonrpc",
         "auth": "none",
@@ -1432,6 +1687,270 @@
       "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_p3_api.py",
       "handler": "admin_user_set_system_group",
       "line": 179,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "projects_list",
+      "line": 31,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "projects_create",
+      "line": 42,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "projects_detail",
+      "line": 48,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "projects_boards",
+      "line": 56,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "projects_board_create",
+      "line": 64,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "projects_occupancy",
+      "line": 70,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "projects_shortage",
+      "line": 78,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "projects_assets_list",
+      "line": 86,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "projects_assets_detail",
+      "line": 92,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "picks_dispatch",
+      "line": 102,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "picks_reserve",
+      "line": 108,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "picks_list",
+      "line": 114,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "picks_detail",
+      "line": 124,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "picks_cancel",
+      "line": 132,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "picks_confirm",
+      "line": 138,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "requisitions_preview",
+      "line": 147,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "requisitions_submit",
+      "line": 153,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "requisitions_mine",
+      "line": 159,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "requisitions_list",
+      "line": 170,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "requisitions_detail",
+      "line": 181,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "requisitions_issue",
+      "line": 189,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "server/ubuntu22.04/odoo_addons/lab_workflow/controllers/lab_project_api.py",
+      "handler": "requisitions_cancel",
+      "line": 195,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",

@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>库存业务图册</title>
+<style>
+:root{color-scheme:light;--ink:#172b38;--muted:#465d6b;--paper:#fff;--bg:#edf2f4;--line:#81939d;--accent:#075c65;--tint:#e9f6f5;--warn:#6e4919;--warm:#fdf4e4}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 'Microsoft YaHei UI','PingFang SC',system-ui,sans-serif}a{color:var(--accent);text-underline-offset:.2em}a:focus-visible,summary:focus-visible,.canvas:focus-visible{outline:3px solid var(--accent);outline-offset:3px}header{background:#173842;color:#fff;padding:clamp(2rem,7vw,4.5rem) max(1rem,calc((100vw - 1170px)/2));padding-right:1rem}header p{max-width:46rem;margin:.55rem 0;color:#ddedef}h1{font-size:clamp(2rem,5vw,3.65rem);line-height:1.2;margin:0;letter-spacing:.02em}main,nav{width:min(calc(100% - 2rem),1170px);margin:auto}nav{display:flex;flex-wrap:wrap;gap:.45rem;margin-block:1.1rem 1.5rem}nav a{background:var(--paper);padding:.35rem .75rem;border:1px solid #afbec5;border-radius:5px;font-weight:650}section{scroll-margin-top:1rem;margin:0 0 1.55rem;background:var(--paper);border:1px solid #c4d2d8;border-radius:10px;padding:clamp(.8rem,2vw,1.6rem)}h2{font-size:clamp(1.27rem,3vw,1.9rem);line-height:1.3;margin:0 0 .35rem}section p{margin:.35rem 0 .9rem;max-width:77ch}section footer{margin-top:.8rem;color:var(--muted);font-size:.9rem}code{font: .91em Consolas,'Courier New',monospace;overflow-wrap:anywhere}summary{cursor:pointer;color:var(--accent);font-weight:650}details ul{padding-inline-start:1.4rem;margin:.4rem 0}figure{margin:0}.canvas{overflow:auto;border:1px solid #d4dee3;background:#fbfdfe;border-radius:6px}.canvas svg{width:100%;min-width:790px;height:auto;display:block}.canvas.fit svg{min-width:0}.hint{color:var(--muted);font-size:.85rem}.fit-button{border:1px solid #899ea8;background:#fff;color:var(--accent);border-radius:5px;padding:.35rem .65rem;margin-bottom:.55rem;font:inherit;font-size:.85rem;cursor:pointer}.fit-button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}svg text{fill:var(--ink);font-family:inherit}svg .edge{stroke:#516a77;stroke-width:1.9;fill:none;stroke-linejoin:round}svg .edge.dashed{stroke-dasharray:6 5}svg .edge-label{font-size:15px;font-weight:650;paint-order:stroke;stroke:#fbfdfe;stroke-width:7px;stroke-linejoin:round}svg .node-title{font-size:18px;font-weight:700}svg .node-sub{font-size:15px;fill:var(--muted)}svg .node-shape{fill:#fff;stroke:#728a97;stroke-width:1.55}svg .accent{fill:var(--tint);stroke:var(--accent);stroke-width:2}svg .warning{fill:var(--warm);stroke:var(--warn)}svg .decision{fill:#fff;stroke:#526f7a;stroke-width:1.8}svg .usecase{fill:#fff;stroke:var(--accent);stroke-width:1.65}svg .actor{fill:var(--tint);stroke:var(--accent);stroke-width:1.7}svg .system{fill:none;stroke:#9db0ba;stroke-dasharray:5 5;stroke-width:1.5}svg .system-label{font-size:16px;font-weight:650;fill:#3b5563}svg .divider{stroke:#a8bac2;stroke-width:1}.closing{padding:.5rem .1rem 1.25rem;color:var(--muted)}
+@media(max-width:620px){main,nav{width:calc(100% - 1rem)}section{border-radius:6px}.canvas svg{min-width:850px}header{padding-left:1rem}}
+@media print{body{background:white}main{width:100%}header{padding:1rem;background:white;color:var(--ink)}header p{color:var(--muted)}nav,.fit-button,.hint{display:none}section{margin:0;border:0;break-inside:avoid;break-before:page}.canvas{overflow:visible}.canvas svg{min-width:0!important}.closing{padding:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><h1>库存业务图册</h1><p>力创团队库存管理系统 · 2026-11-25 源码视图</p><p>用 UML 看角色权限和业务对象，用流程图看每次操作怎样走到 Odoo 库存。器件资料、实物库存和图片传输各有一条路径。</p></header>
+<nav aria-label="图册目录"><a href="#roles">角色与用例</a><a href="#domain">对象关系</a><a href="#receipt">入库与贴标</a><a href="#issue">领用与归还</a><a href="#eda">EDA BOM 出库</a><a href="#media">器件图片</a></nav>
+<main>
+<section id="roles"><h2>UML 用例 · 谁能做什么</h2><p>三档库存角色逐级继承。Web 和 Flutter 使用登录会话，EDA 密钥绑定到账号。每次库存操作由 Odoo 按账号、公司和业务角色校验。</p><figure data-diagram="roles"></figure><footer><details><summary>权限依据</summary><ul><li><code>lab_workflow/security/lab_workflow_groups.xml</code> 定义用户、操作员、管理员继承。</li><li><code>lab_workflow/models/lab_workflow_common.py</code> 校验领用人及是否可代领。</li><li><code>lab_eda/models/lab_eda_token.py</code> 与 <code>lab_eda/controllers/lab_eda_api.py</code> 处理密钥发放、吊销和绑定用户认证。系统管理权限由 Odoo 单独管理。</li></ul></details></footer></section>
+<section id="domain"><h2>UML 类图 · 库存里有哪些对象</h2><p><strong>C 号</strong>认立创商品，<strong>SN</strong>认实验室档案，<strong>袋码</strong>认实物袋，<strong>库码</strong>认库位。Odoo 的库存余额和移动流水共同支撑查询与追溯。</p><figure data-diagram="domain"></figure><footer><details><summary>关系说明</summary><ul><li>一个本地档案最多有一个显式 C 号绑定，同一 C 号可关联多个 SN。模型也读取本地档案自身保存的 C 号。</li><li>正式袋关联物料变体、库位与批次，可领量按这些条件读取实时 <code>stock.quant</code>，扣除预留量。</li><li>库位父子树独立于器件分类树。M 区与 R 区是库位层级，调整父级沿用原库位 ID 和库码。</li><li>领用明细关联来源袋、操作人和领用人。一个原领用明细可有多条归还明细。</li></ul></details></footer></section>
+<section id="receipt"><h2>流程图 · 制袋贴标与扫码上架</h2><p>操作员先为每个实物袋生成追溯码，再上架确认。库存增加发生在第二阶段，制袋和正式上架沿用同一袋码。</p><figure data-diagram="receipt"></figure><footer><details><summary>接口与异常路径</summary><ul><li><code>/lab/api/inventory/pending/{create,resolve,confirm}</code> 对应制袋、扫码识别和上架确认。</li><li>待入库记录仅对创建账号在当前公司开放。取消后禁止确认。已上架袋再次扫描可查看结果，重复确认不会再次增加库存。</li><li>原直接入库接口仍保留。标签预览、补打和物料参数展示复用现有标签能力。</li></ul></details></footer></section>
+<section id="issue"><h2>流程图 · 按袋领用与原单归还</h2><p>领用记下实际来源袋和两种人员身份。归还针对原领用明细，可部分归还，累计数量受未归还量限制。</p><figure data-diagram="issue"></figure><footer><details><summary>数量与权限依据</summary><ul><li><code>lab_workflow_api.py</code> 的 <code>lab_issue</code>、<code>lab_return</code> 分别完成库存移动和作业追溯。</li><li>普通操作员领给本人，代领需要管理员权限。归还也校验当前账号能否操作原单。</li><li>请求号用于回放相同请求。已经发生的库存变动以 Odoo 作业和移动记录为准。</li></ul></details></footer></section>
+<section id="eda"><h2>流程图 · EDA 从 BOM 到实物出库</h2><p>当前实物出库流程由插件提交，写入绑定用户可操作的库存。用料单、仓管按单发料、采购和到货跟踪仍在下版规划中。</p><figure data-diagram="eda"></figure><footer><details><summary>版本和验证边界</summary><ul><li>有 C 号和无 C 号的行都进 BOM 对照。候选来自本地可用库存，替代由操作员确认，服务端再次复核实际袋与数量。</li><li>本地候选 <code>4.2.0</code> 的未决请求处理已做模拟宿主测试。真实嘉立创宿主验收仍待完成。</li><li>依据 <code>plugins/jlc-eda/src/iframe/app.js</code>、<code>plugins/jlc-eda/src/shared/outbound.js</code> 和 <code>lab_eda/controllers/lab_eda_api.py</code>。</li></ul></details></footer></section>
+<section id="media"><h2>流程图 · 一张器件图片怎样显示</h2><p>资料入库保存缩略图地址。网页和 Flutter 分别获取图片字节，同一器件可因取图路径和缓存状态不同而显示不同。</p><figure data-diagram="media"></figure><footer><details><summary>来源、缓存与缺图</summary><ul><li>中文详情读取 <code>breviaryImageUrl</code>。官方 SMT 兜底当前给空图片。历史快照可提供已有地址，启用原始扫描时也可能找回图片地址。</li><li>局部刷新可能因图片地址没有直接参与指纹而跳过。两端按 URL 缓存，上游同址换图可能看到旧字节。</li><li>只有本地档案、立创资料未收录或取图失败时可显示占位。EDA 当前不下载器件图。</li><li>持久缩略图和电子元器件导航精简均处于评估阶段。未基于同一生产器件复现手机与网页的请求差异。</li></ul></details></footer></section>
+<p class="closing">状态依据为仓库中的当前状态和源码。图中省略了接口参数及部分可空字段，方便对照业务主线。</p>
+</main>
+<script>
+'use strict';
+// A node is [id, x, y, width, title, detail, kind, optional height].
+// An edge is [source, target, label, source/target side, waypoints, label position, style].
+const diagrams = {
+  roles: [1080, 378, [
+    ['u',30,42,205,'库存用户','浏览与查询','actor'],
+    ['o',30,149,205,'库存操作员','执行仓库作业','actor'],
+    ['m',30,256,205,'库存管理员','管理库存与授权','actor'],
+    ['query',397,41,580,'查器件、库存、库位、授权范围内记录','','usecase'],
+    ['work',397,148,580,'制袋贴标、扫码上架、本人领用与原单归还','','usecase'],
+    ['manage',397,255,580,'管理库位、代领、发放及吊销 EDA 密钥','','usecase'],
+  ], [
+    ['u','query','','RL',[],null,'association'],['o','work','','RL',[],null,'association'],['m','manage','','RL',[],null,'association'],
+    ['o','u','继承','TB',[],[178,134],'generalization'],['m','o','继承','TB',[],[178,242],'generalization'],
+  ], [331,18,714,327,'库存系统']],
+  domain: [1080, 578, [
+    ['item',25,43,230,'立创资料','C 号 · 参数 · 图片 URL','class'],
+    ['template',339,43,238,'本地物料档案','product.template · SN','class'],
+    ['lot',685,43,200,'物料批次','stock.lot','class'],
+    ['pending',25,180,230,'待入库记录','lab.pending.receipt','class'],
+    ['bag',339,180,238,'正式袋','lab.bag · 袋码','class'],
+    ['location',685,180,200,'库位','stock.location · 库码','class'],
+    ['quant',685,314,200,'当前库存余额','stock.quant','class'],
+    ['issue',25,314,230,'领用明细','lab.issue.line','class'],
+    ['operation',339,455,238,'库存作业单','lab.operation · 操作人','class'],
+    ['ret',25,455,230,'归还明细','lab.return.line','class'],
+    ['move',685,455,200,'库存移动','stock.move','class'],
+  ], [
+    ['template','item','C 号关联','LR',[],[297,70],'association'],
+    ['bag','template','归属档案','TB',[],[511,158],'association'],
+    ['pending','bag','确认后关联','RL',[],[296,199],'association'],
+    ['bag','lot','批次','RL',[[625,216],[625,79]],[625,135],'association'],
+    ['bag','location','所在库位','RL',[],[634,200],'association'],
+    ['location','quant','库存所在','BT',[],[846,289],'association'],
+    ['bag','quant','按物料、批次和库位读取','BL',[[458,288],[637,288],[637,350]],[527,281],'dashed'],
+    ['issue','bag','来源袋','TL',[[140,279],[308,279],[308,216]], [214,270],'association'],
+    ['ret','issue','原领用 1 对多归还','TB',[],[144,420],'association'],
+    ['ret','operation','','RL',[],null,'association'],
+    ['issue','operation','领用作业','RT',[[369,350],[369,397],[458,397]],[409,386],'association'],
+    ['operation','move','记录库存变动','RL',[],[630,475],'association'],
+    ['move','quant','完成后更新','TB',[],[845,423],'dashed'],
+  ]],
+  receipt: [1080, 442, [
+    ['material',25,36,230,'选器件或建立本地档案','料号、规格与包装数量'],
+    ['make',303,36,230,'创建待入库袋','每袋分配独立追溯码'],
+    ['print',581,36,230,'打印标签并贴袋','可补打同一码'],
+    ['scan',581,153,230,'扫描待入库袋码','读取物料和数量'],
+    ['loc',303,153,230,'选择或扫描库位','推荐库位由操作员确认'],
+    ['confirm',25,153,230,'核对并确认上架','提交同一请求号'],
+    ['stock',25,303,230,'完成实际入库','正式袋、批次、库存移动','accent'],
+    ['done',303,303,230,'标记已入库','同一袋码继续追溯'],
+    ['retry',581,303,230,'重复扫码或确认','查看已上架结果，回放原单','warning'],
+  ], [
+    ['material','make','','RL'],['make','print','','RL'],['print','scan','','BT'],['scan','loc','','LR'],
+    ['loc','confirm','','LR'],['confirm','stock','通过校验','BT',[],[195,266]],['stock','done','','RL'],['done','retry','','RL',[],null,'dashed'],
+  ]],
+  issue: [1080, 437, [
+    ['bag',25,35,220,'选器件并扫描来源袋','读取袋、批次和库位'],
+    ['who',288,35,220,'填写数量与领用人','操作人与领用人分别记录'],
+    ['check',551,35,230,'校验实际可用量','权限、单位、预留量'],
+    ['issue',824,35,230,'入账领用','库存移出 · 保留原领用行','accent'],
+    ['bad',551,148,230,'提示校验不通过','检查袋、数量或人员','warning'],
+    ['original',824,275,230,'查找原领用明细','按系统账号和权限访问'],
+    ['return',551,275,230,'提交归还数量','支持部分归还'],
+    ['remaining',288,275,220,'复核未归还量','可归还量 = 原领用 − 已归还'],
+    ['back',25,275,220,'入账归还','库存回补 · 关联原领用行','accent'],
+    ['excess',288,380,220,'拒绝超量或重复归还','','warning',48],
+  ], [
+    ['bag','who','','RL'],['who','check','','RL'],['check','issue','','RL'],['check','bad','不通过','BT',[],[713,132]],
+    ['issue','original','归还时','BT',[],[980,205]],['original','return','','LR'],['return','remaining','','LR'],['remaining','back','','LR'],
+    ['remaining','excess','不通过','BT',[],[452,371]],
+  ]],
+  eda: [1080, 561, [
+    ['auth',25,28,220,'绑定账号的 EDA 密钥','校验有效期、状态和角色'],
+    ['bom',288,28,220,'读取工程 BOM','保留有 C 号和无 C 号行'],
+    ['compare',551,28,230,'比对实验室库存','按 C 号找原料，按规格找候选'],
+    ['choose',824,28,230,'人工选替代料','按本地 SN 区分档案'],
+    ['allocate',824,151,230,'按实际袋分配','检查需求量与可领数量'],
+    ['preview',551,151,230,'展示出库预览','确认袋、数量和领用人'],
+    ['post',288,151,220,'确认提交到 Odoo','袋明细与请求号绑定'],
+    ['ok',25,151,220,'成功入账','库存移出并生成领用记录','accent'],
+    ['short',824,276,230,'有缺料或分配失败','回到 BOM 调整，暂停出库','warning'],
+    ['unknown',288,276,220,'结果未知','保留原请求号和原袋明细','warning'],
+    ['resolve',288,421,220,'核对或原样重试','当前 4.2.0 候选的处理方式'],
+    ['changed',551,276,230,'库存变化或业务拒绝','检查原因，再次预览'],
+  ], [
+    ['auth','bom','','RL'],['bom','compare','','RL'],['compare','choose','','RL'],['choose','allocate','','BT'],
+    ['allocate','preview','','LR'],['preview','post','','LR'],['post','ok','','LR'],['allocate','short','分配失败','BT',[],[993,253]],
+    ['post','unknown','结果未知','BT',[],[455,253]],['unknown','resolve','','BT'],
+    ['post','changed','需重确认／失败','BL',[[398,241],[529,241],[529,312]],[649,260]],
+  ]],
+  media: [1080, 560, [
+    ['cn',20,31,235,'立创中文商品详情','读取 breviaryImageUrl'],
+    ['archive',290,31,235,'历史资料快照','读取并补找已记录图片 URL'],
+    ['open',565,31,235,'官方 SMT 兜底','现行适配提供基础资料，图片空','warning'],
+    ['catalog',290,158,235,'Odoo 器件资料','按 C 号保存 image_url','accent'],
+    ['web',20,286,235,'团队网页','外链交给 /lab/api/asset'],
+    ['app',290,286,235,'Flutter 三端','读取主图，兼容备用地址'],
+    ['none',565,286,235,'无地址或加载失败','显示占位图','warning'],
+    ['proxy',20,409,235,'Odoo 磁盘缓存','未命中时由服务器访问 CDN'],
+    ['cache',290,409,235,'设备内存与磁盘缓存','外链未命中时由设备访问 CDN'],
+    ['cdn',565,409,235,'立创 CDN','返回实际图片字节'],
+  ], [
+    ['cn','catalog','','Bl',[[138,148],[273,148],[273,176]]],
+    ['archive','catalog','','BT'],['open','catalog','无图来源','Br',[[683,148],[548,148],[548,176]],[614,139],'dashed'],
+    ['catalog','web','同一资料字段','LT',[[138,194]], [213,185]],
+    ['catalog','app','','BT'],['catalog','none','缺地址','RT',[[683,194]], [606,185],'dashed'],
+    ['web','proxy','','BT'],['app','cache','','BT'],
+    ['proxy','cdn','服务端回源','BB',[[138,522],[683,522]],[267,515]],
+    ['cache','cdn','设备直连','RL',[],[548,398]],
+  ]],
+};
+
+const svgNS = 'http://www.w3.org/2000/svg';
+function svgElement(tag, attrs = {}, text = '') {
+  const element = document.createElementNS(svgNS, tag);
+  for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, value);
+  if (text) element.textContent = text;
+  return element;
+}
+function anchor(node, side) {
+  const [,x,y,w,,,,height = 72] = node;
+  return {T:[x+w/2,y], B:[x+w/2,y+height], L:[x,y+height/2], R:[x+w,y+height/2], l:[x,y+height/4], r:[x+w,y+height/4]}[side];
+}
+function draw(figure) {
+  const id = figure.dataset.diagram;
+  const [width,height,nodes,edges,boundary] = diagrams[id];
+  const index = new Map(nodes.map(node => [node[0], node]));
+  const svg = svgElement('svg',{viewBox:`0 0 ${width} ${height}`,role:'img','aria-labelledby':`${id}-title`});
+  svg.append(svgElement('title',{id:`${id}-title`},figure.parentElement.querySelector('h2').textContent));
+  const defs = svgElement('defs');
+  for (const [name,fill] of [['arrow','#516a77'],['triangle','#fbfdfe']]) {
+    const marker = svgElement('marker',{id:`${id}-${name}`,viewBox:'0 0 11 10',refX:'10',refY:'5',markerWidth:'8',markerHeight:'7',orient:'auto'});
+    marker.append(svgElement('path',{d:'M 1 1 L 10 5 L 1 9 Z',fill,stroke:'#516a77','stroke-width':'1'}));
+    defs.append(marker);
+  }
+  svg.append(defs);
+  if (boundary) {
+    const [x,y,w,h,text] = boundary;
+    svg.append(svgElement('rect',{x,y,width:w,height:h,rx:11,class:'system'}));
+    svg.append(svgElement('text',{x:x+15,y:y+22,class:'system-label'},text));
+  }
+  const labels = [];
+  for (const [source,target,label,sides='BT',via=[],position,style=''] of edges) {
+    if (style === 'omit') continue;
+    const reverse = style.endsWith('Reverse');
+    const start = anchor(index.get(reverse ? target : source),sides[0]);
+    const end = anchor(index.get(reverse ? source : target),sides[1]);
+    const points = [start,...via,end];
+    const attrs = {points:points.map(point => point.join(',')).join(' '),class:`edge${style.startsWith('dashed') ? ' dashed' : ''}`};
+    if (!style.startsWith('association')) attrs['marker-end'] = `url(#${id}-${style === 'generalization' ? 'triangle' : 'arrow'})`;
+    svg.append(svgElement('polyline',attrs));
+    if (label) {
+      const [x,y] = position || [(start[0]+end[0])/2,(start[1]+end[1])/2-8];
+      labels.push(svgElement('text',{x,y,'text-anchor':'middle',class:'edge-label'},label));
+    }
+  }
+  for (const [,x,y,w,title,detail,kind='',h=72] of nodes) {
+    const g = svgElement('g');
+    if (kind === 'usecase') {
+      g.append(svgElement('ellipse',{cx:x+w/2,cy:y+h/2,rx:w/2,ry:h/2,class:'node-shape usecase'}));
+    } else {
+      g.append(svgElement('rect',{x,y,width:w,height:h,rx:kind === 'class' ? 1 : 7,class:`node-shape ${kind}`}));
+    }
+    if (kind === 'class') g.append(svgElement('line',{x1:x,y1:y+36,x2:x+w,y2:y+36,class:'divider'}));
+    g.append(svgElement('text',{x:x+w/2,y:y+(detail ? 29 : h/2+6),'text-anchor':'middle',class:'node-title'},title));
+    if (detail) g.append(svgElement('text',{x:x+w/2,y:y+54,'text-anchor':'middle',class:'node-sub'},detail));
+    svg.append(g);
+  }
+  svg.append(...labels);
+  const canvas = document.createElement('div');
+  canvas.className = 'canvas';
+  canvas.tabIndex = 0;
+  canvas.setAttribute('aria-label', '流程图，窄屏可横向滚动');
+  canvas.append(svg);
+  const fit = document.createElement('button');
+  fit.type = 'button';
+  fit.className = 'fit-button';
+  fit.textContent = '适合屏幕';
+  fit.setAttribute('aria-pressed','false');
+  fit.addEventListener('click', () => {
+    const fitting = canvas.classList.toggle('fit');
+    fit.setAttribute('aria-pressed',String(fitting));
+    fit.textContent = fitting ? '恢复易读宽度' : '适合屏幕';
+  });
+  figure.append(fit,canvas);
+}
+for (const figure of document.querySelectorAll('[data-diagram]')) draw(figure);
+</script>
+</body>
+</html>

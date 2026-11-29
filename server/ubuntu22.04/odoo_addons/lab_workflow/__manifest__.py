@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': '实验室库存作业与追溯 (Lab Workflow)',
-    'version': '19.0.2.0.5',
+    'version': '19.0.2.0.8',
     'category': 'Inventory/Inventory',
     'summary': '物料/库位/袋追溯码、扫码入库领用归还、A4 批量标签、JSON-RPC 业务接口',
     'description': """
@@ -19,6 +19,7 @@
 * request_key + 用户 + 公司唯一 + payload 指纹，保证重试不重复记账
 * A4 标签 PDF（reportlab + 矢量二维码，中文字体逐个字形实测校验）
 * 网页端表单、扫码操作台、领用记录入口
+* 项目用料 P0：项目+BOM 版本、用料单预览/提交/查询/取消（提交不扣库存）
     """,
     'author': 'Lab',
     'license': 'LGPL-3',
@@ -32,6 +33,7 @@
         'security/ir.model.access.csv',
         'security/lab_workflow_rules.xml',
         'data/lab_workflow_data.xml',
+        'data/lab_project_data.xml',
         # 标签向导/动作先加载：lab_bag_views 里的按钮要引用 action_lab_label_open
         'views/lab_label_views.xml',
         'views/lab_location_views.xml',

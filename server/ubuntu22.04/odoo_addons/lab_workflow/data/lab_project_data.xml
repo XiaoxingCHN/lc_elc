@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+
+        <!-- 项目用料单号：LR-000001（无公司前缀，跨公司仍由 record rule 隔离） -->
+        <record id="seq_lab_material_requisition" model="ir.sequence">
+            <field name="name">项目用料单号</field>
+            <field name="code">lab.material.requisition</field>
+            <field name="prefix">LR-</field>
+            <field name="padding">6</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_lab_pick_order" model="ir.sequence">
+            <field name="name">拣货单号</field>
+            <field name="code">lab.pick.order</field>
+            <field name="prefix">PK-</field>
+            <field name="padding">6</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="cron_lab_pick_expire" model="ir.cron">
+            <field name="name">实验室拣货单过期释放</field>
+            <field name="model_id" ref="model_lab_pick_order"/>
+            <field name="state">code</field>
+            <field name="code">model._lab_expire_picks()</field>
+            <field name="interval_number">5</field>
+            <field name="interval_type">minutes</field>
+            <field name="active" eval="True"/>
+            <field name="user_id" ref="base.user_root"/>
+        </record>
+
+    </data>
+</odoo>

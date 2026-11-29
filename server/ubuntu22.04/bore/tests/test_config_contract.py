@@ -61,9 +61,11 @@ class AllowlistContractTest(unittest.TestCase):
         self.assertIn("/api/team/session", ALLOW)
 
     def test_write_apis_only_narrow_endpoints(self):
-        for ep in ("search", "detail", "categories", "facets"):
+        for ep in ("search", "supplier_search", "detail", "categories", "facets"):
             self.assertIn("/lab/api/catalog/%s" % ep, ALLOW)
         self.assertIn("/lab/api/asset", ALLOW)
+        self.assertIn("/lab/api/eda/projects/list", ALLOW)
+        self.assertIn("/lab/api/eda/requisitions/submit", ALLOW)
         self.assertIn("/lab/client/updates/manifest", ALLOW)
 
     def test_denied_paths_absent(self):

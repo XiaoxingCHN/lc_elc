@@ -171,6 +171,30 @@ export function createSdkTransport(options = {}) {
     return result;
   }
 
+  /**
+   * POST a multipart body built by the caller.
+   *
+   * ``sys_ClientUrl.request`` forwards the body to ``fetch`` unchanged, so a
+   * ``FormData`` instance works as long as we do **not** set ``Content-Type``:
+   * the host has to generate it (including the multipart boundary). Returns the
+   * same result shape as ``request`` and uses the same transport error taxonomy.
+   */
+  async function upload(url, formData, options = {}) {
+    const headers = Object.assign({}, options.headers || {});
+    // A caller-supplied multipart Content-Type without a boundary makes the
+    // server unable to parse the body, so drop it unconditionally.
+    for (const name of Object.keys(headers)) {
+      if (name.toLowerCase() === 'content-type') delete headers[name];
+    }
+    return request({
+      url,
+      method: 'POST',
+      body: formData,
+      headers,
+      timeoutMs: options.timeoutMs,
+    });
+  }
+
   async function requestBinary(input) {
     const method = String(input.method || 'GET').toUpperCase();
     const url = input.url;
@@ -199,5 +223,5 @@ export function createSdkTransport(options = {}) {
     return { buffer, contentType, status: Number(response.status) || 0 };
   }
 
-  return { request, requestBinary, timeoutMs };
+  return { request, upload, requestBinary, timeoutMs };
 }

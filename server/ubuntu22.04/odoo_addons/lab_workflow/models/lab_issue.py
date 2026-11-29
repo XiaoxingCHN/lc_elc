@@ -44,6 +44,10 @@ class LabIssueLine(models.Model):
                                default=lambda self: self.env.uid,
                                help='服务端从已认证会话记录；代领时与领用人不同。')
     project = fields.Char(string='项目', required=True, index=True)
+    project_id = fields.Many2one('lab.project', string='项目台账', index=True,
+                                 ondelete='set null', check_company=True)
+    board_id = fields.Many2one('lab.project.board', string='项目子板', index=True,
+                               ondelete='set null', check_company=True)
     date = fields.Datetime(string='领用时间', default=fields.Datetime.now, required=True)
     note = fields.Text(string='备注')
     issue_operation_id = fields.Many2one('lab.operation', string='领用单', copy=False,

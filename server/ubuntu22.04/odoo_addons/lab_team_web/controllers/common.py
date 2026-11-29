@@ -141,6 +141,30 @@ WORKFLOW_ENDPOINTS = {
     'return': '/lab/api/inventory/return',
     'issues': '/lab/api/inventory/issues',
     'history': '/lab/api/inventory/history',
+    # 项目用料 P0（docs/requirements/PROJECT_MATERIALS_P0_CONTRACT.md）
+    # 只登记契约路径；读写实现与权限由 lab_workflow 的业务切片提供。
+    'projectsList': '/lab/api/projects/list',
+    'projectsCreate': '/lab/api/projects/create',
+    'projectsDetail': '/lab/api/projects/detail',
+    'projectsBoards': '/lab/api/projects/boards',
+    'projectsBoardCreate': '/lab/api/projects/board_create',
+    'projectsOccupancy': '/lab/api/projects/occupancy',
+    'projectsShortage': '/lab/api/projects/shortage',
+    'projectsAssetsList': '/lab/api/projects/assets/list',
+    'projectsAssetsDetail': '/lab/api/projects/assets/detail',
+    'picksDispatch': '/lab/api/picks/dispatch',
+    'picksReserve': '/lab/api/picks/reserve',
+    'picksList': '/lab/api/picks/list',
+    'picksDetail': '/lab/api/picks/detail',
+    'picksCancel': '/lab/api/picks/cancel',
+    'picksConfirm': '/lab/api/picks/confirm',
+    'requisitionsPreview': '/lab/api/requisitions/preview',
+    'requisitionsSubmit': '/lab/api/requisitions/submit',
+    'requisitionsMine': '/lab/api/requisitions/mine',
+    'requisitionsList': '/lab/api/requisitions/list',
+    'requisitionsDetail': '/lab/api/requisitions/detail',
+    'requisitionsCancel': '/lab/api/requisitions/cancel',
+    'requisitionsIssue': '/lab/api/requisitions/issue',
     # 袋（后端任务新增；未部署时页面显示空状态）
     'bags': '/lab/api/inventory/bags',
     'bag': '/lab/api/inventory/bag',
@@ -150,6 +174,7 @@ WORKFLOW_ENDPOINTS = {
     'labelsPdf': '/lab/labels/pdf',
     # 目录（既有只读/写接口）
     'catalogSearch': '/lab/api/catalog/search',
+    'catalogSupplierSearch': '/lab/api/catalog/supplier_search',
     # 按需抓取：本地零结果时由人点一下才请求；只补器件资料，不写库存
     'catalogFetch': '/lab/api/catalog/fetch',
     'catalogFetchStatus': '/lab/api/catalog/fetch_status',
@@ -169,6 +194,9 @@ WORKFLOW_PAGES = {
     'labels': ('标签', '/lab/labels'),
     'issue_new': ('领用', '/lab/issues/new'),
     'issues': ('领用记录', '/lab/issues'),
+    'projects': ('项目管理中心', '/lab/projects'),
+    'requisitions_mine': ('我的用料单', '/lab/my-requisitions'),
+    'requisitions': ('用料单处理', '/lab/requisitions'),
     'locations': ('库位', '/lab/locations'),
     'mappings': ('类别映射', '/lab/location-mappings'),
     'history': ('作业流水', '/lab/history'),
@@ -183,6 +211,9 @@ WORKFLOW_NAV = (
     ('receipts', 'can_receipt', False),
     ('issue_new', 'can_issue', False),
     ('issues', 'can_lab', False),
+    ('projects', 'can_lab', False),
+    ('requisitions_mine', 'can_lab', False),
+    ('requisitions', 'is_manager', False),
     ('bags', 'can_lab', False),
     ('locations', 'can_lab', False),
     ('labels', 'can_manage_labels', False),
@@ -524,13 +555,14 @@ def shell_context(page_title='', extra=None, base=None, active_page=''):
         'lc_page_desc': '',
         'lc_domain': '',
         'lc_domain_css_v': '0',
+        'lc_domain_js_v': '0',
         'lc_page_js_v': '0',
         'lc_query': {},
         'lc_workflow_limits': WORKFLOW_LIMITS,
         'lc_workflow_config_json': json.dumps(
             workflow_config(base, workflow_perms, active_page, '', anonymous),
             ensure_ascii=True, sort_keys=True, separators=(',', ':')),
-        'lc_version': '19.0.1.3.1',
+        'lc_version': '19.0.1.3.6',
         # 静态资源版本：内容哈希，文件一变 URL 就变，无需用户手动清缓存
         'lc_css_v': asset_version('static/src/css/team.css'),
         'lc_js_v': asset_version('static/src/js/team.js'),
@@ -568,6 +600,10 @@ def workflow_context(page_id, title, description='', domain='', query=None,
             config, ensure_ascii=True, sort_keys=True, separators=(',', ':')),
         # 各 domain 的静态资源版本（文件不存在时为 '0'，模板据此决定是否输出标签）
         'lc_domain_css_v': asset_version('static/src/css/workflow_%s.css' % domain)
+        if domain else '0',
+        # 域级共享脚本（例如 project 域两个页面共用的用料单渲染器）。
+        # 与域级 CSS 同样按内容哈希；文件不存在时为 '0'，不输出标签。
+        'lc_domain_js_v': asset_version('static/src/js/workflow_%s.js' % domain)
         if domain else '0',
         'lc_page_js_v': asset_version('static/src/js/pages/%s.js' % page_id),
         'lc_workflow_limits': WORKFLOW_LIMITS,

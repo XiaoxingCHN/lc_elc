@@ -78,6 +78,9 @@ P3_PAGE_PATHS = (
     "/team/lab/location-mappings", "/lab/location-mappings",
     "/team/lab/settings", "/lab/settings",
     "/team/lab/materials", "/lab/materials",
+    "/team/lab/my-requisitions", "/lab/my-requisitions",
+    "/team/lab/requisitions", "/lab/requisitions",
+    "/team/lab/projects", "/lab/projects",
 )
 
 #: 动态 bag 详情：单段 + **正整数** + 有界位数（对齐 Odoo <int:bag_id> 与 DB 正整数 id）。
@@ -105,7 +108,7 @@ P3_BAG_DETAIL_REJECTED = (
     "/lab/bags/" + "9" * 64,            # 超长数字
 )
 
-#: P3 业务 JSON-RPC（全部 POST + 统一信封）。共 24 条，逐条精确。
+#: P3 业务 JSON-RPC（全部 POST + 统一信封）。共 50 条，逐条精确。
 P3_API_PATHS = (
     # lab 角色（只读/引导）
     "/lab/api/inventory/bootstrap",
@@ -132,6 +135,34 @@ P3_API_PATHS = (
     "/lab/api/inventory/mapping_remove",
     "/lab/api/inventory/members",
     "/lab/api/inventory/member_set_role",
+    # 项目用料 P0（项目可见性、BOM 提交、用料单读取/取消）
+    "/lab/api/projects/list",
+    "/lab/api/projects/create",
+    "/lab/api/projects/detail",
+    "/lab/api/projects/boards",
+    "/lab/api/projects/board_create",
+    "/lab/api/projects/occupancy",
+    "/lab/api/projects/shortage",
+    "/lab/api/projects/assets/list",
+    "/lab/api/projects/assets/detail",
+    "/lab/api/picks/dispatch",
+    "/lab/api/picks/reserve",
+    "/lab/api/picks/list",
+    "/lab/api/picks/detail",
+    "/lab/api/picks/cancel",
+    "/lab/api/picks/confirm",
+    "/lab/api/requisitions/preview",
+    "/lab/api/requisitions/submit",
+    "/lab/api/requisitions/mine",
+    "/lab/api/requisitions/list",
+    "/lab/api/requisitions/detail",
+    "/lab/api/requisitions/cancel",
+    "/lab/api/requisitions/issue",
+    # manager（账号维护；模型方法再校验系统管理员与最后管理员保护）
+    "/lab/api/admin/user_create",
+    "/lab/api/admin/user_set_password",
+    "/lab/api/admin/user_toggle_active",
+    "/lab/api/admin/user_set_system_group",
     # operator（标签只读）
     "/lab/api/labels/plan",
     "/lab/api/labels/preview",
@@ -147,10 +178,11 @@ P3_NOT_PUBLIC_PATHS = (
     "/lab/labels/download",
 )
 
-#: 目录 API（lab_catalog，POST + 统一信封）。只读 6 + 写 2 = 8 条，与后端实际路由一一对应。
-#: fetch/fetch_status 是按需抓取：写只发生在服务端权限、限流与锁之内，网关只放行精确 POST。
+#: 目录 API（lab_catalog，POST + 统一信封）。只读 7 + 写 2 = 9 条，与后端实际路由一一对应。
+#: supplier_search 只返回供应商资料，不写库存；网关仍只放行精确 POST。
 P3_CATALOG_READ_PATHS = (
     "/lab/api/catalog/search",
+    "/lab/api/catalog/supplier_search",
     "/lab/api/catalog/detail",
     "/lab/api/catalog/categories",
     "/lab/api/catalog/facets",
@@ -278,8 +310,8 @@ class P3AllowlistTextTest(unittest.TestCase):
                         bag_prefixes[0])
 
     def test_p3_business_jsonrpc_is_exact_post_only(self):
-        self.assertEqual(len(P3_API_PATHS), 24)
-        self.assertEqual(len(set(P3_API_PATHS)), 24)
+        self.assertEqual(len(P3_API_PATHS), 50)
+        self.assertEqual(len(set(P3_API_PATHS)), 50)
         for path in P3_API_PATHS:
             with self.subTest(path=path):
                 line = location_for(path)
@@ -324,9 +356,9 @@ class P3AllowlistTextTest(unittest.TestCase):
                 self.assertNotIn(path, line, line)
 
     def test_catalog_apis_are_exact_post_only(self):
-        """目录 8 条（只读 6 + 写 2）逐条精确 POST；角色由后端 catalog 权限校验。"""
-        self.assertEqual(len(P3_CATALOG_PATHS), 8)
-        self.assertEqual(len(set(P3_CATALOG_PATHS)), 8)
+        """目录 9 条（只读 7 + 写 2）逐条精确 POST；角色由后端 catalog 权限校验。"""
+        self.assertEqual(len(P3_CATALOG_PATHS), 9)
+        self.assertEqual(len(set(P3_CATALOG_PATHS)), 9)
         for path in P3_CATALOG_PATHS:
             with self.subTest(path=path):
                 line = location_for(path)
@@ -408,7 +440,8 @@ ROUTE_RE = re.compile(r"@http\.route\(\s*API\s*\+\s*'([^']+)'")
 API_PREFIX_RE = re.compile(r"^API\s*=\s*'([^']+)'", re.MULTILINE)
 
 #: 允许出现在公网白名单的控制器（只有这三个文件承载 P3 业务 JSON-RPC）。
-P3_API_CONTROLLERS = ("lab_inventory_api.py", "lab_p3_api.py", "lab_labels_api.py")
+P3_API_CONTROLLERS = ("lab_inventory_api.py", "lab_p3_api.py", "lab_labels_api.py",
+                      "lab_project_api.py")
 
 
 @unittest.skipUnless(ODOO_ADDONS.is_dir(), "找不到 odoo_addons（独立部署的 bore 目录）")
@@ -462,7 +495,7 @@ class P3AllowlistSourceSyncTest(unittest.TestCase):
         self.assertIn("return 303 %s$is_args$args;" % P3_REDIRECT_TARGET, redirect)
 
     def test_catalog_paths_match_catalog_controller(self):
-        """网关登记的 8 条目录端点必须恰好等于 catalog_api.py 的实际 POST 路由。"""
+        """网关登记的目录端点必须覆盖后端目录 POST 路由（equivalents 缺口单独记录）。"""
         path = ODOO_ADDONS / "lab_catalog" / "controllers" / "catalog_api.py"
         if not path.is_file():
             self.skipTest("找不到 lab_catalog/controllers/catalog_api.py")
@@ -470,6 +503,14 @@ class P3AllowlistSourceSyncTest(unittest.TestCase):
         discovered = sorted(re.findall(
             r"@http\.route\('(/lab/api/catalog/[^']+)',\s*[^)]*methods=\['POST'\]",
             text))
+        # equivalents 只服务 EDA 插件（/lab/api/eda/catalog/equivalents 已有独立
+        # 精确 location），网页端没有任何调用方，因此不放进公网白名单。
+        # 这里显式记录该缺口，并断言它确实不可达——而不是把它从比对里悄悄删掉。
+        self.assertIn("/lab/api/catalog/equivalents", discovered)
+        self.assertIsNone(location_for("/lab/api/catalog/equivalents"),
+                          "equivalents 未登记为网页端点，不得出现在公网白名单")
+        discovered = [route for route in discovered
+                      if route != "/lab/api/catalog/equivalents"]
         self.assertEqual(discovered, sorted(P3_CATALOG_PATHS))
         # 每条都必须以"精确 POST"出现在网关里
         for route in discovered:

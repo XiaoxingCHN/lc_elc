@@ -21,8 +21,8 @@ class InventoryManageScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bootstrap = ref.watch(inventoryBootstrapProvider);
-    final permissions = bootstrap.valueOrNull?.permissions ??
-        InventoryPermissions.unknown;
+    final permissions =
+        bootstrap.valueOrNull?.permissions ?? InventoryPermissions.unknown;
     final theme = Theme.of(context);
 
     // `unknown` means the server did not report permissions. Treating that as
@@ -46,6 +46,13 @@ class InventoryManageScreen extends ConsumerWidget {
         enabled: allowed(permissions.canIssue),
         disabledReason: '当前账号没有领料权限，请联系库存管理员。',
         onTap: () => context.push(UnifiedRoutes.issue),
+      ),
+      NavCard(
+        title: '货架拣货',
+        subtitle: '按拣货单 / 袋码定位（服务端接口待接入）',
+        icon: Icons.playlist_add_check,
+        enabled: true,
+        onTap: () => context.push(UnifiedRoutes.picking),
       ),
       NavCard(
         title: '归还',
@@ -92,20 +99,19 @@ class InventoryManageScreen extends ConsumerWidget {
               padding: const EdgeInsets.only(bottom: 12),
               child: Text(
                 '权限读取失败，按钮按“未限制”显示；提交时仍由服务器校验。',
-                style: theme.textTheme.labelSmall
-                    ?.copyWith(color: theme.colorScheme.error),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
               ),
             ),
           for (final card in cards)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: card,
-            ),
+            Padding(padding: const EdgeInsets.only(bottom: 10), child: card),
           const SizedBox(height: 8),
           Text(
             '入库与领料会改变真实库存；取消或失败不会产生任何库存变动。',
-            style: theme.textTheme.labelSmall
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),

@@ -8,6 +8,8 @@
 * 入库 / 扫码 / 袋追溯 / 标签 的界面在 views/workflow_receipt.xml
   与被调用的 static/src/js/pages/{receipts,scan,bags,bag,labels}.js；
 * 领用 / 归还 / 记录 在 views/workflow_issue.xml 与 pages/{issue_new,issues}.js；
+* 项目用料（我的用料单 / 管理员队列）在 views/workflow_project.xml 与
+  pages/{requisitions_mine,requisitions}.js，共用 static/src/js/workflow_project.js；
 * 库位 / 类别映射 / 管理 在 views/workflow_inventory.xml 与
   pages/{locations,mappings,settings}.js。
 
@@ -93,6 +95,27 @@ PAGE_SPECS = {
         'domain': 'issue',
         'template': 'lab_team_web.workflow_issue_issues',
         'need': 'lab',
+    },
+    'requisitions_mine': {
+        'title': '我的用料单',
+        'desc': '查看我提交或代领的用料单、处理进度与逐行缺料数量；提交不扣库存。',
+        'domain': 'project',
+        'template': 'lab_team_web.workflow_project_requisitions_mine',
+        'need': 'lab',
+    },
+    'projects': {
+        'title': '项目管理中心',
+        'desc': '查看项目与子板、计划套数、物料占用与缺料；新增子板只写项目记录。',
+        'domain': 'project',
+        'template': 'lab_team_web.workflow_project_projects',
+        'need': 'lab',
+    },
+    'requisitions': {
+        'title': '用料单处理',
+        'desc': '库存管理员按本公司队列处理用料单：查看分批发料与缺料，取消未发部分。',
+        'domain': 'project',
+        'template': 'lab_team_web.workflow_project_requisitions',
+        'need': 'manager',
     },
     'locations': {
         'title': '库位',
@@ -243,6 +266,24 @@ class LabTeamWorkflowPages(http.Controller):
                 type='http', auth='public', website=False, sitemap=False)
     def history(self, **kwargs):
         return self._page('history', kwargs)
+
+    # ------------------------------------------------------------------
+    # 项目用料 P0（project 子任务）：我的用料单 / 管理员队列
+    # ------------------------------------------------------------------
+    @http.route(['/team/lab/projects', '/lab/projects'],
+                type='http', auth='public', website=False, sitemap=False)
+    def projects(self, **kwargs):
+        return self._page('projects', kwargs)
+
+    @http.route(['/team/lab/my-requisitions', '/lab/my-requisitions'],
+                type='http', auth='public', website=False, sitemap=False)
+    def requisitions_mine(self, **kwargs):
+        return self._page('requisitions_mine', kwargs)
+
+    @http.route(['/team/lab/requisitions', '/lab/requisitions'],
+                type='http', auth='public', website=False, sitemap=False)
+    def requisitions(self, **kwargs):
+        return self._page('requisitions', kwargs)
 
     # ------------------------------------------------------------------
     # 库位 / 映射 / 管理 / 档案（inventory 子任务）

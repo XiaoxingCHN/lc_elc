@@ -157,5 +157,283 @@
             <field name="global" eval="True"/>
         </record>
 
+        <!--
+            项目用料 P0：
+            * 全局规则先做跨公司隔离
+            * 普通 lab 用户只看 owner/member 含自己的项目及其 BOM/用料单
+            * 管理员规则放行本公司全部（与上面的可见性规则并集）
+        -->
+        <record id="rule_lab_project_company" model="ir.rule">
+            <field name="name">实验室项目：仅本公司</field>
+            <field name="model_id" ref="model_lab_project"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="global" eval="True"/>
+        </record>
+
+        <record id="rule_lab_project_visibility" model="ir.rule">
+            <field name="name">实验室项目：普通用户只看负责人或成员项目</field>
+            <field name="model_id" ref="model_lab_project"/>
+            <field name="groups" eval="[(4, ref('group_lab_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+            <field name="domain_force">[
+                '|', ('owner_id', '=', user.id), ('member_ids', 'in', [user.id])
+            ]</field>
+        </record>
+
+        <record id="rule_lab_project_manager" model="ir.rule">
+            <field name="name">实验室项目：管理员可见本公司全部</field>
+            <field name="model_id" ref="model_lab_project"/>
+            <field name="groups" eval="[(4, ref('group_lab_manager'))]"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_lab_project_asset_company" model="ir.rule">
+            <field name="name">项目工程资料：仅本公司</field>
+            <field name="model_id" ref="model_lab_project_asset"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="global" eval="True"/>
+        </record>
+
+        <record id="rule_lab_project_asset_visibility" model="ir.rule">
+            <field name="name">项目工程资料：普通用户只看自己项目</field>
+            <field name="model_id" ref="model_lab_project_asset"/>
+            <field name="groups" eval="[(4, ref('group_lab_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="domain_force">[
+                '|', ('project_id.owner_id', '=', user.id),
+                ('project_id.member_ids', 'in', [user.id])
+            ]</field>
+        </record>
+
+        <record id="rule_lab_project_asset_operator" model="ir.rule">
+            <field name="name">项目工程资料：仓管可见本公司全部</field>
+            <field name="model_id" ref="model_lab_project_asset"/>
+            <field name="groups" eval="[(4, ref('group_lab_operator'))]"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_lab_project_asset_manager" model="ir.rule">
+            <field name="name">项目工程资料：管理员可见本公司全部</field>
+            <field name="model_id" ref="model_lab_project_asset"/>
+            <field name="groups" eval="[(4, ref('group_lab_manager'))]"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_lab_pick_order_company" model="ir.rule">
+            <field name="name">拣货单：仅本公司</field>
+            <field name="model_id" ref="model_lab_pick_order"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="global" eval="True"/>
+        </record>
+
+        <record id="rule_lab_pick_order_visibility" model="ir.rule">
+            <field name="name">拣货单：普通用户只看自己发起/领用</field>
+            <field name="model_id" ref="model_lab_pick_order"/>
+            <field name="groups" eval="[(4, ref('group_lab_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="domain_force">[
+                '|', ('requester_id', '=', user.id), ('borrower_id', '=', user.id),
+                '|', ('project_id.owner_id', '=', user.id),
+                ('project_id.member_ids', 'in', [user.id])
+            ]</field>
+        </record>
+
+        <record id="rule_lab_pick_order_operator" model="ir.rule">
+            <field name="name">拣货单：仓管可见本公司全部</field>
+            <field name="model_id" ref="model_lab_pick_order"/>
+            <field name="groups" eval="[(4, ref('group_lab_operator'))]"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_lab_pick_order_manager" model="ir.rule">
+            <field name="name">拣货单：管理员可见本公司全部</field>
+            <field name="model_id" ref="model_lab_pick_order"/>
+            <field name="groups" eval="[(4, ref('group_lab_manager'))]"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_lab_pick_line_company" model="ir.rule">
+            <field name="name">拣货明细：仅本公司</field>
+            <field name="model_id" ref="model_lab_pick_line"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="global" eval="True"/>
+        </record>
+
+        <record id="rule_lab_pick_line_visibility" model="ir.rule">
+            <field name="name">拣货明细：普通用户只看自己单据</field>
+            <field name="model_id" ref="model_lab_pick_line"/>
+            <field name="groups" eval="[(4, ref('group_lab_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="domain_force">[
+                '|', ('order_id.requester_id', '=', user.id),
+                ('order_id.borrower_id', '=', user.id),
+                '|', ('order_id.project_id.owner_id', '=', user.id),
+                ('order_id.project_id.member_ids', 'in', [user.id])
+            ]</field>
+        </record>
+
+        <record id="rule_lab_pick_line_operator" model="ir.rule">
+            <field name="name">拣货明细：仓管可见本公司全部</field>
+            <field name="model_id" ref="model_lab_pick_line"/>
+            <field name="groups" eval="[(4, ref('group_lab_operator'))]"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_lab_pick_line_manager" model="ir.rule">
+            <field name="name">拣货明细：管理员可见本公司全部</field>
+            <field name="model_id" ref="model_lab_pick_line"/>
+            <field name="groups" eval="[(4, ref('group_lab_manager'))]"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_lab_project_board_company" model="ir.rule">
+            <field name="name">项目子板：仅本公司</field>
+            <field name="model_id" ref="model_lab_project_board"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="global" eval="True"/>
+        </record>
+
+        <record id="rule_lab_project_board_visibility" model="ir.rule">
+            <field name="name">项目子板：普通用户只看自己项目</field>
+            <field name="model_id" ref="model_lab_project_board"/>
+            <field name="groups" eval="[(4, ref('group_lab_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+            <field name="domain_force">[
+                '|', ('project_id.owner_id', '=', user.id),
+                ('project_id.member_ids', 'in', [user.id])
+            ]</field>
+        </record>
+
+        <record id="rule_lab_project_board_manager" model="ir.rule">
+            <field name="name">项目子板：管理员可见本公司全部</field>
+            <field name="model_id" ref="model_lab_project_board"/>
+            <field name="groups" eval="[(4, ref('group_lab_manager'))]"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_lab_project_bom_company" model="ir.rule">
+            <field name="name">项目 BOM：仅本公司</field>
+            <field name="model_id" ref="model_lab_project_bom"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="global" eval="True"/>
+        </record>
+
+        <record id="rule_lab_project_bom_visibility" model="ir.rule">
+            <field name="name">项目 BOM：普通用户只看自己项目</field>
+            <field name="model_id" ref="model_lab_project_bom"/>
+            <field name="groups" eval="[(4, ref('group_lab_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+            <field name="domain_force">[
+                '|', ('project_id.owner_id', '=', user.id),
+                ('project_id.member_ids', 'in', [user.id])
+            ]</field>
+        </record>
+
+        <record id="rule_lab_project_bom_manager" model="ir.rule">
+            <field name="name">项目 BOM：管理员可见本公司全部</field>
+            <field name="model_id" ref="model_lab_project_bom"/>
+            <field name="groups" eval="[(4, ref('group_lab_manager'))]"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_lab_project_bom_line_company" model="ir.rule">
+            <field name="name">项目 BOM 行：仅本公司</field>
+            <field name="model_id" ref="model_lab_project_bom_line"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="global" eval="True"/>
+        </record>
+
+        <record id="rule_lab_project_bom_line_visibility" model="ir.rule">
+            <field name="name">项目 BOM 行：普通用户只看自己项目</field>
+            <field name="model_id" ref="model_lab_project_bom_line"/>
+            <field name="groups" eval="[(4, ref('group_lab_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+            <field name="domain_force">[
+                '|', ('bom_id.project_id.owner_id', '=', user.id),
+                ('bom_id.project_id.member_ids', 'in', [user.id])
+            ]</field>
+        </record>
+
+        <record id="rule_lab_project_bom_line_manager" model="ir.rule">
+            <field name="name">项目 BOM 行：管理员可见本公司全部</field>
+            <field name="model_id" ref="model_lab_project_bom_line"/>
+            <field name="groups" eval="[(4, ref('group_lab_manager'))]"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_lab_material_requisition_company" model="ir.rule">
+            <field name="name">项目用料单：仅本公司</field>
+            <field name="model_id" ref="model_lab_material_requisition"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="global" eval="True"/>
+        </record>
+
+        <record id="rule_lab_material_requisition_visibility" model="ir.rule">
+            <field name="name">项目用料单：普通用户只看提交/领用/参与项目</field>
+            <field name="model_id" ref="model_lab_material_requisition"/>
+            <field name="groups" eval="[(4, ref('group_lab_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+            <field name="domain_force">[
+                '|', '|', '|',
+                ('submitted_by', '=', user.id),
+                ('borrower_id', '=', user.id),
+                ('project_id.owner_id', '=', user.id),
+                ('project_id.member_ids', 'in', [user.id])
+            ]</field>
+        </record>
+
+        <record id="rule_lab_material_requisition_manager" model="ir.rule">
+            <field name="name">项目用料单：管理员可见本公司全部</field>
+            <field name="model_id" ref="model_lab_material_requisition"/>
+            <field name="groups" eval="[(4, ref('group_lab_manager'))]"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_lab_material_requisition_line_company" model="ir.rule">
+            <field name="name">项目用料单行：仅本公司</field>
+            <field name="model_id" ref="model_lab_material_requisition_line"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="global" eval="True"/>
+        </record>
+
+        <record id="rule_lab_material_requisition_line_visibility" model="ir.rule">
+            <field name="name">项目用料单行：普通用户只看自己相关单</field>
+            <field name="model_id" ref="model_lab_material_requisition_line"/>
+            <field name="groups" eval="[(4, ref('group_lab_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+            <field name="domain_force">[
+                '|', '|', '|',
+                ('requisition_id.submitted_by', '=', user.id),
+                ('requisition_id.borrower_id', '=', user.id),
+                ('requisition_id.project_id.owner_id', '=', user.id),
+                ('requisition_id.project_id.member_ids', 'in', [user.id])
+            ]</field>
+        </record>
+
+        <record id="rule_lab_material_requisition_line_manager" model="ir.rule">
+            <field name="name">项目用料单行：管理员可见本公司全部</field>
+            <field name="model_id" ref="model_lab_material_requisition_line"/>
+            <field name="groups" eval="[(4, ref('group_lab_manager'))]"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+
     </data>
 </odoo>

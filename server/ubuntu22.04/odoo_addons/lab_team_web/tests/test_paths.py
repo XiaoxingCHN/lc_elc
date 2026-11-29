@@ -453,9 +453,14 @@ class WorkflowRootAliasTest(unittest.TestCase):
         '/lab/history',
         '/lab/materials',
         '/lab/settings',
+        '/lab/my-requisitions',
+        '/lab/requisitions',
     )
 
     OTHER_CONTROLLER_PATHS = (
+        '/lab/api/projects/list',
+        '/lab/api/requisitions/mine',
+        '/lab/api/requisitions/list',
         '/lab/scan',
         '/lab/scan/resolve',
         '/lab/scan/submit',

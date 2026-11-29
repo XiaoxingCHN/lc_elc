@@ -45,6 +45,10 @@ class LabOperation(models.Model):
     borrower_id = fields.Many2one('res.users', string='领用人', index=True,
                                   help='领用时的系统账号；自助领料只能是本人。')
     project = fields.Char(string='项目', index=True)
+    project_id = fields.Many2one('lab.project', string='项目台账', index=True,
+                                 ondelete='set null', check_company=True)
+    board_id = fields.Many2one('lab.project.board', string='项目子板', index=True,
+                               ondelete='set null', check_company=True)
     partner_id = fields.Many2one('res.partner', string='来源/供应商')
     request_key = fields.Char(string='请求号', index=True, copy=False)
     origin_operation_id = fields.Many2one('lab.operation', string='原领用单', copy=False,

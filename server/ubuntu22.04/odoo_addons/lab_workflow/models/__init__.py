@@ -10,7 +10,14 @@ from . import lab_stock_location
 from . import lab_bag
 from . import lab_operation
 from . import lab_issue
+from . import lab_project
+from . import lab_pick
+from . import lab_asset
+from . import lab_requisition
 from . import lab_workflow_api
+from . import lab_project_api
+from . import lab_pick_api
+from . import lab_asset_api
 from . import lab_pending_receipt
 from . import lab_location_mapping
 from . import lab_labels

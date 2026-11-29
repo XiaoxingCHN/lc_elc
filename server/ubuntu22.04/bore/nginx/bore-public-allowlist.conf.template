@@ -122,6 +122,12 @@ server {
     location = /lab/settings                 { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /team/lab/materials           { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/materials                { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /team/lab/my-requisitions     { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/my-requisitions          { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /team/lab/requisitions        { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/requisitions             { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /team/lab/projects            { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/projects                 { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     # 动态 bag_id 边界与 Odoo <int:bag_id> + DB 正整数 id 一致：
     #   只允许十进制、单段、**正整数**（首位非 0）、最多 19 位（int8/bigserial 宽度，已覆盖 int4）。
     #   拒绝：空段 "/lab/bags/"、字母、负号、小数点、"/1/x"、前导零 "0123"、超长数字。
@@ -198,11 +204,12 @@ server {
     location = /team/api/session            { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /api/team/session            { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
 
-    # ---------- 目录 API（只读 6 条 + 写 2 条，全部精确 POST） ----------
+    # ---------- 目录 API（只读 7 条 + 写 2 条，全部精确 POST） ----------
     # 依据 lab_catalog/controllers/catalog_api.py 的实际 @http.route：type='jsonrpc' + auth='user'
     # + methods=['POST']。bind/create_material 给 materials 页用；**代理层不判断角色**，
     # 目录权限仍由后端 lab_catalog 角色校验（无目录角色 → FORBIDDEN），网关只放行路径与方法。
     location = /lab/api/catalog/search     { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/catalog/supplier_search { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/catalog/detail     { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/catalog/categories { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/catalog/facets     { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
@@ -230,6 +237,26 @@ server {
     location = /lab/api/eda/catalog/detail { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/eda/catalog/categories { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/eda/catalog/equivalents { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/eda/projects/list { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/eda/projects/create { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/eda/projects/boards { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/eda/projects/board_create { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/eda/projects/occupancy { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/eda/projects/shortage { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/eda/projects/assets {
+        limit_except POST { deny all; }
+        client_max_body_size 128m;
+        proxy_pass @UPSTREAM@;
+        include bore-proxy-headers.conf;
+    }
+    location = /lab/api/eda/projects/assets/list { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/eda/projects/assets/detail { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/eda/picks/dispatch { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/eda/picks/reserve { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/eda/picks/list { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/eda/picks/detail { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/eda/picks/cancel { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/eda/requisitions/submit { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/eda/inventory/locations { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/eda/inventory/issue { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/eda/manage/tokens { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
@@ -259,6 +286,34 @@ server {
     location = /lab/api/inventory/mapping_remove   { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/inventory/members          { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/inventory/member_set_role  { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    # 项目用料 P0：项目台账与用料单（权限和库存口径由 lab_workflow 校验）
+    location = /lab/api/projects/list       { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/projects/create     { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/projects/detail     { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/projects/boards     { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/projects/board_create { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/projects/occupancy  { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/projects/shortage   { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/projects/assets/list { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/projects/assets/detail { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/picks/dispatch      { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/picks/reserve       { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/picks/list          { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/picks/detail        { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/picks/cancel        { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/picks/confirm       { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/requisitions/preview { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/requisitions/submit  { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/requisitions/mine    { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/requisitions/list    { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/requisitions/detail  { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/requisitions/cancel  { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/requisitions/issue   { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    # 账号维护：页面只对管理员显示，角色/最后管理员保护仍由 Odoo 模型方法校验。
+    location = /lab/api/admin/user_create        { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/admin/user_set_password  { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/admin/user_toggle_active { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/admin/user_set_system_group { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     # 标签排版试算 / base64 预览（operator，只读；上限由 Odoo 校验）
     location = /lab/api/labels/plan              { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/labels/preview           { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }

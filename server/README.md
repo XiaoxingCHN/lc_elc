@@ -2,7 +2,7 @@
 
 ## 当前服务与发布
 
-正式入口 `https://team.l-creation.club`。网页库位树运行在 `lab_team_web 19.0.1.3.1` 与 `lab_workflow 19.0.2.0.5`，最近生产核验的 `lab_catalog` 为 `19.0.2.0.23`。Windows、Android、Linux 的本机包和正式应用内 stable 均为 `1.4.0+26`。正式域名三份签名清单已验证。 [运维状态](../docs/operations/CURRENT_STATE.md)。以下按日期记录历史。
+正式入口 `https://team.l-creation.club`。生产运行 `lab_team_web 19.0.1.3.4`、`lab_catalog 19.0.2.0.25` 与 `lab_workflow 19.0.2.0.5`，2026-11-26 部署双源检索。Windows、Android、Linux 的本机包和正式应用内 stable 均为 `1.4.0+26`。正式域名三份签名清单已验证。 [运维状态](../docs/operations/CURRENT_STATE.md)。以下按日期记录历史。
 
 ## 历史上线记录
 

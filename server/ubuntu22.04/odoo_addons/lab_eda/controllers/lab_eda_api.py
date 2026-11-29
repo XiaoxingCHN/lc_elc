@@ -43,26 +43,36 @@ def _auth_error(code, message):
     }
 
 
-def eda_endpoint(handler):
-    """savepoint + 统一信封 + 业务错误映射。
+def eda_endpoint(handler=None, *, savepoint=True):
+    """统一信封 + 业务错误映射；默认再用一个 savepoint。
+
+    ``savepoint=False`` 用于内部会做**整事务回滚重试**的模型方法
+    （领用、用料单提交）：那些方法在并发冲突时执行 ``cr.rollback()``，
+    外层 savepoint 随之失效，退出 ``with`` 时 RELEASE 会报错。
 
     不用 ``lab_catalog`` 的 ``api_route``：那个装饰器会做器件库 ACL 校验
     （认 ``lab_catalog`` 组），而 EDA 的权限已经由 token 决定，再叠一层会
     把合法用户挡在外面。
     """
-    @functools.wraps(handler)
-    def wrapper(self, params):
-        try:
-            with request.env.cr.savepoint():
-                data = handler(self, params)
-            return {'ok': True, 'data': data if data is not None else {}, 'error': None}
-        except Exception as error:          # noqa: BLE001
-            mapped = _map_business_error(error)
-            if mapped is None:
-                raise
-            return {'ok': False, 'data': None, 'error': mapped}
+    def decorate(handler):
+        @functools.wraps(handler)
+        def wrapper(self, params):
+            try:
+                if savepoint:
+                    with request.env.cr.savepoint():
+                        data = handler(self, params)
+                else:
+                    data = handler(self, params)
+                return {'ok': True, 'data': data if data is not None else {}, 'error': None}
+            except Exception as error:          # noqa: BLE001
+                mapped = _map_business_error(error)
+                if mapped is None:
+                    raise
+                return {'ok': False, 'data': None, 'error': mapped}
 
-    return wrapper
+        return wrapper
+
+    return decorate(handler) if handler is not None else decorate
 
 
 def _map_business_error(error):
@@ -443,9 +453,202 @@ class LabEdaApi(http.Controller):
                 methods=POST, csrf=False, save_session=False)
     @eda_auth
     def eda_issue(self, **kwargs):
-        @eda_endpoint
+        @eda_endpoint(savepoint=False)
         def handler(self_, params):
             return request.env['lab.workflow.common'].lab_issue(params)
+        return handler(self, _params(kwargs))
+
+    # ------------------------------------------------------- 项目用料单
+    # The plugin cannot carry an Odoo cookie. These wrappers authenticate the
+    # bearer key, switch to its bound user, then reuse the same validated
+    # model methods as the Web session endpoints. The requester is always that
+    # bound user; a request body cannot choose someone else as submitter.
+    @http.route(API + '/projects/list', type='jsonrpc', auth='none',
+                methods=POST, csrf=False, save_session=False)
+    @eda_auth
+    def eda_projects_list(self, **kwargs):
+        @eda_endpoint
+        def handler(self_, params):
+            return request.env['lab.workflow.common'].lab_projects_list(
+                query=params.get('query'),
+                cursor=params.get('cursor'),
+                limit=params.get('limit'))
+        return handler(self, _params(kwargs))
+
+    @http.route(API + '/projects/create', type='jsonrpc', auth='none',
+                methods=POST, csrf=False, save_session=False)
+    @eda_auth
+    def eda_projects_create(self, **kwargs):
+        @eda_endpoint
+        def handler(self_, params):
+            return request.env['lab.workflow.common'].lab_project_create(params)
+        return handler(self, _params(kwargs))
+
+    @http.route(API + '/projects/boards', type='jsonrpc', auth='none',
+                methods=POST, csrf=False, save_session=False)
+    @eda_auth
+    def eda_projects_boards(self, **kwargs):
+        @eda_endpoint
+        def handler(self_, params):
+            return request.env['lab.workflow.common'].lab_project_boards(
+                params.get('project_id'))
+        return handler(self, _params(kwargs))
+
+    @http.route(API + '/projects/board_create', type='jsonrpc', auth='none',
+                methods=POST, csrf=False, save_session=False)
+    @eda_auth
+    def eda_projects_board_create(self, **kwargs):
+        @eda_endpoint
+        def handler(self_, params):
+            return request.env['lab.workflow.common'].lab_project_board_create(params)
+        return handler(self, _params(kwargs))
+
+    @http.route(API + '/projects/occupancy', type='jsonrpc', auth='none',
+                methods=POST, csrf=False, save_session=False)
+    @eda_auth
+    def eda_projects_occupancy(self, **kwargs):
+        @eda_endpoint
+        def handler(self_, params):
+            return request.env['lab.workflow.common'].lab_project_occupancy(
+                params.get('project_id'))
+        return handler(self, _params(kwargs))
+
+    @http.route(API + '/projects/shortage', type='jsonrpc', auth='none',
+                methods=POST, csrf=False, save_session=False)
+    @eda_auth
+    def eda_projects_shortage(self, **kwargs):
+        @eda_endpoint
+        def handler(self_, params):
+            return request.env['lab.workflow.common'].lab_project_shortage(
+                params.get('project_id'))
+        return handler(self, _params(kwargs))
+
+    # ------------------------------------------------------- 工程资料
+    @http.route(API + '/projects/assets', type='http', auth='none',
+                methods=['POST'], csrf=False, save_session=False)
+    def eda_project_asset_upload(self, **kwargs):
+        token = _bearer_token()
+        if not token:
+            return request.make_json_response(
+                _auth_error(MISSING_TOKEN, '请在插件里填写 EDA 密钥。'), status=401)
+        record = request.env['lab.eda.token'].sudo()._resolve(token)
+        if not record:
+            return request.make_json_response(
+                _auth_error(INVALID_TOKEN, 'EDA 密钥无效、已过期或已吊销。'),
+                status=401)
+        request.update_env(user=record.user_id.id)
+        try:
+            upload = request.httprequest.files.get('file')
+            if not upload:
+                raise LabApiError.validation('缺少文件', {'file': 'required'})
+            limit = 128 * 1024 * 1024
+            content = upload.read(limit + 1)
+            if len(content) > limit:
+                raise LabApiError.validation('单个文件不能超过 128 MB',
+                                             {'file': 'too_large'})
+            form = request.httprequest.form
+            data = request.env['lab.workflow.common'].lab_project_asset_store({
+                'project_id': form.get('project_id'),
+                'board_id': form.get('board_id') or None,
+                'kind': form.get('kind'),
+                'name': upload.filename or form.get('name') or 'file',
+                'mimetype': upload.mimetype or '',
+                'content': content,
+                'source': 'eda',
+                'eda_project_uuid': form.get('eda_project_uuid') or '',
+                'eda_board_uuid': form.get('eda_board_uuid') or '',
+                'note': form.get('note') or '',
+            })
+            return request.make_json_response(
+                {'ok': True, 'data': data, 'error': None})
+        except LabApiError as error:
+            return request.make_json_response({
+                'ok': False, 'data': None,
+                'error': {'code': error.code, 'message': error.message,
+                          'fields': error.fields or {}},
+            })
+        except Exception as error:  # noqa: BLE001
+            mapped = _map_business_error(error)
+            if mapped is None:
+                raise
+            return request.make_json_response(
+                {'ok': False, 'data': None, 'error': mapped})
+
+    @http.route(API + '/projects/assets/list', type='jsonrpc', auth='none',
+                methods=POST, csrf=False, save_session=False)
+    @eda_auth
+    def eda_project_assets_list(self, **kwargs):
+        @eda_endpoint
+        def handler(self_, params):
+            return request.env['lab.workflow.common'].lab_project_assets(params)
+        return handler(self, _params(kwargs))
+
+    @http.route(API + '/projects/assets/detail', type='jsonrpc', auth='none',
+                methods=POST, csrf=False, save_session=False)
+    @eda_auth
+    def eda_project_asset_detail(self, **kwargs):
+        @eda_endpoint
+        def handler(self_, params):
+            return request.env['lab.workflow.common'].lab_project_asset_detail(
+                params)
+        return handler(self, _params(kwargs))
+
+    @http.route(API + '/picks/dispatch', type='jsonrpc', auth='none',
+                methods=POST, csrf=False, save_session=False)
+    @eda_auth
+    def eda_picks_dispatch(self, **kwargs):
+        @eda_endpoint(savepoint=False)
+        def handler(self_, params):
+            return request.env['lab.workflow.common'].lab_pick_dispatch(params)
+        return handler(self, _params(kwargs))
+
+    @http.route(API + '/picks/reserve', type='jsonrpc', auth='none',
+                methods=POST, csrf=False, save_session=False)
+    @eda_auth
+    def eda_picks_reserve(self, **kwargs):
+        @eda_endpoint(savepoint=False)
+        def handler(self_, params):
+            return request.env['lab.workflow.common'].lab_pick_reserve(params)
+        return handler(self, _params(kwargs))
+
+    @http.route(API + '/picks/list', type='jsonrpc', auth='none',
+                methods=POST, csrf=False, save_session=False)
+    @eda_auth
+    def eda_picks_list(self, **kwargs):
+        @eda_endpoint
+        def handler(self_, params):
+            return request.env['lab.workflow.common'].lab_pick_list(
+                state=params.get('state'), channel=params.get('channel'),
+                mine=bool(params.get('mine')), cursor=params.get('cursor'),
+                limit=params.get('limit'))
+        return handler(self, _params(kwargs))
+
+    @http.route(API + '/picks/detail', type='jsonrpc', auth='none',
+                methods=POST, csrf=False, save_session=False)
+    @eda_auth
+    def eda_picks_detail(self, **kwargs):
+        @eda_endpoint
+        def handler(self_, params):
+            return request.env['lab.workflow.common'].lab_pick_detail(
+                params.get('pick_order_id'))
+        return handler(self, _params(kwargs))
+
+    @http.route(API + '/picks/cancel', type='jsonrpc', auth='none',
+                methods=POST, csrf=False, save_session=False)
+    @eda_auth
+    def eda_picks_cancel(self, **kwargs):
+        @eda_endpoint
+        def handler(self_, params):
+            return request.env['lab.workflow.common'].lab_pick_cancel(params)
+        return handler(self, _params(kwargs))
+
+    @http.route(API + '/requisitions/submit', type='jsonrpc', auth='none',
+                methods=POST, csrf=False, save_session=False)
+    @eda_auth
+    def eda_requisition_submit(self, **kwargs):
+        @eda_endpoint(savepoint=False)
+        def handler(self_, params):
+            return request.env['lab.workflow.common'].lab_requisition_submit(params)
         return handler(self, _params(kwargs))
 
 

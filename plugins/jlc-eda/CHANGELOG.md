@@ -1,5 +1,16 @@
 # 变更日志
 
+## 4.4.0
+
+- **新增「同步工程资料」面板（项目用料页）**：把当前工程备份到服务器项目，只做资料归档，不动库存、不生成领用单。
+  - **整工程备份**：`sys_FileManager.getProjectFile`（回退 `dmt_Project.getProjectFile`）导出 `.epro2`/`.epro`，超过 32 MB 不内联上传并明确提示改用 EDA 手动导出。
+  - **PCB BOM / 位号坐标 / PCB PDF**：复用 `pcb.bom`、`pcb.pnp`、`pcb.pdf`，在面板侧重建标准 CSV 后上传；任一来源失败只影响该项，其余继续。
+  - **子板匹配**：按 EDA 板卡 uuid 或名称匹配项目子板；未匹配时不自动建板，需勾选后才调用 `projects/board_create`。
+  - 逐项结果（已上传 / 已存在 / 跳过 / 失败）与失败原因原样展示；重复内容按服务端 sha256 去重。
+- **桥接改为 JSON + base64**：EDA 侧文件以 base64 过桥，主模块还原成 Blob 再走 multipart，避免在 iframe 里直接持网络凭据。
+- **新增 dispatch 分支**：`pcb.archive`、`projects.board_create`、`assets.upload`、`projects.assets.list`、`projects.assets.detail`。
+- 单元测试 254 项通过（新增 `assets` 19 项、整工程备份 5 项、API 4 项），18 项包测试通过。
+
 ## 4.3.1
 
 - **修复项目选择器为空**：服务端项目行使用 `project_id`，面板原先按 `id` 过滤；现在归一为 `id`，并支持 `next_cursor` 分页（每次 100 条），既有项目可直接选择。

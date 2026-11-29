@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../models/detail_models.dart';
 import '../models/identity.dart';
 import '../models/inventory.dart';
+import '../models/project.dart';
 import '../providers/catalog_providers.dart';
 import '../providers/inventory_providers.dart';
 import '../providers/unified_providers.dart';
@@ -46,7 +47,6 @@ class IssueScreen extends ConsumerStatefulWidget {
 }
 
 class _IssueScreenState extends ConsumerState<IssueScreen> {
-  final TextEditingController _project = TextEditingController();
   final TextEditingController _note = TextEditingController();
   final Map<int, TextEditingController> _quantities =
       <int, TextEditingController>{};
@@ -70,7 +70,6 @@ class _IssueScreenState extends ConsumerState<IssueScreen> {
 
   @override
   void dispose() {
-    _project.dispose();
     _note.dispose();
     for (final controller in _quantities.values) {
       controller.dispose();
@@ -124,9 +123,8 @@ class _IssueScreenState extends ConsumerState<IssueScreen> {
       );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('扫码解析失败：$error')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('扫码解析失败：$error')));
     }
   }
 
@@ -205,7 +203,6 @@ class _IssueScreenState extends ConsumerState<IssueScreen> {
           IconButton(
             tooltip: '重新开始',
             onPressed: () {
-              _project.clear();
               _note.clear();
               for (final controller in _quantities.values) {
                 controller.clear();
@@ -288,19 +285,19 @@ class _IssueScreenState extends ConsumerState<IssueScreen> {
                       data: (result) {
                         _applyInitialBag(result.detail);
                         return _BagSelector(
-                        detail: result.detail,
-                        lines: state.lines,
-                        controllerFor: _controllerFor,
-                        onAdd: (bag) => ref
-                            .read(issueControllerProvider.notifier)
-                            .addBag(bag),
-                        onRemove: (bagId) => ref
-                            .read(issueControllerProvider.notifier)
-                            .removeBag(bagId),
-                        onQuantity: (bagId, value) => ref
-                            .read(issueControllerProvider.notifier)
-                            .updateQuantity(bagId, value),
-                      );
+                          detail: result.detail,
+                          lines: state.lines,
+                          controllerFor: _controllerFor,
+                          onAdd: (bag) => ref
+                              .read(issueControllerProvider.notifier)
+                              .addBag(bag),
+                          onRemove: (bagId) => ref
+                              .read(issueControllerProvider.notifier)
+                              .removeBag(bagId),
+                          onQuantity: (bagId, value) => ref
+                              .read(issueControllerProvider.notifier)
+                              .updateQuantity(bagId, value),
+                        );
                       },
                     ),
                   ],
@@ -337,36 +334,20 @@ class _IssueScreenState extends ConsumerState<IssueScreen> {
           ),
           const SizedBox(height: 8),
 
+          _ProjectSelector(state: state),
+
           Card(
             child: Padding(
               padding: const EdgeInsets.all(12),
-              child: Column(
-                children: <Widget>[
-                  TextField(
-                    controller: _project,
-                    enabled: !state.isBusy,
-                    onChanged: (value) => ref
-                        .read(issueControllerProvider.notifier)
-                        .setProject(value),
-                    decoration: const InputDecoration(
-                      labelText: '项目 *',
-                      hintText: '例如 项目A / 课题编号',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _note,
-                    enabled: !state.isBusy,
-                    onChanged: (value) => ref
-                        .read(issueControllerProvider.notifier)
-                        .setNote(value),
-                    decoration: const InputDecoration(
-                      labelText: '备注（可选）',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                ],
+              child: TextField(
+                controller: _note,
+                enabled: !state.isBusy,
+                onChanged: (value) =>
+                    ref.read(issueControllerProvider.notifier).setNote(value),
+                decoration: const InputDecoration(
+                  labelText: '备注（可选）',
+                  border: OutlineInputBorder(),
+                ),
               ),
             ),
           ),
@@ -604,6 +585,141 @@ class _BorrowerSelector extends StatelessWidget {
           onChanged: onSelected,
         ),
       ],
+    );
+  }
+}
+
+/// Project picker backed by the `lab.project` ledger.
+///
+/// V2 decision: a free-text project name is gone. The operator either picks a
+/// real ledger row (sent as `project_id` plus that row's own name) or the single
+/// explicit 「临时/个人消耗」 fallback (name only, no `project_id`).
+class _ProjectSelector extends ConsumerWidget {
+  const _ProjectSelector({required this.state});
+
+  final IssueFormState state;
+
+  /// Sentinel value of the explicit fallback in the dropdown. Real project ids
+  /// are positive, so this can never collide with one.
+  static const int _temporaryValue = -1;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final projectsAsync = ref.watch(issueProjectsProvider);
+    final projects =
+        projectsAsync.valueOrNull?.projects ?? const <LabProject>[];
+    final loading = projectsAsync.isLoading;
+    final failure = projectsAsync.error;
+
+    // A dangling selection (the project disappeared from the refreshed list) is
+    // shown as "not selected" instead of keeping an id the dropdown cannot draw.
+    final selected =
+        state.projectId != null &&
+            projects.any((project) => project.id == state.projectId)
+        ? state.projectId
+        : (state.isTemporaryProject ? _temporaryValue : null);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text('项目（项目台账）*', style: theme.textTheme.titleSmall),
+                ),
+                IconButton(
+                  tooltip: '刷新项目列表',
+                  onPressed: state.isBusy
+                      ? null
+                      : () => ref.invalidate(issueProjectsProvider),
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            DropdownButtonFormField<int?>(
+              isExpanded: true,
+              value: selected,
+              decoration: const InputDecoration(
+                labelText: '选择项目',
+                border: OutlineInputBorder(),
+              ),
+              items: <DropdownMenuItem<int?>>[
+                const DropdownMenuItem<int?>(value: null, child: Text('请选择项目')),
+                const DropdownMenuItem<int?>(
+                  value: _temporaryValue,
+                  child: Text('临时/个人消耗（不归集到项目台账）'),
+                ),
+                for (final project in projects)
+                  DropdownMenuItem<int?>(
+                    value: project.id,
+                    child: Text(
+                      project.display,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: state.isBusy
+                  ? null
+                  : (value) {
+                      final notifier = ref.read(
+                        issueControllerProvider.notifier,
+                      );
+                      if (value == null) {
+                        notifier.setProjectId(null);
+                        return;
+                      }
+                      if (value == _temporaryValue) {
+                        notifier.selectTemporaryProject();
+                        return;
+                      }
+                      LabProject? match;
+                      for (final project in projects) {
+                        if (project.id == value) {
+                          match = project;
+                          break;
+                        }
+                      }
+                      if (match != null) {
+                        notifier.setProjectId(match.id, name: match.name);
+                      }
+                    },
+            ),
+            if (loading) ...<Widget>[
+              const SizedBox(height: 6),
+              const LinearProgressIndicator(),
+            ],
+            if (failure != null) ...<Widget>[
+              const SizedBox(height: 6),
+              Text(
+                '项目列表加载失败：${describeLabError(failure)}',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ],
+            if (!loading && failure == null && projects.isEmpty) ...<Widget>[
+              const SizedBox(height: 6),
+              Text(
+                '服务器还没有返回可选择的项目台账。请联系管理员建立项目，'
+                '或选择「临时/个人消耗」。',
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+            const SizedBox(height: 6),
+            Text(
+              '只能从项目台账中选择；临时或无法归集的消耗请选「临时/个人消耗」。',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

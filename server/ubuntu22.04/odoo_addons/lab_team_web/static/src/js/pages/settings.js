@@ -538,7 +538,11 @@
       [adminNodes.target, adminNodes.sysTarget, adminNodes.edaTarget].forEach(function (select) {
         if (!select) return;
         var keep = select.value;
-        select.innerHTML = '<option value="">（先在上方列表里搜索，再选择）</option>';
+        while (select.firstChild) select.removeChild(select.firstChild);
+        var placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = '（先在上方列表里搜索，再选择）';
+        select.appendChild(placeholder);
         members.forEach(function (member) {
           var option = document.createElement('option');
           option.value = String(member.id);
@@ -688,7 +692,7 @@
     function renderEdaTokens(tokens) {
       var body = adminNodes.edaRows;
       if (!body) return;
-      body.innerHTML = '';
+      while (body.firstChild) body.removeChild(body.firstChild);
       (tokens || []).forEach(function (token) {
         var tr = document.createElement('tr');
         [token.user_name || token.user_login || '—',
@@ -785,7 +789,7 @@
     function renderLcscKeys(keys) {
       var body = adminNodes.lcscRows;
       if (!body) return;
-      body.innerHTML = '';
+      while (body.firstChild) body.removeChild(body.firstChild);
       (keys || []).forEach(function (item) {
         var tr = document.createElement('tr');
         [item.name || '—',

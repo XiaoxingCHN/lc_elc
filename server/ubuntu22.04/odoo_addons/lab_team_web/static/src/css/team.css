@@ -815,6 +815,14 @@ body.lc-body .lc-results-meta b {
   font-family: var(--font-mono);
 }
 
+/* Supplier state is separate from local counts: never imply lab stock. */
+body.lc-body .lc-supplier-status {
+  margin: -4px 0 12px;
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 body.lc-body .lc-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
@@ -932,6 +940,28 @@ body.lc-body .lc-item-meta {
 body.lc-body .lc-item-meta > span + span::before {
   content: " · ";
   color: var(--muted);
+}
+
+body.lc-body .lc-item-meta .lc-source-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid rgba(201, 255, 63, 0.4);
+  border-radius: 4px;
+  color: var(--accent);
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+body.lc-body .lc-item-meta .lc-source-badge::before {
+  content: none;
+}
+
+body.lc-body .lc-item-foot .lc-supplier-stock {
+  color: var(--muted);
+  font-size: 11px;
+  font-family: var(--font-mono);
 }
 
 body.lc-body .lc-item-foot {

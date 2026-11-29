@@ -7,6 +7,8 @@ import '../features/unified/models/inventory.dart';
 import '../features/unified/models/json_read.dart';
 import '../features/unified/models/labels.dart';
 import '../features/unified/models/pending_receipt.dart';
+import '../features/unified/models/pick_orders.dart';
+import '../features/unified/models/project.dart';
 import '../features/unified/models/unified_item.dart';
 import '../models/lab_api_exception.dart';
 
@@ -40,7 +42,8 @@ class LabApiRoutes {
 
   // Catalog (one unified library - there is no second "lab library" endpoint).
   static const String catalogSearch = '/lab/api/catalog/search';
-  static const String catalogSupplierSearch = '/lab/api/catalog/supplier_search';
+  static const String catalogSupplierSearch =
+      '/lab/api/catalog/supplier_search';
   static const String catalogFetch = '/lab/api/catalog/fetch';
   static const String catalogFetchStatus = '/lab/api/catalog/fetch_status';
   static const String catalogDetail = '/lab/api/catalog/detail';
@@ -49,6 +52,10 @@ class LabApiRoutes {
   static const String catalogBind = '/lab/api/catalog/bind';
   static const String catalogCreateMaterial =
       '/lab/api/catalog/create_material';
+
+  // Projects (the 项目台账 the issue flow selects from).
+  static const String projectsList = '/lab/api/projects/list';
+  static const String projectsDetail = '/lab/api/projects/detail';
 
   // Inventory / workflow.
   static const String inventoryBootstrap = '/lab/api/inventory/bootstrap';
@@ -69,6 +76,12 @@ class LabApiRoutes {
   static const String inventoryReturn = '/lab/api/inventory/return';
   static const String inventoryIssues = '/lab/api/inventory/issues';
   static const String inventoryHistory = '/lab/api/inventory/history';
+
+  // Shelf picking (a pick order is a SOFT reservation until confirm).
+  static const String picksList = '/lab/api/picks/list';
+  static const String picksDetail = '/lab/api/picks/detail';
+  static const String picksConfirm = '/lab/api/picks/confirm';
+  static const String picksCancel = '/lab/api/picks/cancel';
 
   // Labels (reading this never writes stock).
   static const String labelsPreview = '/lab/api/labels/preview';
@@ -487,10 +500,15 @@ class LabApiClient {
   /// [InventoryBootstrap.selectableBorrowers]; the server records the ACTOR
   /// from the authenticated session, so this field can never impersonate the
   /// operator.
+  /// [projectId] is the `lab.project` ledger row the material is charged to. It
+  /// is optional in the contract on purpose: the explicit "临时/个人消耗"
+  /// fallback sends only [project] text. When it is set the server also
+  /// re-reads the project name, so both fields stay consistent.
   Future<IssueResult> issue({
     required String requestKey,
     required int borrowerId,
     required String project,
+    int? projectId,
     required List<({int bagId, double? quantity, bool wholeBag})> lines,
     String note = '',
   }) async {
@@ -498,6 +516,7 @@ class LabApiClient {
       'request_key': requestKey,
       'borrower_id': borrowerId,
       'project': project,
+      'project_id': projectId,
       'lines': lines
           .map(
             (line) => <String, dynamic>{
@@ -560,6 +579,140 @@ class LabApiClient {
       'limit': limit.clamp(1, maxPageSize),
     });
     return OperationPage.fromJson(data);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Shelf picking (货架拣货)
+  // ---------------------------------------------------------------------------
+
+  /// `/lab/api/picks/list` - the operator's pick orders.
+  ///
+  /// [state] is a server-side filter (`reserved` / `picking` / `partial` /
+  /// `picked` / `expired` / `cancelled`), never a client-side filter of an
+  /// already-loaded page. [mine] limits the list to the signed-in operator's
+  /// own orders. The cursor is opaque.
+  Future<PickOrderPage> picksList({
+    String? state,
+    String? channel,
+    bool? mine,
+    String? cursor,
+    int limit = defaultPageSize,
+  }) async {
+    final filter = (state ?? '').trim();
+    final source = (channel ?? '').trim();
+    final data = await _invoke(LabApiRoutes.picksList, <String, dynamic>{
+      if (filter.isNotEmpty) 'state': filter,
+      if (source.isNotEmpty) 'channel': source,
+      if (mine != null) 'mine': mine,
+      if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+      'limit': limit.clamp(1, maxPageSize),
+    });
+    return PickOrderPage.fromJson(data);
+  }
+
+  /// `/lab/api/picks/detail` - one order plus its physical bag lines.
+  Future<PickOrder> pickDetail(int pickOrderId) async {
+    if (pickOrderId <= 0) {
+      throw const LabApiException(code: 'BAD_REQUEST', message: '缺少有效的拣货单 ID。');
+    }
+    final data = await _invoke(LabApiRoutes.picksDetail, <String, dynamic>{
+      'pick_order_id': pickOrderId,
+    });
+    final orderJson = asMap(data['pick_order'] ?? data['order']);
+    return orderJson.isNotEmpty
+        ? PickOrder.fromJson(orderJson)
+        : PickOrder.fromJson(data);
+  }
+
+  /// `/lab/api/picks/confirm` - pick ONE bag line.
+  ///
+  /// This is the ONLY picking call that runs a stock move. [requestKey] makes a
+  /// retry after a timeout safe: the server de-duplicates the same key + payload
+  /// and answers `replayed: true` instead of moving stock twice. The caller must
+  /// therefore reuse the key while the outcome is unknown, and never auto-retry.
+  Future<PickConfirmResult> confirmPick({
+    required int pickOrderId,
+    required int pickLineId,
+    required String requestKey,
+  }) async {
+    if (pickOrderId <= 0 || pickLineId <= 0) {
+      throw const LabApiException(
+        code: 'BAD_REQUEST',
+        message: '缺少有效的拣货单或明细 ID。',
+      );
+    }
+    if (requestKey.trim().isEmpty) {
+      throw const LabApiException(
+        code: 'BAD_REQUEST',
+        message: '缺少请求键，无法安全确认拣货。',
+      );
+    }
+    final data = await _invoke(LabApiRoutes.picksConfirm, <String, dynamic>{
+      'pick_order_id': pickOrderId,
+      'pick_line_id': pickLineId,
+      'request_key': requestKey,
+    });
+    return PickConfirmResult.fromJson(data);
+  }
+
+  /// `/lab/api/picks/cancel` - release the whole order's soft reservation.
+  ///
+  /// Cancel does NOT move stock: no bag was consumed yet. [requestKey] makes the
+  /// cancel idempotent.
+  Future<Map<String, dynamic>> cancelPick({
+    required int pickOrderId,
+    required String requestKey,
+  }) async {
+    if (pickOrderId <= 0) {
+      throw const LabApiException(code: 'BAD_REQUEST', message: '缺少有效的拣货单 ID。');
+    }
+    if (requestKey.trim().isEmpty) {
+      throw const LabApiException(
+        code: 'BAD_REQUEST',
+        message: '缺少请求键，无法安全取消拣货单。',
+      );
+    }
+    return _invoke(LabApiRoutes.picksCancel, <String, dynamic>{
+      'pick_order_id': pickOrderId,
+      'request_key': requestKey,
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Projects (项目台账)
+  // ---------------------------------------------------------------------------
+
+  /// `/lab/api/projects/list` - the projects the operator may choose from.
+  ///
+  /// The issue flow must select a real ledger project instead of typing a free
+  /// name, so this list is the authority. [query] and [cursor] are server-side
+  /// filters; the client never filters an already-loaded page.
+  Future<ProjectPage> projectsList({
+    String? query,
+    String? cursor,
+    int limit = defaultPageSize,
+  }) async {
+    final text = (query ?? '').trim();
+    final data = await _invoke(LabApiRoutes.projectsList, <String, dynamic>{
+      if (text.isNotEmpty) 'query': text,
+      if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+      'limit': limit.clamp(1, maxPageSize),
+    });
+    return ProjectPage.fromJson(data);
+  }
+
+  /// `/lab/api/projects/detail` - one ledger project (BOM / boards / counts).
+  ///
+  /// Returned raw on purpose: the list row already carries what the issue picker
+  /// needs, and a detail consumer can read the fields it cares about without a
+  /// second lossy model.
+  Future<Map<String, dynamic>> projectDetail(int projectId) async {
+    if (projectId <= 0) {
+      throw const LabApiException(code: 'BAD_REQUEST', message: '缺少有效的项目 ID。');
+    }
+    return _invoke(LabApiRoutes.projectsDetail, <String, dynamic>{
+      'project_id': projectId,
+    });
   }
 
   // ---------------------------------------------------------------------------

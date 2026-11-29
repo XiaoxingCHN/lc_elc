@@ -8,6 +8,7 @@ import 'screens/issue_screen.dart';
 import 'screens/labels_screen.dart';
 import 'screens/receipt_screen.dart';
 import 'screens/pending_receipt_screen.dart';
+import 'screens/picking_screen.dart';
 import 'screens/return_screen.dart';
 import 'screens/unified_item_detail_screen.dart';
 
@@ -50,6 +51,9 @@ class UnifiedRoutes {
   /// [returnGoods]; the PATH stays `/return` as agreed.
   static const String returnGoods = '/return';
 
+  /// 货架拣货 (connected to `/lab/api/picks/*`).
+  static const String picking = '/pick';
+
   /// 标签设计/打印.
   static const String labels = '/labels';
 
@@ -61,23 +65,32 @@ class UnifiedRoutes {
       '$itemDetailPath?item_key=${Uri.encodeQueryComponent(itemKey)}';
 
   /// Receipt prefilled with one catalog row.
-  static String receiptFor(UnifiedItem item) => receiptWith(item.itemKey, item.title);
+  static String receiptFor(UnifiedItem item) =>
+      receiptWith(item.itemKey, item.title);
 
   static String receiptWith(String itemKey, [String name = '']) {
-    final query = <String, String>{'item_key': itemKey, if (name.isNotEmpty) 'name': name};
+    final query = <String, String>{
+      'item_key': itemKey,
+      if (name.isNotEmpty) 'name': name,
+    };
     return Uri(path: receipt, queryParameters: query).toString();
   }
 
   /// Issue prefilled with one catalog row.
-  static String issueFor(UnifiedItem item) => issueWith(item.itemKey, item.title);
+  static String issueFor(UnifiedItem item) =>
+      issueWith(item.itemKey, item.title);
 
   static String issueWith(String itemKey, [String name = '']) {
-    final query = <String, String>{'item_key': itemKey, if (name.isNotEmpty) 'name': name};
+    final query = <String, String>{
+      'item_key': itemKey,
+      if (name.isNotEmpty) 'name': name,
+    };
     return Uri(path: issue, queryParameters: query).toString();
   }
 
   /// Issue prefilled with one whole bag (quantity chosen by the server).
-  static String issueWholeBag(String itemKey, int bagId, [String name = '']) => Uri(
+  static String issueWholeBag(String itemKey, int bagId, [String name = '']) =>
+      Uri(
         path: issue,
         queryParameters: <String, String>{
           'item_key': itemKey,
@@ -113,15 +126,15 @@ class UnifiedRoutes {
 
   /// Labels prefilled for one bag.
   static String labelsForBag(int bagId) => Uri(
-        path: labels,
-        queryParameters: <String, String>{'kind': 'bag', 'ids': '$bagId'},
-      ).toString();
+    path: labels,
+    queryParameters: <String, String>{'kind': 'bag', 'ids': '$bagId'},
+  ).toString();
 
   /// Labels prefilled for one location.
   static String labelsForLocation(int locationId) => Uri(
-        path: labels,
-        queryParameters: <String, String>{'kind': 'location', 'ids': '$locationId'},
-      ).toString();
+    path: labels,
+    queryParameters: <String, String>{'kind': 'location', 'ids': '$locationId'},
+  ).toString();
 }
 
 /// The routes to append to the app router.
@@ -135,8 +148,10 @@ final List<RouteBase> unifiedRoutes = <RouteBase>[
     parentNavigatorKey: rootNavigatorKey,
     builder: (context, state) => LabPageFrame(
       fallbackLocation: UnifiedRoutes.catalog,
-      child: PendingReceiptScreen(initialTab: state.uri.queryParameters['step'] == 'scan' ? 1 : 0,
-        initialItemKey: state.uri.queryParameters['item_key']),
+      child: PendingReceiptScreen(
+        initialTab: state.uri.queryParameters['step'] == 'scan' ? 1 : 0,
+        initialItemKey: state.uri.queryParameters['item_key'],
+      ),
     ),
   ),
   // NOTE: `/catalog` is NOT defined here. It is the 器件库 BRANCH of the
@@ -148,11 +163,13 @@ final List<RouteBase> unifiedRoutes = <RouteBase>[
     parentNavigatorKey: rootNavigatorKey,
     name: 'unifiedItemDetail',
     builder: (context, state) => LabPageFrame(
-      fallbackLocation: UnifiedRoutes.isOffline(state.uri.queryParameters) ? UnifiedRoutes.offlineCatalog : UnifiedRoutes.catalog,
+      fallbackLocation: UnifiedRoutes.isOffline(state.uri.queryParameters)
+          ? UnifiedRoutes.offlineCatalog
+          : UnifiedRoutes.catalog,
       child: UnifiedItemDetailScreen(
-      itemKey: state.uri.queryParameters['item_key'] ?? '',
-      offline: UnifiedRoutes.isOffline(state.uri.queryParameters),
-    ),
+        itemKey: state.uri.queryParameters['item_key'] ?? '',
+        offline: UnifiedRoutes.isOffline(state.uri.queryParameters),
+      ),
     ),
   ),
   GoRoute(
@@ -160,13 +177,17 @@ final List<RouteBase> unifiedRoutes = <RouteBase>[
     parentNavigatorKey: rootNavigatorKey,
     name: 'unifiedReceipt',
     builder: (context, state) => LabPageFrame(
-      fallbackLocation: UnifiedRoutes.isOffline(state.uri.queryParameters) ? UnifiedRoutes.offlineCatalog : UnifiedRoutes.catalog,
+      fallbackLocation: UnifiedRoutes.isOffline(state.uri.queryParameters)
+          ? UnifiedRoutes.offlineCatalog
+          : UnifiedRoutes.catalog,
       child: ReceiptScreen(
-      initialItemKey: state.uri.queryParameters['item_key'],
-      initialItemName: state.uri.queryParameters['name'],
-      initialCode: state.uri.queryParameters['code'],
-      initialLocationId: int.tryParse(state.uri.queryParameters['location_id'] ?? ''),
-    ),
+        initialItemKey: state.uri.queryParameters['item_key'],
+        initialItemName: state.uri.queryParameters['name'],
+        initialCode: state.uri.queryParameters['code'],
+        initialLocationId: int.tryParse(
+          state.uri.queryParameters['location_id'] ?? '',
+        ),
+      ),
     ),
   ),
   GoRoute(
@@ -174,13 +195,15 @@ final List<RouteBase> unifiedRoutes = <RouteBase>[
     parentNavigatorKey: rootNavigatorKey,
     name: 'unifiedIssue',
     builder: (context, state) => LabPageFrame(
-      fallbackLocation: UnifiedRoutes.isOffline(state.uri.queryParameters) ? UnifiedRoutes.offlineCatalog : UnifiedRoutes.catalog,
+      fallbackLocation: UnifiedRoutes.isOffline(state.uri.queryParameters)
+          ? UnifiedRoutes.offlineCatalog
+          : UnifiedRoutes.catalog,
       child: IssueScreen(
-      initialItemKey: state.uri.queryParameters['item_key'],
-      initialItemName: state.uri.queryParameters['name'],
-      initialBagId: int.tryParse(state.uri.queryParameters['bag_id'] ?? ''),
-      initialWholeBag: state.uri.queryParameters['whole'] == '1',
-    ),
+        initialItemKey: state.uri.queryParameters['item_key'],
+        initialItemName: state.uri.queryParameters['name'],
+        initialBagId: int.tryParse(state.uri.queryParameters['bag_id'] ?? ''),
+        initialWholeBag: state.uri.queryParameters['whole'] == '1',
+      ),
     ),
   ),
   GoRoute(
@@ -188,10 +211,23 @@ final List<RouteBase> unifiedRoutes = <RouteBase>[
     parentNavigatorKey: rootNavigatorKey,
     name: 'unifiedReturn',
     builder: (context, state) => LabPageFrame(
-      fallbackLocation: UnifiedRoutes.isOffline(state.uri.queryParameters) ? UnifiedRoutes.offlineCatalog : UnifiedRoutes.catalog,
+      fallbackLocation: UnifiedRoutes.isOffline(state.uri.queryParameters)
+          ? UnifiedRoutes.offlineCatalog
+          : UnifiedRoutes.catalog,
       child: ReturnScreen(
-      initialIssueId: int.tryParse(state.uri.queryParameters['issue_id'] ?? ''),
+        initialIssueId: int.tryParse(
+          state.uri.queryParameters['issue_id'] ?? '',
+        ),
+      ),
     ),
+  ),
+  GoRoute(
+    path: UnifiedRoutes.picking,
+    parentNavigatorKey: rootNavigatorKey,
+    name: 'unifiedPicking',
+    builder: (context, state) => LabPageFrame(
+      fallbackLocation: UnifiedRoutes.catalog,
+      child: PickingScreen(initialCode: state.uri.queryParameters['code']),
     ),
   ),
   GoRoute(
@@ -199,11 +235,13 @@ final List<RouteBase> unifiedRoutes = <RouteBase>[
     parentNavigatorKey: rootNavigatorKey,
     name: 'unifiedLabels',
     builder: (context, state) => LabPageFrame(
-      fallbackLocation: UnifiedRoutes.isOffline(state.uri.queryParameters) ? UnifiedRoutes.offlineCatalog : UnifiedRoutes.catalog,
+      fallbackLocation: UnifiedRoutes.isOffline(state.uri.queryParameters)
+          ? UnifiedRoutes.offlineCatalog
+          : UnifiedRoutes.catalog,
       child: LabelsScreen(
-      initialKind: state.uri.queryParameters['kind'],
-      initialIds: state.uri.queryParameters['ids'],
-    ),
+        initialKind: state.uri.queryParameters['kind'],
+        initialIds: state.uri.queryParameters['ids'],
+      ),
     ),
   ),
   GoRoute(
@@ -211,11 +249,13 @@ final List<RouteBase> unifiedRoutes = <RouteBase>[
     parentNavigatorKey: rootNavigatorKey,
     name: 'unifiedHistory',
     builder: (context, state) => LabPageFrame(
-      fallbackLocation: UnifiedRoutes.isOffline(state.uri.queryParameters) ? UnifiedRoutes.offlineCatalog : UnifiedRoutes.catalog,
+      fallbackLocation: UnifiedRoutes.isOffline(state.uri.queryParameters)
+          ? UnifiedRoutes.offlineCatalog
+          : UnifiedRoutes.catalog,
       child: HistoryScreen(
-      initialItemKey: state.uri.queryParameters['item_key'],
-      initialBagId: int.tryParse(state.uri.queryParameters['bag_id'] ?? ''),
-    ),
+        initialItemKey: state.uri.queryParameters['item_key'],
+        initialBagId: int.tryParse(state.uri.queryParameters['bag_id'] ?? ''),
+      ),
     ),
   ),
 ];

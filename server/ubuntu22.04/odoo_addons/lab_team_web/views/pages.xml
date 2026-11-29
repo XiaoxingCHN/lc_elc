@@ -26,13 +26,21 @@
                         defer="defer"></script>
                 <script t-attf-src="/lab_team_web/static/src/js/team.js?v=#{lc_js_v}"
                         defer="defer"></script>
+                <!-- 域级共享脚本（例如 project 域两个页面共用的用料单渲染器）。
+                     只有文件存在时才输出；head 中的 defer 脚本先于正文里的页面
+                    脚本执行，顺序仍是 core → team → domain → page。 -->
+                <t t-if="lc_domain and lc_domain_js_v and lc_domain_js_v != '0'">
+                    <script t-attf-src="/lab_team_web/static/src/js/workflow_#{lc_domain}.js?v=#{lc_domain_js_v}"
+                            defer="defer"></script>
+                </t>
             </head>
             <body class="lc-body"
                   t-att-data-base="lc_base"
                   t-att-data-authenticated="'0' if lc_anonymous else '1'"
                   t-att-data-active-page="lc_active_page or ''"
                   t-att-data-workflow-config="lc_workflow_config_json"
-                  data-api-search="/lab/api/catalog/search">
+                  data-api-search="/lab/api/catalog/search"
+                  data-api-supplier="/lab/api/catalog/supplier_search">
                 <a class="lc-skip" href="#lc-main">跳到主要内容</a>
 
                 <!-- 顶部条：品牌 + 账号区。桌面端导航不在这里，而在左侧固定侧栏
@@ -158,6 +166,7 @@
                           t-att-data-next="lc_next"
                           t-att-data-endpoint="lc_auth_endpoint">
                         <input type="hidden" name="next" t-att-value="lc_next"/>
+                        <input type="hidden" name="csrf_token" t-att-value="lc_csrf_token"/>
                         <label class="lc-field">
                             <span class="lc-field-label">账号</span>
                             <input class="lc-input" type="text" name="login"
@@ -172,7 +181,9 @@
                         <noscript>
                             <p class="lc-alert lc-alert-error">登录需要启用 JavaScript。当前不会提交账号密码。</p>
                         </noscript>
-                        <button class="lc-btn lc-btn-primary" type="submit">登录</button>
+                        <button class="lc-btn lc-btn-primary" type="button"
+                                disabled="disabled" data-lc-login-submit="1"
+                                data-lc-label="登录">正在加载…</button>
                     </form>
                     <p class="lc-note">日常流程使用本页面；管理员维护入口另行提供。</p>
                 </div>

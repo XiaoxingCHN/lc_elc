@@ -266,7 +266,7 @@ function bomProviders(eda) {
   return list;
 }
 
-async function fileToText(file) {
+export async function fileToText(file) {
   if (!file) return '';
   if (typeof file.text === 'function') return String(await file.text());
   if (typeof file.arrayBuffer === 'function') {

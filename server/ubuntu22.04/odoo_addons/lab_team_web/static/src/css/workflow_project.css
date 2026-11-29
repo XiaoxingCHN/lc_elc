@@ -1,0 +1,325 @@
+/* ==========================================================================
+ * 项目用料 P0 · 我的用料单 / 管理员队列（project 子任务专属样式）
+ * --------------------------------------------------------------------------
+ * 只写本 domain 需要的样式，选择器以 .lc-workflow / .lc-req-* 开头；
+ * 令牌来自 team.css 的 :root，这里只消费，不重复定义颜色。
+ * 窄屏选择器一律带 body.lc-body 前缀，压过 team.css 的表格 min-width。
+ * ========================================================================== */
+
+.lc-workflow .lc-req-filter {
+  align-items: flex-end;
+}
+
+/* 状态统计：五态固定顺序，窄屏折成两列，不出现横向滚动 */
+.lc-workflow .lc-req-states {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 8px;
+}
+
+.lc-workflow .lc-req-state {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-2);
+}
+
+.lc-workflow .lc-req-state-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.lc-workflow .lc-req-state-value {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+/* 明细区的行内补充信息（如“本人/代领”）保持小字，不抢主字段 */
+.lc-workflow .lc-req-sub {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* 状态徽标复用 team.css 的 .lc-badge；这里只保证单元格不撑破 */
+.lc-workflow .lc-req-cell-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   窄屏：表格转卡片，单元格标签来自 JS 写入的 data-label
+   -------------------------------------------------------------------------- */
+@media (max-width: 760px) {
+  body.lc-body .lc-workflow .lc-req-states {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body.lc-body .lc-workflow .lc-table-wrap .lc-table[data-lc-table="req-mine"],
+  body.lc-body .lc-workflow .lc-table-wrap .lc-table[data-lc-table="req-queue"],
+  body.lc-body .lc-workflow .lc-table-wrap .lc-table[data-lc-table="req-lines"] {
+    min-width: 0;
+    width: 100%;
+  }
+
+  body.lc-body .lc-workflow .lc-table[data-lc-table="req-mine"] thead,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="req-queue"] thead,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="req-lines"] thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  body.lc-body .lc-workflow .lc-table[data-lc-table="req-mine"] tbody tr,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="req-queue"] tbody tr,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="req-lines"] tbody tr {
+    display: block;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel-2);
+  }
+
+  body.lc-body .lc-workflow .lc-table[data-lc-table="req-mine"] tbody td,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="req-queue"] tbody td,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="req-lines"] tbody td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    width: auto;
+    max-width: 100%;
+    padding: 4px 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  body.lc-body .lc-workflow .lc-table[data-lc-table="req-mine"] tbody td::before,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="req-queue"] tbody td::before,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="req-lines"] tbody td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  body.lc-body .lc-workflow .lc-table[data-lc-table="req-mine"] tbody td[data-label="操作"],
+  body.lc-body .lc-workflow .lc-table[data-lc-table="req-queue"] tbody td[data-label="操作"] {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.lc-body .lc-workflow .lc-req-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  body.lc-body .lc-workflow .lc-req-row-actions .lc-btn {
+    flex: 1 1 45%;
+    min-height: 44px;
+  }
+}
+.lc-req-dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); max-width: min(460px, calc(100vw - 28px)); }
+.lc-req-dialog-form { display: grid; gap: 12px; padding: 4px; }
+.lc-req-dialog .lc-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.lc-req-dialog .lc-form-error[data-kind="unknown"] { border-color: var(--warn); }
+
+/* ==========================================================================
+   项目管理中心（/lab/projects）
+   项目列表、详情、子板卡片与占用/缺料表格；令牌仍来自 team.css :root。
+   ========================================================================== */
+
+.lc-workflow .lc-proj-filter {
+  align-items: flex-end;
+}
+
+.lc-workflow .lc-proj-section {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.lc-workflow .lc-proj-sub {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.lc-workflow .lc-proj-boards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.lc-workflow .lc-proj-board {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-2);
+}
+
+.lc-workflow .lc-proj-board-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lc-workflow .lc-proj-board-title {
+  margin: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.lc-workflow .lc-proj-board-code {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.lc-workflow .lc-proj-board-meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.lc-workflow .lc-proj-board-meta dt {
+  color: var(--muted);
+}
+
+.lc-workflow .lc-proj-board-meta dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.lc-workflow .lc-proj-thumb,
+.lc-workflow .lc-proj-ibom {
+  padding: 10px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+   窄屏：项目/占用/缺料表格转卡片；选择器带 body.lc-body 前缀，
+   才能压过 team.css 中 .lc-table-wrap .lc-table 的 min-width。
+   -------------------------------------------------------------------------- */
+@media (max-width: 760px) {
+  body.lc-body .lc-workflow .lc-proj-boards {
+    grid-template-columns: 1fr;
+  }
+
+  body.lc-body .lc-workflow .lc-table-wrap .lc-table[data-lc-table="projects"],
+  body.lc-body .lc-workflow .lc-table-wrap .lc-table[data-lc-table="occupancy"],
+  body.lc-body .lc-workflow .lc-table-wrap .lc-table[data-lc-table="shortage"],
+  body.lc-body .lc-workflow .lc-table-wrap .lc-table[data-lc-table="assets"],
+  body.lc-body .lc-workflow .lc-table-wrap .lc-table[data-lc-table="picks"],
+  body.lc-body .lc-workflow .lc-table-wrap .lc-table[data-lc-table="pick-lines"] {
+    min-width: 0;
+    width: 100%;
+  }
+
+  body.lc-body .lc-workflow .lc-table[data-lc-table="projects"] thead,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="occupancy"] thead,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="shortage"] thead,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="assets"] thead,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="picks"] thead,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="pick-lines"] thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  body.lc-body .lc-workflow .lc-table[data-lc-table="projects"] tbody tr,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="occupancy"] tbody tr,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="shortage"] tbody tr,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="assets"] tbody tr,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="picks"] tbody tr,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="pick-lines"] tbody tr {
+    display: block;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel-2);
+  }
+
+  body.lc-body .lc-workflow .lc-table[data-lc-table="projects"] tbody td,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="occupancy"] tbody td,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="shortage"] tbody td,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="assets"] tbody td,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="picks"] tbody td,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="pick-lines"] tbody td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    width: auto;
+    max-width: 100%;
+    padding: 4px 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  body.lc-body .lc-workflow .lc-table[data-lc-table="projects"] tbody td::before,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="occupancy"] tbody td::before,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="shortage"] tbody td::before,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="assets"] tbody td::before,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="picks"] tbody td::before,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="pick-lines"] tbody td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  body.lc-body .lc-workflow .lc-table[data-lc-table="assets"] tbody td[data-label="操作"],
+  body.lc-body .lc-workflow .lc-table[data-lc-table="picks"] tbody td[data-label="操作"],
+  body.lc-body .lc-workflow .lc-table[data-lc-table="projects"] tbody td[data-label="操作"] {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.lc-body .lc-workflow .lc-table[data-lc-table="assets"] tbody td[data-label="操作"] .lc-btn,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="picks"] tbody td[data-label="操作"] .lc-btn,
+  body.lc-body .lc-workflow .lc-table[data-lc-table="projects"] tbody td[data-label="操作"] .lc-btn {
+    min-height: 44px;
+  }
+}

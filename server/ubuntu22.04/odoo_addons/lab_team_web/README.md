@@ -5,7 +5,7 @@ Odoo 19 模块。为战队仓库提供**独立于原生 WebClient** 的管理前
 
 ## 版本与状态
 
-源码及上次生产核验均为 **19.0.1.3.1**，库位树配套 `lab_workflow 19.0.2.0.5`。正式入口 `https://team.l-creation.club`。网页库位树支持逐级展开、按库码或路径搜索，库存管理员可更改上级。管理页还维护账号、EDA 密钥及立创开放平台配置。生产发布记录和验收范围见[库位树交接](../../../../maintenance/handoffs/2026-11-22-warehouse-location-tree.md)及[运维状态](../../../../docs/operations/CURRENT_STATE.md)。模块版本单独管理。
+源码候选 **19.0.1.3.6**（项目管理中心/多子板/占用与缺料），生产仍为 **19.0.1.3.4**；配套候选 `lab_workflow 19.0.2.0.8`。正式入口 `https://team.l-creation.club`。器件检索同时查询实验室与立创并按 C 号合并，库位树支持逐级展开、按库码或路径搜索，库存管理员可更改上级。管理页还维护账号、EDA 密钥及立创开放平台配置。生产发布记录和验收范围见[库位树交接](../../../../maintenance/handoffs/2026-11-22-warehouse-location-tree.md)及[运维状态](../../../../docs/operations/CURRENT_STATE.md)。模块版本单独管理。
 
 ## P3 历史路由基线（2026-10-28）
 
@@ -31,6 +31,20 @@ Odoo 19 模块。为战队仓库提供**独立于原生 WebClient** 的管理前
 - 页面只渲染骨架，数据全由 JS 调 API；API 全失败时仍可读（骨架 + 空态），不白屏、不伪造成功。
 - 旧 `GET /lab/scan` 由 `lab_workflow` 一侧 **303** 到 `/team/scan`；旧 `resolve/submit`/标签端点标 deprecated，仍保留内网过渡。
 - **2026-10-28 候选验收状态**（浏览器 0 fail；3 个 DOM 场景未执行）；快照与候选包登记状态见仓库 registry 和正式交接，见 §测试。
+
+### 项目用料 P0 Web 视图（2026-11-28）
+
+| 页面 id | 路径 | 主要角色 | 依赖接口 |
+|---|---|---|---|
+| requisitions_mine | `/team/lab/my-requisitions` | lab 角色 | `requisitions/mine`、`requisitions/detail`、`requisitions/cancel` |
+| requisitions | `/team/lab/requisitions` | manager | `requisitions/list`、`requisitions/detail`、`requisitions/cancel` |
+
+- 契约见 [`PROJECT_MATERIALS_P0_CONTRACT.md`](../../../../docs/requirements/PROJECT_MATERIALS_P0_CONTRACT.md)；
+  接口路径同时登记在 `controllers/common.py` 的 `WORKFLOW_ENDPOINTS`，实现由 `lab_workflow` 业务切片提供。
+- 列表显示单号、项目、套数、状态、发料进度与提交人/领用人；展开明细显示逐行
+  `qty_required` / `qty_issued` / `qty_cancelled` / 未发（缺料）与行状态。
+- 取消只走 `LC.submit`（`requisitions/cancel`），只影响尚未发出的数量；不调用供应商检索，
+  不写 `stock.move` / `stock.quant`。提交 UI 与 EDA 入口不在本页，见 P0 后续切片。
 
 ## 第一批（2026-10-25，只读，历史）
 
@@ -58,7 +72,8 @@ Odoo 19 模块。为战队仓库提供**独立于原生 WebClient** 的管理前
 
 > P3 新增的根别名（`/lab/receipts`、`/scan`、`/lab/bags`、`/lab/bags/<id>`、`/lab/labels`、
 > `/lab/issues`、`/lab/issues/new`、`/lab/history`、`/lab/locations`、`/lab/location-mappings`、
-> `/lab/settings`、`/lab/materials`、`/account`）已登记到 `tools/paths.py` 的别名白名单；
+> `/lab/settings`、`/lab/materials`、`/lab/my-requisitions`、`/lab/requisitions`、`/account`）
+> 已登记到 `tools/paths.py` 的别名白名单；
 > 新增页面必须同时改白名单，否则 `root_aliases=0` 的安全回归会漏。
 
 ### 管理站点根 `/`

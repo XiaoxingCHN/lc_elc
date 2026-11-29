@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "战队管理站点（仓库 Web 入口）",
-    "version": "19.0.1.3.1",
+    "version": "19.0.1.3.6",
     "summary": "独立于 Odoo 原生 WebClient 的战队管理前端入口：欢迎、登录、仓库检索与器件详情",
     "description": """
 战队管理站点
@@ -17,8 +17,9 @@
 （入库、领用/归还、袋追溯、库位、标签、管理、账号），页面与接口权限分别校验。
 
 路由（页面）：/team 与根级别别名 /、/login、/logout、/lab、/lab/items/<item_key>、
-/scan、/account、/lab/{receipts,bags,labels,issues,locations,location-mappings,
-history,materials,settings}；根级别别名可由参数 lab_team_web.root_aliases=0 关闭
+/scan、/account、/lab/{receipts,bags,labels,issues,my-requisitions,requisitions,
+locations,location-mappings,history,materials,settings}；根级别别名可由参数
+lab_team_web.root_aliases=0 关闭
 （关闭后这些根路径与旧别名一样真实 404，/team/** 不受影响）。
 """,
     "author": "lc_elc",
@@ -36,6 +37,7 @@ history,materials,settings}；根级别别名可由参数 lab_team_web.root_alia
         "views/workflow_issue.xml",
         "views/workflow_inventory.xml",
         "views/workflow_account.xml",
+        "views/workflow_project.xml",
         # 旧入口菜单改指 + /odoo/action-<xmlid> 兼容路由的目标动作
         "views/legacy_entry_menu.xml",
     ],

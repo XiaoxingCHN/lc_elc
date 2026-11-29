@@ -1,5 +1,6 @@
 # 当前维护交接
 
+- [项目用料 v2 第二段：工程资料同步与拣货队列](handoffs/2026-11-29-project-materials-v2-sync.md)记录 EDA 4.4.0「同步工程资料」面板（整工程 `.epro`/`.epro2`、BOM、位号坐标、PCB PDF）、网页工程资料列表与下载、拣货单队列/明细/取消，以及 254+18 插件测试与 28/14/34/22 服务端契约测试结果；**未部署、未在真实 EDA 宿主验收**。
 - [项目用料 P0 第一段](handoffs/2026-11-28-project-materials-p0-first-slice.md)记录模型/API、Web、EDA 4.3.0 源码、整袋领取修复、隔离 Odoo 29/29 与浏览器验收，以及 2026-11-28 生产部署（三模块 + 网关 release）和备份/回滚。
 - [PartLab 功能对照与下版计划](handoffs/2026-11-27-next-release-partlab-comparison.md)记录上次扫描的证据范围、24 项功能对照及建议排期。
 - [账号管理接口公网放行](handoffs/2026-11-26-admin-api-gateway-fix.md)记录四个 admin POST 的网关修复与回滚点。

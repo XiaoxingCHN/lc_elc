@@ -488,8 +488,20 @@ class LabWorkflowApi(models.AbstractModel):
                 borrower = self.lab_check_borrower(params.get('borrower_id'))
                 _mark('check_borrower')
                 project = (params.get('project') or '').strip()
+                project_rec = False
+                if params.get('project_id'):
+                    project_rec = self._lab_project_get(params.get('project_id'))
+                    project = project_rec.name
                 if not project:
                     raise LabApiError.validation('必须填写领用项目', {'project': 'required'})
+                board_rec = False
+                if params.get('board_id'):
+                    if not project_rec:
+                        raise LabApiError.validation(
+                            '指定 board_id 时必须同时传 project_id',
+                            {'board_id': 'project_required'})
+                    board_rec = self._lab_project_submit_board(
+                        project_rec, {'board_id': params.get('board_id')})
                 lines = params.get('lines') or []
                 if not isinstance(lines, list) or not lines:
                     raise LabApiError.validation('领用明细不能为空',
@@ -525,6 +537,21 @@ class LabWorkflowApi(models.AbstractModel):
                 # 子表（领用/归还明细）会以 KEY SHARE 引用袋行；
                 # 用同一把锁提前占住，避免与 FOR UPDATE 形成锁环而死锁。
                 self.lab_bag_key_share(bags.ids)
+                # 软预占：袋被别的拣货单锁定时，普通领用不能直接拿走；
+                # 扫码确认会带 pick_line_id，只放行自己那一条。
+                pick_line_id = None
+                if params.get('pick_line_id'):
+                    pick_line_id = self.lab_int(params.get('pick_line_id'),
+                                                'pick_line_id', minimum=1)
+                blocked = self.env['lab.pick.line'].sudo().search(
+                    self._lab_pick_active_domain(bag_ids,
+                                                 exclude_line_id=pick_line_id))
+                if blocked:
+                    raise LabApiError.precondition(
+                        '袋 %s 已被拣货单 %s 锁定，请走货架扫码确认或等待过期'
+                        % (blocked[0].bag_id.trace_code,
+                           blocked[0].order_id.name),
+                        {'lines': 'soft_reserved'})
                 # 同时锁住涉及的 quant 行，串行化与原生库存操作/其他领用的并发
                 for bag in bags:
                     self.lab_quant_lock_domain(bag.product_id, bag.lot_id, [bag.location_id])
@@ -533,8 +560,6 @@ class LabWorkflowApi(models.AbstractModel):
                 for entry in lines:
                     line_bag_id = self.lab_int(entry.get('bag_id'), 'bag_id', minimum=1)
                     bag = bags.filtered(lambda b: b.id == line_bag_id)
-                    quantity = self.lab_check_quantity(bag.product_id, entry.get('quantity'))
-                    _mark('check_quantity bag=%s' % bag.id)
                     if bag.company_id != self.env.company:
                         raise LabApiError.forbidden(
                             '袋 %s 属于其他公司，当前账号无权领用' % bag.trace_code,
@@ -543,6 +568,18 @@ class LabWorkflowApi(models.AbstractModel):
                     live = self.lab_live_bag_quantity(bag)
                     _mark('live_bag_quantity bag=%s' % bag.id)
                     available = live['available_quantity']
+                    if entry.get('whole_bag'):
+                        # 整袋领用：数量由服务端在锁后实时可用量决定，客户端不传数量。
+                        if available <= 0:
+                            raise LabApiError.precondition(
+                                '袋 %s 实时可用为 0（可能已被预留或未归还未回库），'
+                                '不能整袋领用' % bag.trace_code,
+                                {'lines': 'insufficient_stock'})
+                        quantity = self.lab_check_quantity(bag.product_id, available)
+                    else:
+                        quantity = self.lab_check_quantity(
+                            bag.product_id, entry.get('quantity'))
+                    _mark('check_quantity bag=%s' % bag.id)
                     if quantity - available > 1e-9:
                         raise LabApiError.precondition(
                             '袋 %s 在库位「%s」实时可用 %s %s（在库 %s，已预留 %s），'
@@ -561,6 +598,8 @@ class LabWorkflowApi(models.AbstractModel):
                     'borrower_id': borrower.id,
                     'company_id': self.env.company.id,
                     'project': project,
+                    'project_id': project_rec.id if project_rec else False,
+                    'board_id': board_rec.id if board_rec else False,
                     'request_key': request_key,
                     'note': params.get('note') or '',
                 })
@@ -574,6 +613,8 @@ class LabWorkflowApi(models.AbstractModel):
                         'borrower_id': borrower.id,
                         'actor_id': self.env.uid,
                         'project': project,
+                        'project_id': project_rec.id if project_rec else False,
+                        'board_id': board_rec.id if board_rec else False,
                         'date': fields.Datetime.now(),
                         'note': params.get('note') or '',
                     })

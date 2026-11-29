@@ -17,6 +17,8 @@ from . import inventory_codec
 from . import label_render
 from . import font_utils
 from . import request_keys
+from . import project_materials
 from . import pdf_labels
 
-__all__ = ['inventory_codec', 'label_render', 'font_utils', 'request_keys', 'pdf_labels']
+__all__ = ['inventory_codec', 'label_render', 'font_utils', 'request_keys',
+           'project_materials', 'pdf_labels']

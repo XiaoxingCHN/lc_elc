@@ -42,17 +42,62 @@ export function createOdooClient(options) {
     }
   }
 
-  function authHeaders() {
+  function authHeaders({ json = true } = {}) {
     if (!state.token) {
       throw new ApiError(ERROR_CODES.SESSION_REQUIRED,
         '尚未填写 EDA 密钥。请向库存管理员索取后填入「连接设置」。',
         { action: 'login' });
     }
-    return {
+    const headers = {
       Authorization: 'bearer ' + state.token,
-      'Content-Type': 'application/json',
       Accept: 'application/json',
     };
+    // Multipart uploads must let the host add Content-Type + boundary itself.
+    if (json) headers['Content-Type'] = 'application/json';
+    return headers;
+  }
+
+  /**
+   * Token problems come back from the controller as MISSING_TOKEN /
+   * INVALID_TOKEN. Translate them into one session action so the UI returns to
+   * the settings page instead of showing a raw server code.
+   */
+  function translateAuthError(error) {
+    const code = String((error && error.code) || '');
+    if (code === 'MISSING_TOKEN' || code === 'INVALID_TOKEN') {
+      state.uid = null;
+      return new ApiError(ERROR_CODES.SESSION_EXPIRED,
+        (error && error.message) || 'EDA 密钥无效、已过期或已吊销。',
+        { action: 'login', code });
+    }
+    return null;
+  }
+
+  /**
+   * Decode a raw ``{ok,data,error}`` response (type='http' routes) with the
+   * same envelope rules as JSON-RPC calls. The shared decoder already handles
+   * ``result.ok === false`` mapping, so we wrap the direct envelope in a
+   * synthetic ``result`` instead of duplicating the error taxonomy.
+   */
+  function decodeEnvelope(response, path) {
+    const status = Number(response && response.status) || 0;
+    const text = typeof (response && response.text) === 'string' ? response.text : '';
+    let body = null;
+    try {
+      body = text ? JSON.parse(text) : null;
+    } catch (_) {
+      body = null;
+    }
+    if (body && typeof body === 'object' && !Array.isArray(body)
+        && Object.prototype.hasOwnProperty.call(body, 'ok')) {
+      return decodeOdooResponse({
+        status,
+        text: JSON.stringify({ jsonrpc: '2.0', id: null, result: body }),
+        path,
+      });
+    }
+    // JSON-RPC wrapper or a non-JSON body: let the shared decoder classify it.
+    return decodeOdooResponse({ status, text, path });
   }
 
   /** 调一个 ``/lab/api/eda/*`` 端点。 */
@@ -75,16 +120,31 @@ export function createOdooClient(options) {
       // decodeOdooResponse 已经把 {ok:false,error} 信封抛成 ApiError 了。
       // 这里只把「密钥问题」统一翻译成会话失效，让 UI 回到设置页；
       // 其余业务错误（FORBIDDEN 等）原样上抛。
-      const code = String((error && error.code) || '');
-      if (code === 'MISSING_TOKEN' || code === 'INVALID_TOKEN') {
-        state.uid = null;
-        throw new ApiError(ERROR_CODES.SESSION_EXPIRED,
-          (error && error.message) || 'EDA 密钥无效、已过期或已吊销。',
-          { action: 'login', code });
-      }
-      throw error;
+      throw translateAuthError(error) || error;
     }
     return data && Object.prototype.hasOwnProperty.call(data, 'data') ? data.data : data;
+  }
+
+  /**
+   * Upload one multipart form to a type='http' endpoint.
+   *
+   * The controller returns the business envelope directly (not wrapped in a
+   * JSON-RPC ``result``), e.g. ``{ok:true,data:{asset_id,...},error:null}``.
+   * Errors use the same ApiError taxonomy as ``call``.
+   */
+  async function upload(path, formData, { timeoutMs } = {}) {
+    if (!transport || typeof transport.upload !== 'function') {
+      throw new ApiError(ERROR_CODES.EXTERNAL_INTERACTION_DISABLED, 'EDA 网络接口不支持文件上传。');
+    }
+    const url = joinUrl(state.baseUrl, path);
+    // Throws SESSION_REQUIRED before any network I/O when no token is stored.
+    const headers = authHeaders({ json: false });
+    const response = await transport.upload(url, formData, { headers, timeoutMs });
+    try {
+      return decodeEnvelope(response, path);
+    } catch (error) {
+      throw translateAuthError(error) || error;
+    }
   }
 
   /**
@@ -134,6 +194,7 @@ export function createOdooClient(options) {
     connect,
     disconnect,
     call,
+    upload,
     publicSession,
     getConfig,
     updateConfig,

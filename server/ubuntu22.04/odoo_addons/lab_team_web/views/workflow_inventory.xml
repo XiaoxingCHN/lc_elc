@@ -591,12 +591,12 @@
                     <table class="lc-table">
                         <thead>
                             <tr>
-                                <th>成员</th>
-                                <th>备注</th>
-                                <th>有效期至</th>
-                                <th>最近使用</th>
-                                <th>状态</th>
-                                <th></th>
+                                <th scope="col">成员</th>
+                                <th scope="col">备注</th>
+                                <th scope="col">有效期至</th>
+                                <th scope="col">最近使用</th>
+                                <th scope="col">状态</th>
+                                <th scope="col"></th>
                             </tr>
                         </thead>
                         <tbody data-lc-rows="eda_tokens"></tbody>
@@ -651,12 +651,12 @@
                     <table class="lc-table">
                         <thead>
                             <tr>
-                                <th>备注</th>
-                                <th>AppId</th>
-                                <th>最近使用</th>
-                                <th>最近超限</th>
-                                <th>状态</th>
-                                <th></th>
+                                <th scope="col">备注</th>
+                                <th scope="col">AppId</th>
+                                <th scope="col">最近使用</th>
+                                <th scope="col">最近超限</th>
+                                <th scope="col">状态</th>
+                                <th scope="col"></th>
                             </tr>
                         </thead>
                         <tbody data-lc-rows="lcsc_keys"></tbody>

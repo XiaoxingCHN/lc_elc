@@ -20,8 +20,10 @@
 
 ## 未来规划
 
-- [新版策划 · 本地库与立创库联合检索](requirements/NEXT_RELEASE_CATALOG_SEARCH_PLAN.md) · 实施中，服务端与 Web 候选已实现。
-- [项目用料与到货跟踪](requirements/NEXT_RELEASE_PROJECT_MATERIALS_PLAN.md) · 独立规划，待评审。
+- [项目用料 P0 契约](requirements/PROJECT_MATERIALS_P0_CONTRACT.md) · 第一段源码实施中，未部署。
+- [下版功能计划 · PartLab 与现有库存对照](requirements/NEXT_RELEASE_PARTLAB_COMPARISON.md) · 待评审。
+- [项目用料与到货跟踪](requirements/NEXT_RELEASE_PROJECT_MATERIALS_PLAN.md) · P0 第一段实施中，发袋与采购待做。
+- [本地库与立创库联合检索策划](requirements/NEXT_RELEASE_CATALOG_SEARCH_PLAN.md) · 同 C 号合并已上线，同类浏览分组和持久缩略图仍待实施。
 - [打印接口与精臣功能包](requirements/OPTIONAL_PRINTER_PACK_PLAN.md) · 暂缓。计划将精臣直打拆成独立功能包，公开其他打印机的接入协议。
 
 原始长文档在local/archive/docs-original，可能过时，不应替代上述当前说明。API契约如果与源发生冲突以已测试服务端实际实现为准，修改者需同步维护契约与消费者。

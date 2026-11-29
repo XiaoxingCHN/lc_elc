@@ -22,9 +22,16 @@ import { createOdooClient } from './odoo.js';
 import { createLabApi } from './api.js';
 import { handleOutbound } from '../shared/outbound.js';
 import { getEda, resolveEda, scanProjectBom, scanSchematic, toast } from './eda.js';
+import {
+  listProjectPcbs,
+  readPcbBom,
+  readPcbPdf,
+  readPcbPickAndPlace,
+  readProjectArchive,
+} from './eda_assets.js';
 import { installBridge, makeNonce, openOdooAction, openPanel } from './panel.js';
 
-export const VERSION = '4.3.1';
+export const VERSION = '4.4.0';
 
 /**
  * 宿主每次点菜单都会重新执行整个 bundle，模块级状态会丢。把运行时挂在
@@ -231,8 +238,70 @@ async function dispatch(method, params) {
       return result;
     }
 
+    case 'pcb.list':
+      return listProjectPcbs();
+
+    case 'pcb.bom':
+      return readPcbBom(params || {});
+
+    case 'pcb.pnp':
+      return readPcbPickAndPlace(params || {});
+
+    case 'pcb.pdf':
+      return readPcbPdf(params || {});
+
+    case 'projects.create':
+      return requireApi().projectsCreate(params || {});
+
     case 'projects.list':
       return requireApi().projectsList(params || {});
+
+    case 'projects.boards':
+      return requireApi().projectsBoards(params && params.project_id);
+
+    case 'projects.board_create':
+      return requireApi().projectsBoardCreate(params || {});
+
+    case 'pcb.archive':
+      return readProjectArchive(params || {});
+
+    case 'assets.upload': {
+      // Files cross the bridge as base64 JSON; the api layer rebuilds a Blob.
+      const { base64ToBytes } = await import('../shared/assets.js');
+      const input = params || {};
+      const bytes = base64ToBytes(input.base64);
+      if (!bytes.byteLength) {
+        throw new ApiError(ERROR_CODES.VALIDATION_ERROR, '文件内容为空。', {
+          fields: { file: 'required' },
+        });
+      }
+      return requireApi().projectAssetUpload(Object.assign({}, input, {
+        file: new File([bytes], String(input.name || 'file'), {
+          type: String(input.type || 'application/octet-stream'),
+        }),
+      }));
+    }
+
+    case 'projects.assets.upload':
+      return requireApi().projectAssetUpload(params || {});
+
+    case 'projects.assets.list':
+      return requireApi().projectAssetsList(params || {});
+
+    case 'projects.assets.detail':
+      return requireApi().projectAssetDetail(params || {});
+
+    case 'picks.dispatch':
+      return requireApi().picksDispatch(params || {});
+
+    case 'picks.list':
+      return requireApi().picksList(params || {});
+
+    case 'picks.detail':
+      return requireApi().picksDetail(params || {});
+
+    case 'picks.cancel':
+      return requireApi().picksCancel(params || {});
 
     case 'requisitions.submit':
       return requireApi().requisitionSubmit(params || {});

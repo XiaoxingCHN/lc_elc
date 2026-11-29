@@ -62,3 +62,30 @@ class LabCatalogCategory(models.Model):
         for rec in self.search([]):
             rec.pg_path = self.path_of(rec)
         return True
+
+    @api.model
+    def _allowed_root_catalog_ids(self):
+        """Supplier catalog ids allowed in browsing navigation."""
+        from ..tools import lcsc_remote
+        raw = self.env['ir.config_parameter'].sudo().get_param(
+            'lab_catalog.electronics_roots')
+        if raw:
+            try:
+                return {int(part) for part in str(raw).split(',') if part.strip()}
+            except ValueError:
+                pass
+        return set(lcsc_remote.allowed_root_ids())
+
+    @api.model
+    def visible_categories(self):
+        """Allowed electronic subtrees only; never falls back to the full tree.
+
+        Filtering remains based on each record's PG ``id`` and ``pg_path``.
+        Historical links to a hidden category keep their exact filter semantics.
+        """
+        from ..tools.catalog_visibility import visible_catalog_ids
+        records = self.search([], order='level, sort, catalog_id', limit=4000)
+        visible = set(visible_catalog_ids(
+            [{'catalog_id': rec.catalog_id, 'parent_id': rec.parent_id.catalog_id or None}
+             for rec in records], self._allowed_root_catalog_ids()))
+        return records.filtered(lambda rec: rec.catalog_id in visible)
