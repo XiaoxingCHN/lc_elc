@@ -8,6 +8,7 @@
 - 服务端已部署 `lab_workflow 19.0.2.0.7`、`lab_team_web 19.0.1.3.6`（备份 `/var/backups/lc-elc/20261128T143134Z-before-upgrade`，0 错误、服务 active）。
 - 验证：隔离 Odoo 19 **31/31**（含库存与用料单整袋意图、袋 5→0）；浏览器按袋链接自动整袋提交成功；Flutter 全量 **547 通过 / 5 跳过**、`analyze` 0 error。
 - 客户端 `1.4.3+29` 三端已构建、签名并原子切换 stable（源提交 `58fd7c2`，备份 `/opt/odoo/backups/client-stable-before-1.4.3-29-vukxc85v`）；正式域名三份清单验签通过，大小为 37,765,326 / 108,173,292 / 16,503,235 B。登记 `maintenance/registry/client-update-1.4.3-29.json`。真机下载与覆盖安装未验收。
+- EDA 插件 `4.3.0` 已构建并核验：`plugins/jlc-eda/releases/4.3.0/lab-inventory-odoo_v4.3.0.eext`（107,872 B，SHA-256 `5ff5d0a5…8e2c`），含「项目用料」页签与两条 bearer 端点；166 单元 + 18 包测试、`verify-package` PASS。真实 EDA 宿主安装与提交未验收。
 
 ## 2026-11-28 项目用料 P0 已部署；整袋领取上线
 

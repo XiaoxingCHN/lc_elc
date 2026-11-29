@@ -7,7 +7,7 @@
   - **不自动选项目、不自动选替代料**：项目必须由操作员从服务端返回的权限内列表选择，或填写新项目名称；对比表里勾选的替代料只写入 `substitute_note` 留痕，不改写所申请的物料身份。
   - 复用 EDA 密钥 bearer 传输与面板桥接；请求带 `source=eda`、`source_ref`、`snapshot_hash` 与 `request_key`。结果未知时保存同一请求号，重开面板后可「原样重试」；网络/超时不会显示已提交。
   - 新增 bearer 端点调用：`POST /lab/api/eda/projects/list`、`POST /lab/api/eda/requisitions/submit`（参数/返回与 P0 契约一致）。
-- **未构建/未部署**：源码版本 4.3.0；`build/`、`releases/` 下的 4.2.0 成品未重新生成，发布前需走 `tools/release.py` 冻结与构建。
+- **成品**：`releases/4.3.0/lab-inventory-odoo_v4.3.0.eext`（107,872 B，SHA-256 `5ff5d0a5…8e2c`）与 bundle（113,152 B，`b529d2c6…7360`）。166 单元 + 18 包测试通过，`verify-package` PASS；未在真实 EDA 宿主安装验收。
 
 ## 4.2.0
 
