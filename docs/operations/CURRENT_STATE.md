@@ -1,5 +1,11 @@
 # 当前状态与已知限制
 
+## 2026-11-29 EDA 插件 4.3.1 与 bearer 补丁
+
+- 4.3.0 独立审查发现两个阻断项并已修复：项目行按 `project_id` 过滤导致「暂无可选项目」；bootstrap 不含领用人而面板从它取，导致一键出库被拦。4.3.1 归一项目字段并分页，改调 `/lab/api/eda/borrowers`，同时对齐字段上限、去掉 bearer 包装的外层 savepoint、补 `replayed`。
+- 插件成品 `plugins/jlc-eda/releases/4.3.1/lab-inventory-odoo_v4.3.1.eext`：108,670 B，SHA-256 `f9b817d9…87cd`；168 单元 + 18 包测试、`verify-package` PASS。未在真实 EDA 宿主安装验收。
+- 服务端补丁已部署 `lab_workflow 19.0.2.0.8`、`lab_eda 19.0.1.0.4`（`lab_team_web` 仍 .6），备份 `/var/backups/lc-elc/20261129T043146Z-before-upgrade`，0 错误、服务 active；`/lab/api/eda/borrowers` 公网返回 `MISSING_TOKEN`（未带密钥的正常响应）。隔离 Odoo 31/31。源清单 r6。
+
 ## 2026-11-29 扫袋直接整袋领用（客户端 1.4.3+29）
 
 - 需求确认：仓管要**以袋为单位**领料——扫追溯袋码后直接整袋领走，不找器件、不勾选、不填数量。已按此实现。

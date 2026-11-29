@@ -45,6 +45,10 @@ WSL Ubuntu 22.04 只读 runtime + 私有 mount/PID 命名空间 + 临时 Postgre
 
 浏览器验收：Windows headless Chrome 连接隔离实例（不经过公网），管理员登录 → 队列 → 明细 → 选真实袋 `TRC00000001`（可用 5）→ 发 2。页面显示「已完成 / 已发 2 / 未发 0」，`requisitions/detail` 返回 `issued=2、state=done、can_issue=false`，`inventory/bags` 返回袋 `quantity=3、available=3`。截图与结果在 `local/build/p0-orm-20261128/browser-requisition-issued.png`、`browser-result.json`（`local/` 不进 Git）。发料成功后的状态区文本为空（动作成功、明细已刷新），未据此判失败，记录为 UI 文案待观察项。
 
+## EDA 插件 4.3.1（2026-11-29）
+
+独立审查 4.3.0 发现两个阻断：项目列表 `project_id` vs `id` 导致空列表；领用人从 bootstrap 取而该端点不含 borrowers。4.3.1 修复：项目归一与分页、`/lab/api/eda/borrowers`、字段上限对齐（mpn 120/package 80/designators 2000）、领用与提交的 bearer 包装不再套外层 savepoint、提交回放补 `replayed`。成品 `releases/4.3.1/lab-inventory-odoo_v4.3.1.eext` 108,670 B `f9b817d9…87cd`，168+18 测试与 verify PASS。服务端补丁 `19.0.2.0.8 / 19.0.1.0.4` 已部署（备份 `20261129T043146Z-before-upgrade`），r6 源清单。真实 EDA 宿主未验收。
+
 ## 扫袋直接整袋领用（2026-11-29，用户再次确认的真实操作方式）
 
 用户要的是**以袋为单位**：扫袋码后一次领走整袋，不找器件、不勾选、不填数量。此前只做了“勾选后预填数量”，未满足。
