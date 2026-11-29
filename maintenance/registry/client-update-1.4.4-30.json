@@ -1,0 +1,42 @@
+{
+  "version": "1.4.4+30",
+  "build_number": 30,
+  "release_sequence": 30,
+  "channel": "stable",
+  "source_commit": "810c8f9e7729e0d3163b660fbf8cbccb67725136",
+  "source_manifest": "maintenance/registry/source-client-1.4.4-30-20261130.json",
+  "source_tree_sha256": "ab2ed2293037c1fbd8bb1f2e32f5dc1cb7de644fbde654a9611ac69aed268e12",
+  "published_at": "2026-11-30",
+  "backup_path": "/opt/odoo/backups/client-stable-before-1.4.4-30-pod6b0iu",
+  "key_id": "release-20261019",
+  "releases": {
+    "windows": {
+      "arch": "x64",
+      "release_id": "windows-1.4.4-build30-20261130",
+      "filename": "LC_ELC-Windows-1.4.4+30-x64.zip",
+      "size": 37787900,
+      "sha256": "9c24b98883bb12d80f6380b581fb16da224123d01f5c82f8eef6beb8cb7770ab"
+    },
+    "android": {
+      "arch": "universal",
+      "release_id": "android-1.4.4-build30-20261130",
+      "filename": "LC_ELC-Android-1.4.4+30.apk",
+      "size": 108222608,
+      "sha256": "781a3d0314462426cea082a92310ee5699670de359baf386db56796270ece67e"
+    },
+    "linux": {
+      "arch": "x64",
+      "release_id": "linux-1.4.4-build30-20261130",
+      "filename": "LC_ELC-Linux-1.4.4+30.tar.gz",
+      "size": 16525778,
+      "sha256": "da1bc4d85bb05e6e7b66bb64e0cac0714aad1e9e25fb4bbf4fe6dc7729044b28"
+    }
+  },
+  "builds": {
+    "windows": "C:/lcw/client-windows-20261130T011156331104; Flutter 3.47.7, PDFIUM_LOCAL_ARCHIVE=pdfium-win-x64-5200.tgz; pub get / test / build all exit 0",
+    "android": "F:/lcw/client-android-20261130T013234435686; Flutter 3.47.7, JDK 17.0.20, AGP 9.1.0, Kotlin 2.4.0; pub get / test / assembleRelease all exit 0",
+    "linux": "WSL Ubuntu 22.04 /home/xiaoxingchn/lc-build-dual/client-linux-20261130T012742279741; Flutter 3.47.7, private libsecret sysroot, LC_PDFIUM_DIR prebuilt; three steps exit 0"
+  },
+  "tests": "flutter test on each platform: 563 passed, 5 skipped, exit 0",
+  "verification": "Three public manifests from team.l-creation.club re-fetched and verified with the registered Ed25519 public key after promotion; platform, arch, 1.4.4, build/sequence 30, filename, size, SHA-256 and source commit 810c8f9 all matched. Promoter verified every asset digest and each previous pointer was build 29 before switching; old pointers backed up at the recorded path. APK certificate SHA-256 8b4c2409604fcd6fdd65dc5344afca7bffb81f07df2c77c210bcef1a78a9ff43 equals the identity used since 1.4.0+26; versionCode 30, versionName 1.4.4, minSdk 24, targetSdk 36. Windows and Linux archives carry client-install.json 1.4.4 / build 30 at the top level; Linux main binary and update helper are 0755. Anonymous asset requests return 303 to the login gate as designed. Odoo, nginx and cloudflared active. No authenticated download, native upgrade or device install tested."
+}

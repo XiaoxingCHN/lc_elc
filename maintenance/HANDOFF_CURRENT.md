@@ -1,5 +1,6 @@
 # 当前维护交接
 
+- [生产部署与客户端 1.4.4+30 发布](handoffs/2026-11-30-deploy-and-client-1.4.4-30.md)记录 2026-11-30 三模块升级（`lab_workflow 19.0.2.0.9`、`lab_team_web 19.0.1.3.7`、`lab_eda 19.0.1.0.5`）、网关 release `p3-public-20261130-v2`、Cloudflare Tunnel 故障定位与恢复、三端 1.4.4+30 构建/签名/stable 切换与验签结果。
 - [项目用料 v2 第二段：工程资料同步与拣货队列](handoffs/2026-11-29-project-materials-v2-sync.md)记录 EDA 4.4.0「同步工程资料」面板（整工程 `.epro`/`.epro2`、BOM、位号坐标、PCB PDF）、网页工程资料列表与下载、拣货单队列/明细/取消，以及 254+18 插件测试与 28/14/34/22 服务端契约测试结果；**未部署、未在真实 EDA 宿主验收**。
 - [项目用料 P0 第一段](handoffs/2026-11-28-project-materials-p0-first-slice.md)记录模型/API、Web、EDA 4.3.0 源码、整袋领取修复、隔离 Odoo 29/29 与浏览器验收，以及 2026-11-28 生产部署（三模块 + 网关 release）和备份/回滚。
 - [PartLab 功能对照与下版计划](handoffs/2026-11-27-next-release-partlab-comparison.md)记录上次扫描的证据范围、24 项功能对照及建议排期。

@@ -1,5 +1,12 @@
 # 当前状态与已知限制
 
+## 2026-11-30 项目用料 v2 部署；客户端 1.4.4+30 上线
+
+- 生产已升级 `lab_workflow 19.0.2.0.9`、`lab_team_web 19.0.1.3.7`、`lab_eda 19.0.1.0.5`，备份 `/var/backups/lc-elc/20261129T170517Z-before-upgrade`，退出码 0、0 条 ERROR/Traceback、服务 active。新表 `lab_project_asset`、`lab_project_board`、`lab_pick_order`、`lab_pick_line` 就位，拣货单过期释放定时任务 active（5 分钟）。版本必须递增：生产原有相同版本串但缺这四个模型文件。
+- 公网网关重建为 `p3-public-20261130-v2`（146 个精确 location，`nginx -t` 通过并 reload），旧 release 保留。网页项目页、工程资料与拣货单 API 公网可达。
+- **公网中断已定位并恢复**：全站 530 由 cloudflared 缓存 Clash fake-ip 的 `198.18.0.x` 边缘地址、地址池耗尽引起，与 Odoo/nginx 无关；`systemctl restart cloudflared` 重新解析到真实边缘后四条连接全部 Registered。废弃的 `lc-bore-public`/`lc-bore-netlify` 仍在空转，排查时不要被其日志误导。
+- 客户端 `1.4.4+30` 三端已构建、签名并原子切换 stable：Windows `37,787,900 B / 9c24b988…70ab`、Android `108,222,608 B / 781a3d03…e67e`（versionCode 30、证书 `8b4c2409…ff43`）、Linux `16,525,778 B / da1bc4d8…4b28`；各端 563 通过 / 5 跳过。源提交 `810c8f9`，备份 `/opt/odoo/backups/client-stable-before-1.4.4-30-pod6b0iu`，公网三份清单验签通过。登记 `maintenance/registry/client-update-1.4.4-30.json`。真实设备下载与覆盖安装未验收；未推送远端。
+
 ## 2026-11-29 EDA 插件 4.3.1 与 bearer 补丁
 
 - 4.3.0 独立审查发现两个阻断项并已修复：项目行按 `project_id` 过滤导致「暂无可选项目」；bootstrap 不含领用人而面板从它取，导致一键出库被拦。4.3.1 归一项目字段并分页，改调 `/lab/api/eda/borrowers`，同时对齐字段上限、去掉 bearer 包装的外层 savepoint、补 `replayed`。
