@@ -1,0 +1,43 @@
+{
+  "component": "eda",
+  "version": "4.4.0",
+  "status": "candidate",
+  "source_manifest": "maintenance/registry/source-eda-4.4.0-20261129-r5.json",
+  "source_tree_sha256": "a2fccc8ec8b1d4f7e4d9e684f3f811cfd11fe62018a387e4a448aa340037871a",
+  "source_commit": "3158e540d6ea3bbdee562b963a4f74390088b5fe",
+  "build_environment": {
+    "os": "Windows 11",
+    "node": "24.13.0",
+    "npm": "11.6.2",
+    "esbuild": "0.25.10",
+    "jszip": "3.10.1"
+  },
+  "artifacts": [
+    {
+      "name": "lab-inventory-odoo_v4.4.0.eext",
+      "path": "plugins/jlc-eda/releases/4.4.0/lab-inventory-odoo_v4.4.0.eext",
+      "bytes": 131013,
+      "sha256": "f698ddbefb9b3ecf6fbcc5bdd4f8cec89dfb8d00f6d1c32fa8130f0582e3b367"
+    },
+    {
+      "name": "lab-inventory-odoo_v4.4.0-bundle.zip",
+      "path": "plugins/jlc-eda/releases/4.4.0/lab-inventory-odoo_v4.4.0-bundle.zip",
+      "bytes": 136315,
+      "sha256": "99ec893adfe97886ee487714ac8a23d6eb128eeb83b9005d8169fecc85826ed8"
+    }
+  ],
+  "verification": {
+    "rebuilt_from_current_source": "node scripts/build.mjs reproduced the published .eext byte-for-byte (f698ddbe…b367), so the artifact matches the committed source tree a2fccc8e…871a",
+    "units": 254,
+    "package_tests": 18,
+    "failures": 0,
+    "command": "npm run test:all",
+    "package_verify": "node scripts/verify-package.mjs -> PACKAGE VERIFY OK (11 files / 4 bundle files)"
+  },
+  "endpoint_reachability": "The plugin calls 26 server endpoints; 25 already had exact public locations. /lab/api/eda/catalog/value_match was missing and returned 404 publicly; added as an exact POST location in gateway release p3-public-20261130-v3 (147 locations) and re-verified: value_match now returns MISSING_TOKEN like catalog/search, variants (value_matchX, trailing slash) still 404 and GET is 403.",
+  "notes": [
+    "新增「同步工程资料」面板：整工程备份 / PCB BOM / 位号坐标 / PCB PDF。",
+    "桥接改为 JSON + base64，主模块还原 Blob 后 multipart 上传。",
+    "未在真实嘉立创 EDA 宿主安装验收；getProjectFile 的工程名参数与「工程管理 > 下载工程」权限无法离线证明。"
+  ]
+}

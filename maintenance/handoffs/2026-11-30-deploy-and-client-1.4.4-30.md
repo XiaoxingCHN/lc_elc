@@ -54,6 +54,16 @@
 - 匿名请求下载端点返回 303 到登录页，符合设计。
 - 登记 `maintenance/registry/client-update-1.4.4-30.json`。
 
+### EDA 插件 4.4.0：公网端点缺口
+
+- 插件共调用 26 个服务端端点，逐一比对后 25 个已有精确 location，只有 `/lab/api/eda/catalog/value_match` 缺失——公网返回 404，而同时 `catalog/search` 是 200。该功能是「无 C 编号器件按值+封装查本实验室库存」，每次跑 BOM 都会调用；失败只显示可重试错误块，不阻断主流程，因此验收时极难发现。
+- 该路由为 `auth='none'` + `@eda_auth`（bearer），与已放行的 `catalog/search` 同类，可安全加入白名单。网关发布 `p3-public-20261130-v3`（147 个 location），`nginx -t` 通过并 reload。
+- 复验：`value_match` 返回 `MISSING_TOKEN`（到达 Odoo、鉴权正常）；`value_matchX` 与尾斜杠仍 404，GET 仍 403，未放宽成前缀。
+- 新增契约测试 `test_every_eda_bearer_route_is_reachable`：从 `lab_eda_api.py` 的 `auth='none'` 路由反查白名单，共 23 条。已实测「删掉该 location 即失败、恢复即通过」，不是空转测试。网关 35 项、配置 22 项全过。
+- 插件包从当前源码 `node scripts/build.mjs` 重建，`.eext` 与已发布产物逐字节一致（`f698ddbe…b367`），说明产物确实对应提交 `3158e54` 的源码树；254 单元 + 18 包测试、`PACKAGE VERIFY OK`。登记 `artifact-eda-4.4.0-20261130.json`。
+- 服务端源码清单随之重冻为 `source-server-value-match-20261130-r9.json`。
+- **插件没有任何自动分发渠道**（网关 0 条 eext 路由，网页无下载入口），只能手动把 `.eext` 交给使用者导入。
+
 ## 剩余工作与阻塞
 
 1. **EDA 插件 4.4.0 真实宿主验收**（唯一实质阻塞）：确认 `getProjectFile` 在本机 EDA 版本返回文件，且已授予「工程管理 > 下载工程」。
@@ -73,5 +83,5 @@
 ## 生产状态和回滚
 
 - 服务端回滚：`/var/backups/lc-elc/20261129T170517Z-before-upgrade`（数据库、filestore、旧模块源码）。
-- 网关回滚：`/var/lib/lc-elc-bore/releases/p3-public-20261130-v2/rollback-lc-bore-public.conf.before`，把 include 指回 `p3-public-20261128-p0` 后 `nginx -t && systemctl reload nginx`。
+- 网关回滚：现行为 `p3-public-20261130-v3`，其 `rollback-lc-bore-public.conf.before` 指向 v2。回滚把 include 改回 `p3-public-20261130-v2/gateway.conf`（或更早的 `p3-public-20261128-p0`），再 `nginx -t && systemctl reload nginx`。**注意**：`nginx -t` 必须用 root 执行，`hbut` 读不到 letsencrypt 证书会报 `Permission denied`，那是权限问题不是配置错误。
 - 客户端回滚：旧指针备份 `/opt/odoo/backups/client-stable-before-1.4.4-30-pod6b0iu`（含 `.sha256`）。注意已见过 seq 30 的客户端会拒绝 seq 29，回滚需用更高 build 修复而不是降序。

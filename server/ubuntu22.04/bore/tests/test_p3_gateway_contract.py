@@ -518,6 +518,27 @@ class P3AllowlistSourceSyncTest(unittest.TestCase):
                 line = location_for(route)
                 self.assertIsNotNone(line, route)
                 self.assertIn("limit_except POST { deny all; }", line)
+
+    def test_every_eda_bearer_route_is_reachable(self):
+        """EDA 插件调用的每个 bearer 端点都必须有精确 location。
+
+        插件只带 Authorization: bearer，公网网关漏一条就是 404。4.4.0 的
+        catalog/value_match 就是这样漏掉的：插件每次跑 BOM 都报错，但主流程
+        还能走，所以很难在验收时发现。这里从后端路由直接比对，不再靠人工清单。
+        """
+        path = ODOO_ADDONS / "lab_eda" / "controllers" / "lab_eda_api.py"
+        if not path.is_file():
+            self.skipTest("找不到 lab_eda/controllers/lab_eda_api.py")
+        text = path.read_text(encoding="utf-8")
+        discovered = sorted(re.findall(
+            r"@http\.route\(API \+ '(/[^']+)',\s*type='jsonrpc',\s*auth='none'", text))
+        self.assertTrue(discovered, "未发现任何 auth='none' 的 EDA 路由")
+        for route in discovered:
+            full = "/lab/api/eda" + route
+            with self.subTest(route=full):
+                line = location_for(full)
+                self.assertIsNotNone(line, full + " 缺少公网 location")
+                self.assertIn("limit_except POST { deny all; }", line)
         # /lab/api/asset 仍是 GET/HEAD（不在 catalog_api.py，改由 asset_cache.py 提供）
         self.assertIn("limit_except GET HEAD", location_for("/lab/api/asset") or "")
 

@@ -237,6 +237,9 @@ server {
     location = /lab/api/eda/catalog/detail { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/eda/catalog/categories { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/eda/catalog/equivalents { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    # 无 C 编号器件按「值 + 封装」查本实验室库存；与 catalog/search 同为 auth='none' + @eda_auth。
+    # 漏登记时插件每次跑 BOM 都会在公网拿到 404，面板出现一个永远重试失败的错误块。
+    location = /lab/api/eda/catalog/value_match { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/eda/projects/list { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/eda/projects/create { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/eda/projects/boards { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
