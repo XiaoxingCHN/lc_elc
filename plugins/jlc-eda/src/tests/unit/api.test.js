@@ -82,10 +82,10 @@ test('projectsList trims the query and targets the EDA bearer endpoint', async (
   await api.projectsList({ query: '  电源板  ' });
   assert.deepEqual(client.calls[0], {
     path: '/lab/api/eda/projects/list',
-    params: { query: '电源板' },
+    params: { query: '电源板', limit: 100 },
   });
   await api.projectsList();
-  assert.deepEqual(client.calls[1].params, { query: '' });
+  assert.deepEqual(client.calls[1].params, { query: '', limit: 100 });
 });
 
 test('requisitionSubmit normalizes rows, forces source=eda and keeps the request key', async () => {
@@ -209,8 +209,25 @@ test('projectsList uses the EDA bearer endpoint and trims the query', async () =
   await api.projectsList({ query: '  电源板  ' });
   assert.deepEqual(client.calls[0], {
     path: '/lab/api/eda/projects/list',
-    params: { query: '电源板' },
+    params: { query: '电源板', limit: 100 },
   });
+});
+
+test('projectsList forwards the paging cursor', async () => {
+  const client = makeClient();
+  const api = createLabApi(client);
+  await api.projectsList({ query: '', cursor: '42' });
+  assert.deepEqual(client.calls[0], {
+    path: '/lab/api/eda/projects/list',
+    params: { query: '', limit: 100, cursor: '42' },
+  });
+});
+
+test('borrowers uses the EDA bearer endpoint', async () => {
+  const client = makeClient();
+  const api = createLabApi(client);
+  await api.borrowers();
+  assert.deepEqual(client.calls[0], { path: '/lab/api/eda/borrowers', params: {} });
 });
 
 test('requisitionSubmit posts the frozen snapshot to the EDA bearer endpoint', async () => {

@@ -92,9 +92,9 @@ export function validateRequisitionRows(rows) {
     if (templateId) output.product_template_id = templateId;
     const texts = [
       ['name', 200],
-      ['mpn', 200],
-      ['package', 100],
-      ['designators', 500],
+      ['mpn', 120],
+      ['package', 80],
+      ['designators', 2000],
       ['substitute_note', 500],
     ];
     for (const [field, max] of texts) {

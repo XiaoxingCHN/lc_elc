@@ -65,6 +65,11 @@ export function createLabApi(client) {
     return client.call('/lab/api/eda/bootstrap', {});
   }
 
+  /** 可选领用人；普通操作员只拿到自己，管理员拿到全公司账号。 */
+  async function borrowers() {
+    return client.call('/lab/api/eda/borrowers', {});
+  }
+
   async function locations() {
     return client.call('/lab/api/eda/inventory/locations', {});
   }
@@ -187,13 +192,16 @@ export function createLabApi(client) {
   /**
    * 当前账号可见的项目列表。服务端按记录规则过滤，插件不做权限推断。
    *
-   * 返回数据形如 `{projects: [{id, name, owner_name?, ...}]}`；插件也容忍
-   * 直接返回数组的等价写法。
+   * 返回数据形如 `{projects: [{project_id, name, ...}], next_cursor}`；
+   * 插件把 project_id 归一为 id，也容忍直接返回数组的等价写法。
    */
   async function projectsList(params = {}) {
-    return client.call(PROJECTS_LIST_PATH, {
+    const payload = {
       query: String(params.query || '').trim(),
-    });
+      limit: clampLimit(params.limit, 100),
+    };
+    if (params.cursor) payload.cursor = String(params.cursor);
+    return client.call(PROJECTS_LIST_PATH, payload);
   }
 
   /**
@@ -222,7 +230,7 @@ export function createLabApi(client) {
   }
 
   return {
-    search, detail, categories, equivalents, valueMatch, bootstrap, locations, issue,
-    projectsList, requisitionSubmit,
+    search, detail, categories, equivalents, valueMatch, bootstrap, borrowers,
+    locations, issue, projectsList, requisitionSubmit,
   };
 }

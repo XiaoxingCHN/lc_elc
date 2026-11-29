@@ -48,7 +48,7 @@ import {
   requisitionNumber,
 } from '../shared/requisition.js';
 
-const VERSION = '4.3.0';
+const VERSION = '4.3.1';
 
 const TABS = [
   { id: 'inventory', label: '器件库' },
@@ -227,6 +227,7 @@ const state = {
   bootstrap: null,
   bootstrapError: null,
   bootstrapLoading: false,
+  borrowers: [],
   inventory: {
     initialized: false,
     loading: false,
@@ -596,6 +597,21 @@ async function loadBootstrap() {
     const data = await call('inventory.bootstrap');
     state.bootstrap = data;
     state.bootstrapError = null;
+    try {
+      const people = await call('borrowers');
+      const list = people && Array.isArray(people.borrowers) ? people.borrowers : [];
+      state.borrowers = list;
+    } catch (error) {
+      state.borrowers = [];
+    }
+    if (!state.borrowers.length && data && data.user) {
+      state.borrowers = [{
+        id: data.user.id,
+        name: data.user.name,
+        login: data.user.login,
+        is_self: true,
+      }];
+    }
   } catch (error) {
     state.bootstrapError = error;
   } finally {
@@ -1501,7 +1517,7 @@ function renderMaterials() {
   const m = state.materials;
   const bom = state.bom;
   const built = buildRequisitionRows(bom.rows || []);
-  const borrowers = (state.bootstrap && state.bootstrap.borrowers) || [];
+  const borrowers = state.borrowers || [];
 
   dom.view.appendChild(
     el('section', { class: 'panel' }, [
@@ -1735,9 +1751,22 @@ async function loadProjects() {
   m.projectsError = null;
   render();
   try {
-    const data = await call('projects.list', { query: '' });
-    const list = Array.isArray(data && data.projects) ? data.projects : Array.isArray(data) ? data : [];
-    m.projects = list.filter((project) => project && project.id);
+    const collected = [];
+    let cursor = null;
+    for (let page = 0; page < 20; page += 1) {
+      const data = await call('projects.list', { query: '', limit: 100, cursor });
+      const list = Array.isArray(data && data.projects)
+        ? data.projects
+        : Array.isArray(data) ? data : [];
+      for (const project of list) {
+        if (!project) continue;
+        const id = project.project_id !== undefined ? project.project_id : project.id;
+        if (id) collected.push({ ...project, id });
+      }
+      cursor = data && data.next_cursor ? data.next_cursor : null;
+      if (!cursor) break;
+    }
+    m.projects = collected;
     m.projectsLoaded = true;
     // Never auto-select. Drop a stale selection that is no longer accessible.
     if (m.projectId && !m.projects.some((project) => String(project.id) === String(m.projectId))) {
@@ -1990,8 +2019,7 @@ function applyOutboundOutcome(out, outcome, options = {}) {
 
 async function confirmBomOutbound() {
   const out = state.bom.outbound;
-  const bootstrap = state.bootstrap || {};
-  const borrowers = Array.isArray(bootstrap.borrowers) ? bootstrap.borrowers : [];
+  const borrowers = state.borrowers || [];
   if (!borrowers.length) {
     toast('没有可用的领用人，请先刷新连接或确认权限。', 'error');
     return;
@@ -2541,6 +2569,7 @@ async function saveConnection() {
       '（' + ((result.session && result.session.username) || '') + '）';
     state.bootstrap = null;
     state.bootstrapError = null;
+    state.borrowers = [];
     resetMaterialsForAccount();
     toast('已连接', 'ok');
     void loadBootstrap();
@@ -2564,6 +2593,7 @@ async function logout() {
     state.init.session = state.session;
     state.bootstrap = null;
     state.bootstrapError = null;
+    state.borrowers = [];
     resetMaterialsForAccount();
     settings.hasToken = false;
     settings.message = '已断开，本机保存的密钥已清除。';
