@@ -9,9 +9,10 @@
 安装包目录由 Git 忽略，只有明确创建 GitHub Release 并上传附件后才会出现在该入口。
 Odoo 的应用内更新从正式域名读取另一套已签名清单，状态见[当前状态](CURRENT_STATE.md)。
 
-**远端最后一次推送是 `7bf6433`（2026-11-23，`feat/receipt-param-search`）。** 之后本地又累积了
-19 个提交（项目用料 v2、1.4.4+30、网关 v3、文档重构）尚未推送。`AGENTS.md` 禁止自创远端或
-未经授权推送；推分支、发 Release 都需要用户当轮明确指示。
+**2026-11-30 已把全部本地提交快进合并到 `main` 并推送（`3b3229d`），随后删除所有已合入的
+本地与远端分支，仓库现在只有 `main`。** 首次云端 CI 尚未运行过。
+
+`AGENTS.md` 禁止自创远端或未经授权推送；开新分支、发 Release 都需要用户当轮明确指示。
 
 ## 对外发布前
 
@@ -24,11 +25,17 @@ Odoo 的应用内更新从正式域名读取另一套已签名清单，状态见
 
 ## 推送流程（用户授权后）
 
+仓库约定只保留 `main` 一条长期分支：功能改动在临时分支或 worktree 上完成后合回 `main`，
+合完即删，不留并行分支。
+
 1. 检查 `git status`、`git diff --cached --stat`，运行 `python tools/repo_check.py`；
    确认 local、数据库、签名、SDK 和发布大文件没有被暂存。
-2. 使用既有 `origin`，不新建远端；不改 main、不强推。
-3. `git push -u origin <branch>`；如有基线 tag，检查后显式 `git push origin <tag>`。
-4. 记录推送的提交、源清单与 repo_check 结果。本地检查通过不代表云端 CI 或生产验收通过。
+2. 使用既有 `origin`，不新建远端；不改写已推送的 `main`，不强推。
+3. 功能分支合入用快进（`git merge --ff-only`），保持历史线性。
+4. `git push origin main`；如有基线 tag，检查后显式 `git push origin <tag>`。
+5. 合入后删除临时分支：`git branch -d <branch>`、`git push origin --delete <branch>`，
+   并移除对应 worktree（`git worktree remove`）。
+6. 记录推送的提交、源清单与 repo_check 结果。本地检查通过不代表云端 CI 或生产验收通过。
 
 ## 在另一台机器恢复
 
