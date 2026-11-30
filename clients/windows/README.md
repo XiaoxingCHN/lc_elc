@@ -10,4 +10,4 @@
 
 插件符号链接错误时，使用dependencies/ensure_plugin_junctions.ps1并显式传-Project（当前新构建worktree）和-PubCache，不能无视pubget失败。PDF打印需要同包插件DLL/Pdfium/CRT，不能按‘附件’删除。
 
-`1.4.0+26` 的完整构建与首帧证据见[正式发布交接](../../maintenance/handoffs/2026-11-23-client-stable-release.md)。精臣实物打印和完整升级待复测。完整构建说明见[客户端开发](../../docs/development/CLIENT.md)。
+`1.4.0+26` 的完整构建与首帧证据见[正式发布交接](../../docs/operations/CURRENT_STATE.md)。精臣实物打印和完整升级待复测。完整构建说明见[客户端开发](../../docs/development/CLIENT.md)。

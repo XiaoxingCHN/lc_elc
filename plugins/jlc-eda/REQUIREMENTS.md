@@ -6,7 +6,7 @@
 
 BOM 按当前工程、图页或选中范围对比实验室可用量。立创 C 编号用于关联，本地档案以 SN 区分；缺编号或未收录时按可用的规格、封装查库存候选，同一张表显示并由用户手动选择。连接器按实际型号查，无结果时如实显示。等效件的弱依据需要明确标注。
 
-出库预览列明库位、袋及分配数量；确认后才领用，未知结果用同一请求号重试。安装和验收边界见 [README](README.md) 与[跨端审查](../../maintenance/audit/2026-11-23-client-eda-alignment.md)。
+出库预览列明库位、袋及分配数量；确认后才领用，未知结果用同一请求号重试。安装和验收边界见 [README](README.md) 与[跨端审查](../../docs/operations/CURRENT_STATE.md)。
 
 ## 历史需求（2026-11-19）
 
@@ -67,7 +67,7 @@ EDA 插件只在“画原理图/PCB 的时候”提供价值：
 实现位置：`lab_inventory/tools/equivalent_match.py`（判定，纯逻辑）、
 `lab.catalog.item.equivalents()` + `/lab/api/catalog/equivalents`（检索，批量）、
 `src/shared/bom.js` + `src/iframe/app.js`（候选栏与勾选）。
-设计文档：`maintenance/tasks/2026-11-20-eda-persist-login-and-equivalents-design.md` §4。
+设计文档：`docs/architecture/AUTH_AND_EQUIVALENCE.md` 第二节。
 
 现实情况：原理图里选的立创器件（如 `C14663` 0.1uF 0402 三星）与实验室实际登记的可能不是同一个 C 编号（如 `C1525` 0.1uF 0402 国巨）。电阻、电容、连接器尤其常见——**型号/规格相同、品牌或立创编号不同**。
 

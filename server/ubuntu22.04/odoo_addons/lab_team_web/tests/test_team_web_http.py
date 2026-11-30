@@ -11,7 +11,7 @@
         -d <isolated_test_db> -i lab_team_web --test-enable \
         --test-tags /lab_team_web:post_install --stop-after-init
 
-覆盖契约见 maintenance/audit/team-web-phase1-test-plan.md 的 L2 矩阵。
+覆盖契约见 docs/architecture/TEAM_WEB_AUTH_CONTRACT.md 的权限与路由矩阵。
 数据依赖（某个 lcsc 编号是否已采集/有本地档案）不做硬编码断言。
 """
 import json

@@ -2,7 +2,7 @@
 
 Status: accepted
 
-Audit evidence: 2026-11-04 只读审计，见 `maintenance/audit/2026-11-04-catalog-parameter-audit.md`。
+Audit evidence: 2026-11-04 只读审计，见 `docs/adr/0001-parameter-keyword-search.md`。
 
 ## Context
 

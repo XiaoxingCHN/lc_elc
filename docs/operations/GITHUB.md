@@ -2,7 +2,7 @@
 
 ## 当前发布状态
 
-2026-11-23 通过 GitHub API 核对，仓库为公开可见。[客户端 Release](https://github.com/XiaoxingCHN/lc_elc/releases/tag/client-v1.4.0%2B26) 已提供 Linux x64 安装包和 SHA-256 校验文件，标签指向实际构建提交 `d98c73a`。现有 Windows、Android 含第三方打印运行时，继续通过登录后的 stable 通道分发。EDA `4.2.0` 使用独立扩展包。 [公开发行交接](../../maintenance/handoffs/2026-11-23-client-github-release.md)安装包目录由 Git 忽略，只有明确创建 GitHub Release 并上传附件后才会显示在该入口。Odoo 的应用内更新从正式域名读取另一套已签名清单，状态见[更新通道交接](../../maintenance/handoffs/2026-11-23-client-stable-release.md)。
+2026-11-23 通过 GitHub API 核对，仓库为公开可见。[客户端 Release](https://github.com/XiaoxingCHN/lc_elc/releases/tag/client-v1.4.0%2B26) 已提供 Linux x64 安装包和 SHA-256 校验文件，标签指向实际构建提交 `d98c73a`。现有 Windows、Android 含第三方打印运行时，继续通过登录后的 stable 通道分发。EDA `4.2.0` 使用独立扩展包。 [公开发行交接](../../docs/operations/GITHUB.md)安装包目录由 Git 忽略，只有明确创建 GitHub Release 并上传附件后才会显示在该入口。Odoo 的应用内更新从正式域名读取另一套已签名清单，状态见[更新通道交接](../../docs/operations/CURRENT_STATE.md)。
 
 手动分发可将三端安装包放在客户端 Release，将 `.eext` 和发行 ZIP 放在 EDA Release。分别记录版本、精确来源和 SHA-256，公开上传前核对包内的第三方运行时及现有分发授权。Android 的 APK 签名与服务器清单签名用途不同。
 

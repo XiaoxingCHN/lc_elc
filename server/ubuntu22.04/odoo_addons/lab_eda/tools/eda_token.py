@@ -3,7 +3,7 @@
 
 不依赖 Odoo，可离线测试。Odoo 模型 ``lab.eda.token`` 只负责持久化与权限。
 
-设计要点（见 ``maintenance/tasks/2026-11-21-eda-api-token-design.md`` §3）：
+设计要点（见 ``docs/architecture/AUTH_AND_EQUIVALENCE.md`` 第一节）：
 
 * 明文 token **只在发放时出现一次**，库里只存 sha256 哈希；
 * 比对用 ``hmac.compare_digest``，避免时序侧信道；

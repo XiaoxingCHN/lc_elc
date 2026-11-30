@@ -1,6 +1,6 @@
 # 客户端开发与环境恢复
 
-当前共享源码与本机成品为 `1.4.0+26`，stable 状态见[发布交接](../../maintenance/handoffs/2026-11-23-client-stable-release.md)。仓位树只在仓位速览请求 `with_tree`，普通作业的库位选择器仍读取内部库位。
+当前共享源码与本机成品为 `1.4.0+26`，stable 状态见[发布交接](../../docs/operations/CURRENT_STATE.md)。仓位树只在仓位速览请求 `with_tree`，普通作业的库位选择器仍读取内部库位。
 
 ## 改哪里
 

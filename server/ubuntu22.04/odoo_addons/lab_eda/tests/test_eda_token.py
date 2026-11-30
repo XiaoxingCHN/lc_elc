@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """``lab.eda.token``：EDA 插件的 API Token。
 
-规则来自 ``maintenance/tasks/2026-11-21-eda-api-token-design.md`` §3：
+规则来自 ``docs/architecture/AUTH_AND_EQUIVALENCE.md`` 第一节：
 
 * Token 绑定到**具体用户**；出库时 ``env.uid`` 就是那个人（``actor_id`` 不会变成管理员）。
 * **只存哈希**，明文只在发放时出现一次。

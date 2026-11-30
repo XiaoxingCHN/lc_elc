@@ -22,7 +22,7 @@
 - **P2（真实Odoo隔离验收）**：P2 127/0/0/0，exit 0；浏览器28/0，P1 116/0，hook7/0；lab_team_web19.0.1.0.5、lab_catalog19.0.2.0.5候选未部署。
 - **仍未验证**：真实公网节点、标准 443 公网入口、生产部署与生产升级、真机。均不构成公网开放授权。
 
-本轮已收口。新快照：[source-server-p2-evidence-hardened-20261027.json](../../../maintenance/registry/source-server-p2-evidence-hardened-20261027.json)；详见[审计](../../../maintenance/audit/bore-p2-evidence-hardening-20261027.md)与[交接](../../../maintenance/handoffs/2026-10-27-p2-evidence-hardening.md)。
+本轮已收口。证据快照：[source-server-p2-evidence-hardened-20261027.json](../../../maintenance/registry/source-server-p2-evidence-hardened-20261027.json)（该轮的逐项审计叙述已归档进 TOMC 记忆 `lc-elc-production-state-2026-11-30`）。
 
 ## 组件
 
@@ -131,7 +131,7 @@ bash server/ubuntu22.04/bore/scripts/run-p2-isolated.sh
 python3 -m unittest discover -s server/ubuntu22.04/bore/tests -p "test_*.py"
 ```
 
-本轮已收口。新快照：[source-server-p2-evidence-hardened-20261027.json](../../../maintenance/registry/source-server-p2-evidence-hardened-20261027.json)；详见[审计](../../../maintenance/audit/bore-p2-evidence-hardening-20261027.md)与[交接](../../../maintenance/handoffs/2026-10-27-p2-evidence-hardening.md)。
+本轮已收口。证据快照：[source-server-p2-evidence-hardened-20261027.json](../../../maintenance/registry/source-server-p2-evidence-hardened-20261027.json)（该轮的逐项审计叙述已归档进 TOMC 记忆 `lc-elc-production-state-2026-11-30`）。
 
 ## 使用
 

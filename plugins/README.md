@@ -4,4 +4,4 @@
 
 4.x 使用 Odoo 的 `lab_eda` 模块直接鉴权。插件没有本机安装服务或 Node 运行时要求。旧 3.x 的桥接资料用于历史维护。EDA 负责器件查询、原理图或 PCB 的 BOM 库存对比、手动选替代料和按袋领用。Web 与 Flutter 继续负责日常库存管理。
 
-[插件安装说明](jlc-eda/README.md) · [成品索引](../releases/README.md) · [构建与验收交接](../maintenance/handoffs/2026-11-23-client-eda-alignment.md)。
+[插件安装说明](jlc-eda/README.md) · [成品索引](../releases/README.md) · [构建与验收交接](../docs/operations/CURRENT_STATE.md)。

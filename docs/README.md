@@ -1,29 +1,43 @@
 # 文档导航
 
+## 现状
+
 - [真实架构](architecture/OVERVIEW.md)
-- [当前业务需求](requirements/SCOPE.md)
-- [当前版本和已知限制](operations/CURRENT_STATE.md)
-- [当前验收缺口](operations/KNOWN_GAPS.md)
+- [业务需求基线](requirements/SCOPE.md)
+- [当前版本和生产状态](operations/CURRENT_STATE.md)
+- [验收缺口](operations/KNOWN_GAPS.md)
 - [当前维护交接](../maintenance/HANDOFF_CURRENT.md)
-- [历史文档索引](../maintenance/HISTORY.md)
+- [术语表](../GLOSSARY.md)
+
+## 契约与设计
+
+- [认证与等效件判定](architecture/AUTH_AND_EQUIVALENCE.md)
+- [TEAM_WEB 认证与路由契约](architecture/TEAM_WEB_AUTH_CONTRACT.md)
+- [TEAM_WAREHOUSE API 契约](architecture/TEAM_WAREHOUSE_API_CONTRACT.md)
+- [参数关键词检索决策](adr/0001-parameter-keyword-search.md)
+
+## 开发与运维
+
 - [新机器准备](development/BOOTSTRAP.md)
 - [人机开发流程](development/WORKFLOW.md)
-- [客户端](development/CLIENT.md)与[Odoo开发](development/SERVER.md)
-- [API维护](development/API.md)
+- [客户端](development/CLIENT.md)、[Odoo 开发](development/SERVER.md)
+- [API 维护](development/API.md)
 - [发布与追溯](development/RELEASE.md)
-- [当前成品与通道](../releases/README.md)
-- [应用内更新发布交接](../maintenance/handoffs/2026-11-23-client-stable-release.md)
+- [应用内更新实现契约](development/CLIENT_UPDATE_IMPLEMENTATION.md)
+- [两阶段入库实现](development/TWO_STAGE_RECEIPT_IMPLEMENTATION.md)
 - [服务器维护和回滚](operations/SERVER.md)
-- [GitHub准备与恢复](operations/GITHUB.md)
-- [目录决策](decisions/0001-archive-layout.md)
-- [本次归档任务书](plans/ARCHIVE_TASK.md)
+- [GitHub 准备与恢复](operations/GITHUB.md)
+- [当前成品与通道](../releases/README.md)
+- [工程目录权威说明](architecture/PROJECT_LAYOUT.md)
 
-## 未来规划
+## Agent 约定
 
-- [项目用料 P0 契约](requirements/PROJECT_MATERIALS_P0_CONTRACT.md) · 第一段源码实施中，未部署。
-- [下版功能计划 · PartLab 与现有库存对照](requirements/NEXT_RELEASE_PARTLAB_COMPARISON.md) · 待评审。
-- [项目用料与到货跟踪](requirements/NEXT_RELEASE_PROJECT_MATERIALS_PLAN.md) · P0 第一段实施中，发袋与采购待做。
-- [本地库与立创库联合检索策划](requirements/NEXT_RELEASE_CATALOG_SEARCH_PLAN.md) · 同 C 号合并已上线，同类浏览分组和持久缩略图仍待实施。
-- [打印接口与精臣功能包](requirements/OPTIONAL_PRINTER_PACK_PLAN.md) · 暂缓。计划将精臣直打拆成独立功能包，公开其他打印机的接入协议。
+- [领域文档](agents/domain.md)
+- [任务单约定](agents/issue-tracker.md)
+- [Triage 标签](agents/triage-labels.md)
 
-原始长文档在local/archive/docs-original，可能过时，不应替代上述当前说明。API契约如果与源发生冲突以已测试服务端实际实现为准，修改者需同步维护契约与消费者。
+## 说明
+
+历史逐日记录、已完成的计划与旧审计叙述已移出仓库，归档进 TOMC 记忆
+（`lc-elc-*` notebooks，`.tomc/` 已 Git 排除）。API 契约若与源码冲突，
+以已测试的服务端实际实现为准，修改者需同步维护契约与消费者。

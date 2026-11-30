@@ -10,7 +10,7 @@
 | Linux 平台 | `1.4.0+26` 原生构建和 WSLg 首帧 | SecretService 登录恢复、实体打印 |
 | 发布渠道 | 本机成品和服务器 stable 已登记 | GitHub 已发布 Linux 客户端。Windows 和 Android 原包的精臣组件公开再分发待确认 |
 
-详见[正式应用内发布](../../maintenance/handoffs/2026-11-23-client-stable-release.md)、[跨端审查](../../maintenance/audit/2026-11-23-client-eda-alignment.md)及[当前状态](CURRENT_STATE.md)。
+详见[正式应用内发布](../../docs/operations/CURRENT_STATE.md)、[跨端审查](../../docs/operations/CURRENT_STATE.md)及[当前状态](CURRENT_STATE.md)。
 
 ## 2026-10-19 归档时的维护缺口
 

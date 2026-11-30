@@ -1,6 +1,6 @@
 # 需求基线与业务边界
 
-正式站点是 `https://team.l-creation.club`。Web 和 Flutter 对库存账号使用 Odoo 会话，EDA 使用库存管理员发放的绑定密钥。日常操作由自有界面提供，实际部署和验证范围见[当前状态](../operations/CURRENT_STATE.md)。[2026-10-26 公网方案](PUBLIC_ACCESS_AND_UNIFIED_UI_PLAN.md)用于追溯当时决策。
+正式站点是 `https://team.l-creation.club`。Web 和 Flutter 对库存账号使用 Odoo 会话，EDA 使用库存管理员发放的绑定密钥。日常操作由自有界面提供，实际部署和验证范围见[当前状态](../operations/CURRENT_STATE.md)。公网入口已于 2026-11-30 定为 Cloudflare Tunnel → 本机 nginx → Odoo，早期 bore/Netlify 方案仅作历史决策保留在 TOMC 记忆里。
 
 ## 已确认流程
 

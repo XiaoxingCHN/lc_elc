@@ -5,7 +5,7 @@ Odoo 19 模块。为战队仓库提供**独立于原生 WebClient** 的管理前
 
 ## 版本与状态
 
-源码候选 **19.0.1.3.6**（项目管理中心/多子板/占用与缺料），生产仍为 **19.0.1.3.4**；配套候选 `lab_workflow 19.0.2.0.8`。正式入口 `https://team.l-creation.club`。器件检索同时查询实验室与立创并按 C 号合并，库位树支持逐级展开、按库码或路径搜索，库存管理员可更改上级。管理页还维护账号、EDA 密钥及立创开放平台配置。生产发布记录和验收范围见[库位树交接](../../../../maintenance/handoffs/2026-11-22-warehouse-location-tree.md)及[运维状态](../../../../docs/operations/CURRENT_STATE.md)。模块版本单独管理。
+生产版本 **19.0.1.3.7**（项目管理中心/多子板/占用与缺料），配套 `lab_workflow 19.0.2.0.9`。正式入口 `https://team.l-creation.club`。器件检索同时查询实验室与立创并按 C 号合并，库位树支持逐级展开、按库码或路径搜索，库存管理员可更改上级。管理页还维护账号、EDA 密钥及立创开放平台配置。生产发布记录和验收范围见[运维状态](../../../../docs/operations/CURRENT_STATE.md)。模块版本单独管理。
 
 ## P3 历史路由基线（2026-10-28）
 
@@ -39,7 +39,7 @@ Odoo 19 模块。为战队仓库提供**独立于原生 WebClient** 的管理前
 | requisitions_mine | `/team/lab/my-requisitions` | lab 角色 | `requisitions/mine`、`requisitions/detail`、`requisitions/cancel` |
 | requisitions | `/team/lab/requisitions` | manager | `requisitions/list`、`requisitions/detail`、`requisitions/cancel` |
 
-- 契约见 [`PROJECT_MATERIALS_P0_CONTRACT.md`](../../../../docs/requirements/PROJECT_MATERIALS_P0_CONTRACT.md)；
+- 契约已归档进 TOMC 记忆 `lc-elc-project-materials-v2`（仓库内不再保留 P0 契约原文）；
   接口路径同时登记在 `controllers/common.py` 的 `WORKFLOW_ENDPOINTS`，实现由 `lab_workflow` 业务切片提供。
 - 列表显示单号、项目、套数、状态、发料进度与提交人/领用人；展开明细显示逐行
   `qty_required` / `qty_issued` / `qty_cancelled` / 未发（缺料）与行状态。
@@ -171,7 +171,7 @@ odoo-bin ... -d <isolated_db> -u lab_team_web --test-enable \
   本文件随 server 源码进入冻结树；快照的 `file_count` / `tree_sha256` 仅记录于仓库 registry 与正式交接，不回填本文件以免改变已冻结的源树。
 - 生产仍是 19.0.1.0.5；本模块 `views/*.xml` 变更必须 `-u lab_team_web` 才生效。
 - 不等价声明：隔离 runtime 为 Python **3.10.12**，生产为 **3.12.15**；本表结果不能写成"生产等价通过"。
-- 详细证据与未验证项见 `maintenance/handoffs/2026-10-28-p3-web-workflows.md`。
+- 详细证据与未验证项见 `docs/operations/CURRENT_STATE.md`。
 
 ## 已知限制
 

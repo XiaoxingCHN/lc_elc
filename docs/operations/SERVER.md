@@ -1,6 +1,6 @@
 # 服务器安装、升级、备份与回滚
 
-客户端更新发布通过现有只读分发模块提供文件。切换 stable 只涉及签名清单、发行资源和平台指针，与 Odoo 模块升级分别核验。操作路径与验收见[更新发布交接](../../maintenance/handoffs/2026-11-23-client-stable-release.md)。
+客户端更新发布通过现有只读分发模块提供文件。切换 stable 只涉及签名清单、发行资源和平台指针，与 Odoo 模块升级分别核验。操作路径与验收见[更新发布交接](../../docs/operations/CURRENT_STATE.md)。
 
 当前已知环境192.168.31.105:8069、数据库LcHardwareHouse、代码/opt/odoo、配置/etc/odoo.conf；本仓库只保存非敏感定位，不保存真实配置或账号密码。2026-10-19 实测配置未显式设置 data_dir，生产实际数据根为 `/opt/odoo/.local/share/Odoo`，不能沿用先前文档或工具的 `/var/lib/odoo` 默认值。不要因读取此文自动连生产。
 
@@ -23,11 +23,11 @@
 4. 检查服务active/HTTP200、相关部署模块的安装状态和版本、用户权限、统一搜索、库存原单关系、条码PDF等真实操作范围。测试写入需明确授权，优先隔离库。
 5. 更新部署记录和release manifest。失败按备份恢复，先另备当前数据；恢复会回退备份之后所有业务写入。
 
-旧模块完整源码保存在本次配套备份的 `module-source-before-upgrade/<模块>`，该位置会在停服务之前验证位于全部 addons 扫描范围之外。不要把旧模块目录改名为 `.pre-upgrade-*` 留在 addons 根，Odoo19 会将其作为非法模块名扫描，导致升级失败。2026-10-19 本轮初次失败的旧源码已独立迁入部署目录保留；实际定位及重试结果见[本轮上线交接](../../maintenance/handoffs/2026-10-19-server-deploy.md)。
+旧模块完整源码保存在本次配套备份的 `module-source-before-upgrade/<模块>`，该位置会在停服务之前验证位于全部 addons 扫描范围之外。不要把旧模块目录改名为 `.pre-upgrade-*` 留在 addons 根，Odoo19 会将其作为非法模块名扫描，导致升级失败。初次失败的旧源码已独立迁入部署目录保留。
 
 ## 备份与回滚入口
 
-最近一次库位树模块部署的生产备份、回滚目录和内容校验见[库位树交接](../../maintenance/handoffs/2026-11-22-warehouse-location-tree.md)。以下是历史全量备份定位。
+最近一次升级（2026-11-30）的备份与回滚点见[当前状态](CURRENT_STATE.md)。以下是历史全量备份定位。
 
 20261018完整备份：`/opt/odoo/backups/module-cleanup-production-20261018T153740Z`，DB dump SHA256 `1bd86e42ca5c2055f856203d88718a0314cc14ca0f89a9e7d6efc8e784a9f310`。
 

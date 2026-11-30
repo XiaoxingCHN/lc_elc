@@ -11,7 +11,7 @@
   tools/paths.py，只执行这一个纯函数模块。
 * 同目录的 test_team_web_http.py 在缺少 odoo 时于导入阶段抛
   unittest.SkipTest，所以上面的 discover 命令仍会完整执行本文件的用例。
-* 断言对应 maintenance/audit/team-web-phase1-test-plan.md 的 L1 用例；
+* 断言对应 docs/architecture/TEAM_WEB_AUTH_CONTRACT.md 的权限与路由矩阵；
   其中 test_chinese_is_percent_encoded 是记录已知契约缺口的
   expectedFailure，不是"通过"。
 """

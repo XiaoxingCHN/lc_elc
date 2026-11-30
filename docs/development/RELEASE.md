@@ -6,7 +6,7 @@
 
 历史归档基线是客户端 `1.0.1`、EDA `3.0.3` 和服务端 `2026-10-18` 修复包。它们的历史 SHA-256 见 `maintenance/registry/releases.json`。
 
-新构建从权威源开始，写到local/build时间戳目录，不修改成品目录。三端 `1.4.0+26` 已由 `tools/build_client.py` 实际构建。手动包使用 `tools/package_client_release.py` 登记，服务器通道的桌面归档单独按 `bundle/` 布局打包并签名。实机升级仍按[发布证据](../../maintenance/handoffs/2026-11-23-client-stable-release.md)记录。
+新构建从权威源开始，写到local/build时间戳目录，不修改成品目录。三端 `1.4.0+26` 已由 `tools/build_client.py` 实际构建。手动包使用 `tools/package_client_release.py` 登记，服务器通道的桌面归档单独按 `bundle/` 布局打包并签名。实机升级仍按[发布证据](../../docs/operations/CURRENT_STATE.md)记录。
 
 ```sh
 python tools/build_client.py --platform android --dry-run

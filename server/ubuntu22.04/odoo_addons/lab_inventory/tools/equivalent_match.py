@@ -2,7 +2,7 @@
 """等效件参数比对：纯逻辑，不依赖 Odoo，可离线测试。
 
 规则来自 ``plugins/jlc-eda/REQUIREMENTS.md`` S5 与
-``maintenance/tasks/2026-11-20-eda-persist-login-and-equivalents-design.md`` §4.2。
+``docs/architecture/AUTH_AND_EQUIVALENCE.md`` 第二节。
 
 判定分三档：
 
