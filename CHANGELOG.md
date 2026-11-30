@@ -1,7 +1,7 @@
 # 变更记录
 
 只记录对外可感知的变化。逐日历史与详细证据见 TOMC 记忆与
-[本轮交接](docs/handoffs/2026-11-30-deploy-and-client-1.4.4-30.md)。
+[本轮交接](maintenance/handoffs/2026-11-30-deploy-and-client-1.4.4-30.md)。
 
 ## 2026-11-30 项目用料 v2 上线；客户端 1.4.4+30
 
