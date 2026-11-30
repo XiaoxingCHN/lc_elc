@@ -7,15 +7,21 @@ Windows / Android / Linux（共享Flutter源） ───HTTP会话───┐
 自有 Web 仓库（lab_team_web） ───Odoo 会话────────────┤
 嘉立创 EDA 专业版插件 ───EDA 密钥 → lab_eda──────────┤
                                                       ▼
-Odoo19：lab_catalog + lab_inventory + lab_workflow
+                    Cloudflare Tunnel → nginx 127.0.0.1:18443（精确 location 白名单）
+                                                      ▼
+Odoo19：lab_catalog + lab_inventory + lab_workflow + lab_team_web + lab_eda
   │ 权限由服务器会话/用户组决定；业务写入走统一库存作业方法
   ▼
-PostgreSQL：资料库、物料、库存、袋/批次追溯、领用/归还
+PostgreSQL：资料库、物料、库存、袋/批次追溯、领用/归还、项目用料、拣货单、工程资料
 
 立创中文站 → 采集器 → SQLite供应商资料快照
                         │ 独立导入服务（不是直接修改库存数量）
                         └──→ lab_catalog商品/参数/分类
 ```
+
+公网只经 nginx 的精确 `location =` 白名单放行，未登记路径一律拒绝；新增 EDA bearer 端点
+必须同时登记白名单，否则插件在公网拿到 404。契约测试会从 `lab_eda_api.py` 的 `auth='none'`
+路由反查白名单，漏一条即失败。
 
 Flutter只缓存公开资料和安全登录状态，没有第二套权威库存数据库。供应商库存是商城信息，实验室库存来自stock.quant/stock.move。UI显示隐藏不构成权限控制，所有业务仍要服务端鉴权。
 
@@ -26,10 +32,10 @@ Flutter只缓存公开资料和安全登录状态，没有第二套权威库存�
 | Flutter客户端 | clients/app | 三端共享业务、登录、统一搜索、扫码、标签预览、公开缓存 |
 | lab_catalog | server/ubuntu22.04/odoo_addons/lab_catalog | 资料导入、分类/参数筛选、统一列表与网页仓库、缓存资产 |
 | lab_inventory | 同级lab_inventory | product/stock扩展、SN和库位、库存字段与映射 |
-| lab_workflow | 同级lab_workflow | 入库/领用/原单归还、袋追溯、幂等、QR/A4标签、三档业务角色 |
-| EDA 插件 | plugins/jlc-eda/src | 主模块与 iframe，使用 EDA 密钥访问 Odoo，负责器件查询和 BOM 领用 |
+| lab_workflow | 同级lab_workflow | 入库/领用/原单归还、袋追溯、幂等、QR/A4标签、三档业务角色、项目/子板/BOM、拣货单 |
+| EDA 插件 | plugins/jlc-eda/src | 主模块与 iframe，使用 EDA 密钥访问 Odoo，负责器件查询、BOM 领用、项目用料提交与工程资料归档 |
 | lab_eda | server/ubuntu22.04/odoo_addons/lab_eda | 校验库存管理员发放的密钥，按绑定用户执行库存业务，管理员代领另记领用人 |
-| lab_team_web | server/ubuntu22.04/odoo_addons/lab_team_web | 自有网页入口、库位树和库存管理 |
+| lab_team_web | server/ubuntu22.04/odoo_addons/lab_team_web | 自有网页入口、库位树、库存管理、项目管理中心与工程资料下载 |
 | 采集器 | server/ubuntu22.04/crawler | 中文采集、去重、断点、过滤与一致性快照 |
 | 导入器 | server/ubuntu22.04/odoo_addons/lab_catalog/tools/import_catalog.py | SQLite到供应商资料模型，保留实验室库存语义 |
 | 服务编排 | services/lcsc/systemd-production | 归档的每日03:30启动/05:30停止 unit；2026-11-08 起日常更新改为按需抓取，两个夜间 timer 已停用（disabled），采集器仅作手工全量重建 |
