@@ -2,7 +2,8 @@
 
 Status: accepted
 
-Audit evidence: 2026-11-04 只读审计，见 `docs/adr/0001-parameter-keyword-search.md`。
+Audit evidence: 2026-11-04 只读审计（原 `maintenance/audit/2026-11-04-catalog-parameter-audit.md`，
+已归档进 TOMC 记忆 `lc-elc-production-state-2026-11-30`）。本 ADR 保留了当时的实测数字。
 
 ## Context
 
