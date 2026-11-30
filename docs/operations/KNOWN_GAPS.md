@@ -30,8 +30,9 @@ TOMC 记忆（`lc-elc-open-work`），本文件只列「现在还没做到的事
 - **服务器清理**：`lc-bore-public` / `lc-bore-netlify` 两个废弃 unit 仍在
   `activating auto-restart` 空转（重启计数 1500+），日志刷 `159.223.110.159:7835` 连接失败。
   现行入口是 cloudflared；这两个 unit 停用/删除需要本轮授权。
-- **首次云端 CI**：`main` 已推送（`3b3229d`），但 `.github/workflows/repository.yml` 从未在
-  GitHub 上跑过。首次运行结果需人工确认，本地 repo_check 通过不等于云端通过。
+- **CI 结果只覆盖仓库检查**：`main` 已推送，`3b3229d` 与 `7377069` 的云端 `Repository checks`
+  均为 success；但 CI 只跑 repo_check、维护单测、路由一致性和 diff 检查，不构建客户端、
+  不连生产、不跑 Odoo 模块测试。云端通过不等于业务验收。
 
 ## v2 架构图后续项（均未开始）
 
