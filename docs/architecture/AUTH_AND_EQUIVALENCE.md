@@ -72,20 +72,28 @@ def eda_auth(handler):
 ## 二、BOM 等效件判定规则
 
 代码位置：`server/ubuntu22.04/odoo_addons/lab_catalog/models/lab_catalog_item.py`
-的 `equivalents(lines, limit_per_line)`。
+的 `equivalents(lines, limit_per_line)`（每行调 `_equivalents_for_code`）；
+比对逻辑是纯函数，在 `server/ubuntu22.04/odoo_addons/lab_inventory/tools/equivalent_match.py`
+的 `compare()` / `confidence()`。
 
 对每条 BOM 行：
 
-1. 取源器件的 `package`、`category_id`、`key_pairs(parameters)`。
-2. 调 `search_unified(packages=[pkg], category_id=cat, parameters={...}, stock_only=True)`。
-   参数为空或 `param_count == 0` 时退化为 `packages=[pkg]` + `category_id`，`basis='package_category'`。
-3. 对每个候选，**排除同 C 编号**，逐项比对：
-   - **容值 / 阻值 / 精度 / 介质**：`normalize_value()` 归一化后必须完全一致，否则记入 `conflicts`。
-   - **耐压 / 功率**：解析数值比较，候选**低于**需求 → 记入 `conflicts`。
-   - 其余参数：不一致只记 `conflicts`，不直接排除（可能是无关参数）。
-4. `conflicts` 非空 → 该候选标 `confidence: 'weak'`，UI 仍展示但提示「参数有差异」。
-5. 有 `conflicts` 且冲突项属于耐压/容值/阻值 → **直接丢弃**。不能判定为等效的不猜。
-6. 按 `available` 降序，取前 `limit_per_line` 条。
+1. 按 C 编号取源器件。**资料库没有这个编号**时，退回用 EDA 给的「值 + 封装」
+   去实验室库存找候选（`_equivalents_by_value`）；值或封装缺失则 `basis='none'`、不猜。
+2. 源器件没有封装 → `basis='none'`，返回空候选。否则以 `封装 + 同分类（含祖先路径）`
+   在 `lab_catalog_item` 里取最多 400 个候选，**排除同 C 编号**。
+3. 整批只算一次库存快照（`_live_state()`）；候选必须有 `available > 0`，没库存的不展示。
+   参数一次性批量取出，避免 400 个候选变成 N+1 查询。
+4. 对每个候选 `compare(source_params, candidate_params)`，返回 `matched / conflicts / hard / compared`：
+   - **容值 / 阻值**（`_IDENTITY_KEYS`）：归一化后必须完全一致，否则记为**硬冲突**（`hard=True`）。
+   - **耐压 / 工作电压 / 功率**：解析数值比较，候选低于需求或不覆盖需求区间 → 硬冲突。
+     工作电压是**区间**，候选必须完整覆盖需求区间，只看下限会让 `2.0V~2.5V` 冒充 `1.71V~3.63V`。
+   - **精度 / 介质**：不一致只记软冲突，不置 `hard`。
+   - `compared` 记录实际比对过的关键参数个数；为 0 表示无从判定。
+5. `confidence()` 的映射：`hard` 或 `compared == 0` → `None`（**直接丢弃**）；
+   有软冲突 → `weak`（展示但提示参数有差异）；无冲突 → `strong`。
+   唯一例外：源器件本身没有参数可比（`basis='package_category'`）且不 hard 时降级为 `weak`。
+6. 按可用量降序，取前 `limit_per_line` 条（上限 20）。
 
 实现复用 `_workflow_overlay()` 拿库位/袋，复用 `param_search.normalize_value()` 做归一化；
-控制器只做参数转换。
+控制器只做参数转换。`basis` 取值：`params`（有参数可比）、`package_category`（退化）、`none`（不猜）。
