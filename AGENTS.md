@@ -38,7 +38,16 @@
 
 ## 本机 TOMC 记忆
 
-本机可选项目笔记位于 `.tomc/memory.sqlite3`，整个 `.tomc/` 已排除 Git。使用已安装 TOMC 的原生 notebook 存储；运行 `python .tomc/memory.py list`，按实际任务用 `recall <name> <task>` 读取。使用和来源说明见 `.tomc/README.md`；若该目录不存在，直接按上述权威文档接手，无需阻塞维护。记忆是有日期的文档快照，不替代最新源码/登记表，不扩大生产授权。只显式保存已授权项目资料，不自动收集当前对话或任何凭据。
+项目笔记存在两个 TOMC 存储，都不进 Git：
+
+- **用户级（现行）**：已安装的 TOMC MCP 服务写入 `~/.tomc/memory.sqlite3`。当前 `lc-elc-*`
+  notebook（架构、生产状态、构建与发布、项目用料、安全边界、未完成项）都在这里。
+- **仓库级（旧）**：`<仓库>/.tomc/memory.sqlite3`，用 `python .tomc/memory.py list|recall|remember`
+  读写，说明见 `.tomc/README.md`。内容是更早的文档快照。
+
+两个存储互不同步；接手时先看用户级，再按需读仓库级。记忆是有日期的文档快照，不替代最新源码、
+登记表和验收证据，也不扩大生产授权。只显式保存已授权项目资料，不自动收集当前对话或任何凭据。
+两个目录都不存在时直接按上述权威文档接手，无需阻塞维护。
 
 ## Agent skills
 

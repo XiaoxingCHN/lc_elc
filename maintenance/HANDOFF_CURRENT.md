@@ -15,6 +15,10 @@
 3. 公网 530 定位为 cloudflared 缓存 Clash fake-ip 边缘地址，重启后恢复。
 4. 客户端 `1.4.4+30` 三端构建、签名、stable 切换，公网清单验签通过。
 5. 修复插件端点缺口，新增网关契约测试从后端 bearer 路由反查白名单。
+6. 文档重构：删除 208 份按日期堆叠的历史 markdown，内容并入 TOMC 记忆；重写
+   README、CURRENT_STATE、KNOWN_GAPS、GITHUB、PROJECT_LAYOUT、各组件入口；新增
+   [AUTH_AND_EQUIVALENCE](../docs/architecture/AUTH_AND_EQUIVALENCE.md) 与
+   [TEAM_WEB_AUTH_CONTRACT](../docs/architecture/TEAM_WEB_AUTH_CONTRACT.md)。全仓死链 0。
 
 细节见[本轮交接](handoffs/2026-11-30-deploy-and-client-1.4.4-30.md)。
 
