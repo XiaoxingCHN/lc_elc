@@ -1,6 +1,6 @@
 # Android客户端
 
-本机成品为 `releases/1.4.3+29/LC_ELC-Android-1.4.3+29.apk`（108,173,292 B，SHA-256 `7d56f302…56be`）。包名 `com.example.lab_inventory_client`，`versionCode=29`，支持 ARM64 和 ARM32，最低 Android API 24；证书 SHA-256 与上一版一致（`8b4c2409…ff43`）。正式应用内 stable 已切换到 `1.4.3+29`；真机覆盖安装未做。发布记录见 `maintenance/registry/client-update-1.4.3-29.json`。
+本机成品为 `releases/1.4.4+30/LC_ELC-Android-1.4.4+30.apk`（108,222,608 B，SHA-256 `781a3d03…e67e`）。包名 `com.example.lab_inventory_client`，`versionCode=30` / `versionName=1.4.4`，只含 ARM（arm64 + arm32），minSdk 24 / targetSdk 36；证书 SHA-256 与上一版一致（`8b4c2409…ff43`）。正式应用内 stable 已切换到 `1.4.4+30`；真机覆盖安装未做。发布记录见 `maintenance/registry/client-update-1.4.4-30.json`。
 
 ## 开发环境与既有构建说明
 
@@ -18,4 +18,7 @@ Flutter3.47.7/Dart3.13.5、JDK17.0.20.12.1、Android platform36/buildtools36.0.0
 
 `python tools/build_client.py --platform android --dry-run`；恢复后实际构建可加--test、--android-sdk、--jdk和--flutter明确覆盖路径。脚本将匹配key不透明复制到本次隔离Android用户目录，不打印其内容；结束后由维护者按私有材料规范保管构建目录。
 
-真实10月18构建使用WSL私有SDK，原配方保留在local/archive/evidence/ui-repair-20261018/build-android.sh。`1.4.0+26` 已用现行脚本和配套 Windows 工具链重建。最终产物发布前必须apksigner verify --print-certs、核对版本/证书/来源并在设备或约定范围验收。按用户此前选择，当前版未上模拟器；不能写‘模拟器通过’。
+真实10月18构建使用WSL私有SDK，原配方保留在local/archive/evidence/ui-repair-20261018/build-android.sh。`1.4.4+30` 已用现行脚本和配套 Windows 工具链重建。最终产物发布前必须 apksigner verify --print-certs、核对版本/证书/来源并在设备或约定范围验收。按用户此前选择，当前版未上模拟器；不能写「模拟器通过」。
+
+**构建必须把 `--work-root` 与 pub-cache 放在同一盘符。** 本机曾因 `--work-root C:/lcw` 而 pub-cache 在 `F:`，Kotlin 增量缓存报
+`Could not close incremental caches ... this and base files have different roots` 而失败；改 `--work-root F:/lcw` 后通过。

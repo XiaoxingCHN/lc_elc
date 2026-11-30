@@ -1,6 +1,6 @@
 # Windows客户端
 
-本机成品为 `releases/1.4.3+29/LC_ELC-Windows-1.4.3+29-x64.zip`（37,765,326 B，SHA-256 `c77e2706…caa9`）。解压整个 ZIP，在完整目录内运行 `lab_inventory_client.exe`。本轮已构建并打包，547 通过、5 跳过；正式应用内 stable 已切换到 `1.4.3+29`（备份 `/opt/odoo/backups/client-stable-before-1.4.3-29-vukxc85v`）。原生升级/首帧复测未做。发布记录见 `maintenance/registry/client-update-1.4.3-29.json`。
+本机成品为 `releases/1.4.4+30/LC_ELC-Windows-1.4.4+30-x64.zip`（37,787,900 B，SHA-256 `9c24b988…70ab`）。解压整个 ZIP，在完整目录内运行 `lab_inventory_client.exe`。构建 563 通过 / 5 跳过；正式应用内 stable 已切换到 `1.4.4+30`（备份 `/opt/odoo/backups/client-stable-before-1.4.4-30-pod6b0iu`）。原生升级/首帧复测未做。发布记录见 `maintenance/registry/client-update-1.4.4-30.json`。
 
 ## 开发环境与既有构建说明
 
@@ -10,4 +10,4 @@
 
 插件符号链接错误时，使用dependencies/ensure_plugin_junctions.ps1并显式传-Project（当前新构建worktree）和-PubCache，不能无视pubget失败。PDF打印需要同包插件DLL/Pdfium/CRT，不能按‘附件’删除。
 
-`1.4.0+26` 的完整构建与首帧证据见[正式发布交接](../../docs/operations/CURRENT_STATE.md)。精臣实物打印和完整升级待复测。完整构建说明见[客户端开发](../../docs/development/CLIENT.md)。
+当前版本的构建环境与验证记录见[当前状态](../../docs/operations/CURRENT_STATE.md)与发布登记表。精臣实物打印和完整升级待复测。完整构建说明见[客户端开发](../../docs/development/CLIENT.md)。

@@ -1,6 +1,6 @@
 # 共享Flutter源码
 
-这里是 Windows、Android、Linux 唯一可编辑的客户端源码。版本以 `pubspec.yaml` 为准。`1.4.0+26` 已在三端应用内 stable 发布，现行包和验证见[正式发布记录](../../docs/operations/CURRENT_STATE.md)。
+这里是 Windows、Android、Linux 唯一可编辑的客户端源码。版本以 `pubspec.yaml` 为准。当前 `1.4.4+30` 已在三端应用内 stable 发布，现行包和验证见[当前状态](../../docs/operations/CURRENT_STATE.md)。
 
 仓位速览在 `lib/features/warehouse/`，使用服务端父级关系展示多级库位。作业表单仍通过原内部库位接口选库位。管理员可创建库位或更改上级，改名与停用目前由网页端提供。
 
