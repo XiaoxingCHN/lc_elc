@@ -1,45 +1,63 @@
 # GitHub 仓库、Releases 与离线文件恢复
 
-## 当前发布状态
+## 现状
 
-2026-11-23 通过 GitHub API 核对，仓库为公开可见。[客户端 Release](https://github.com/XiaoxingCHN/lc_elc/releases/tag/client-v1.4.0%2B26) 已提供 Linux x64 安装包和 SHA-256 校验文件，标签指向实际构建提交 `d98c73a`。现有 Windows、Android 含第三方打印运行时，继续通过登录后的 stable 通道分发。EDA `4.2.0` 使用独立扩展包。 [公开发行交接](../../docs/operations/GITHUB.md)安装包目录由 Git 忽略，只有明确创建 GitHub Release 并上传附件后才会显示在该入口。Odoo 的应用内更新从正式域名读取另一套已签名清单，状态见[更新通道交接](../../docs/operations/CURRENT_STATE.md)。
+仓库 `XiaoxingCHN/lc_elc` 为公开可见。当前三端 stable 是 `1.4.4+30`，通过登录后的应用内通道
+分发；GitHub Release 上唯一的客户端标签仍是旧的 `client-v1.4.0+26`（Linux x64 手动包 + SHA-256，
+指向构建提交 `d98c73a`）。EDA 插件 `4.4.0` 使用独立扩展包，**没有自动分发渠道**，只能手动导入。
 
-手动分发可将三端安装包放在客户端 Release，将 `.eext` 和发行 ZIP 放在 EDA Release。分别记录版本、精确来源和 SHA-256，公开上传前核对包内的第三方运行时及现有分发授权。Android 的 APK 签名与服务器清单签名用途不同。
+安装包目录由 Git 忽略，只有明确创建 GitHub Release 并上传附件后才会出现在该入口。
+Odoo 的应用内更新从正式域名读取另一套已签名清单，状态见[当前状态](CURRENT_STATE.md)。
 
-## 历史设置
+**远端最后一次推送是 `7bf6433`（2026-11-23，`feat/receipt-param-search`）。** 之后本地又累积了
+19 个提交（项目用料 v2、1.4.4+30、网关 v3、文档重构）尚未推送。`AGENTS.md` 禁止自创远端或
+未经授权推送；推分支、发 Release 都需要用户当轮明确指示。
 
-初始归档只建立本地Git维护仓库。后续用户已配置既有origin并授权上传；2026-10-19两阶段入库与服务端部署交接已提交到 `codex/two-stage-receipt-plan` 分支，主功能提交0716829。源码在Git，安装包/私有数据仍按载荷登记保留在Git之外；不改变仓库可见性、不强推main、不把凭据写入脚本。目录名不是GitHub仓库地址。
+## 对外发布前
 
-## 2026-10-28 P3 更新
+- 私有仓库也要检查第三方许可证、内部域名/IP 和证据中的账号标识；公开 Release 可被任何人下载。
+- 三端安装包放客户端 Release，`.eext` 与发行 ZIP 放 EDA Release，分别记录版本、精确来源和 SHA-256。
+- Windows 与 Android 包含第三方打印运行时，公开上传前须核对包内组件与再分发授权。
+- Android 的 APK 签名与服务器清单签名用途不同，不能互相替代。
+- 上传前核对签名公证书、许可证、包内配置与发行说明；凭据和内部证据留在受控路径。
+- 账号认证用 Git Credential Manager 或 SSH agent，不能把 token 写进 URL 或脚本。
 
-用户已明确授权推送，目标为既有 `origin` 的 `feat/p3-web-workflows-20261028`，不改 main、不强推。提交包括完整冻结服务器源码、所需运维与验收记录；源清单为 `maintenance/registry/source-server-p3-web-20261028.json`（250 文件）。本地 repo_check 52 项通过；API 与浏览器未执行场景继续按正式交接记录，不代表云端 CI 或生产验收通过。源码候选 ZIP 与本机载荷仍在 Git 之外，生产仍 P2。
+## 推送流程（用户授权后）
 
-## 历史流程：新建维护仓库和第一次推送
-
-1. 在GitHub账号下新建Private仓库，不预建README以免与本地冲突。复制其SSH或HTTPS地址。账号认证使用Git Credential Manager/SSH agent，不能把token写进URL或脚本。
-2. 检查 `git status`、`git diff --cached --stat`，运行repo_check；确认local、数据库、签名、SDK和发布大文件没有被暂存。
-3. 如本机未配置Git作者，由本人设置当前仓库的name/email，不借用AI身份。已有归档基线commit时直接添加远端；若无commit先 `git add .`、`git commit -m "chore: import maintainable archive baseline"`。
-4. `git remote add origin <自己的私有仓库URL>`；`git push -u origin main`。若有基线tag，检查后显式 `git push origin <tag>`。
+1. 检查 `git status`、`git diff --cached --stat`，运行 `python tools/repo_check.py`；
+   确认 local、数据库、签名、SDK 和发布大文件没有被暂存。
+2. 使用既有 `origin`，不新建远端；不改 main、不强推。
+3. `git push -u origin <branch>`；如有基线 tag，检查后显式 `git push origin <tag>`。
+4. 记录推送的提交、源清单与 repo_check 结果。本地检查通过不代表云端 CI 或生产验收通过。
 
 ## 在另一台机器恢复
 
 ```sh
-git clone <现有origin的URL> lc_elc
+git clone <origin 的 URL> lc_elc
 cd lc_elc
 python tools/repo_check.py
 python tools/fetch_payload.py --list
 ```
 
-Git只含源码、规范、锁与登记，未提交离线载荷属正常。按dependencies/README下载锁定上游包，或者从可信备份拿到由tools/offline_bundle.py导出的载荷包，用同工具导入并核对。下载文件会对登记hash；哈希不符不得当同版本继续。
+Git 只含源码、规范、锁与登记；未提交离线载荷属正常。按 [dependencies/README](../../dependencies/README.md)
+下载锁定上游包，或从可信备份拿到由 `tools/offline_bundle.py` 导出的载荷包，用同工具导入并核对。
+下载文件会对登记 hash；哈希不符不得当同版本继续。
 
-当前机器上的完整载荷路径已在maintenance/registry/payloads.json列出。要离开当前机器，必须先把载荷导出到另一块盘/受控存储；只复制Git文件不能恢复SQLite历史数据或既有安装包。
+完整载荷路径登记在 `maintenance/registry/payloads.json`。离开当前机器前必须先把载荷导出到
+另一块盘或受控存储；只复制 Git 文件不能恢复 SQLite 历史数据或既有安装包。
 
-签名私钥另行受控备份，不能包含在Git、普通离线载荷或聊天附件。缺少匹配密钥不能为已安装应用延续覆盖升级。
-
-## 对外发布前
-
-私有仓库也要检查第三方许可证、内部域名/IP和证据中的账号标识。公开 Release 可被任何人下载。上传前核对签名公证书、许可证、包内配置以及发行说明，凭据和内部证据留在受控路径。仓库可见性由仓库拥有者管理。
+签名私钥另行受控备份，不能包含在 Git、普通离线载荷或聊天附件。缺少匹配密钥无法为已安装应用
+延续覆盖升级。
 
 ## 自动检查
 
-.github/workflows/repository.yml准备了GitHub上的源码/维护工具检查，不连接生产，不需要私有载荷或账号。各版本以对应的 GitHub Actions 记录为准。当前文档整理未触发新的云端检查。所用action入口已查官方[checkout](https://github.com/actions/checkout)与[setup-python](https://github.com/actions/setup-python)，仅contents:read并不保留checkout认证。未来升级action须复核上游要求。
+`.github/workflows/repository.yml` 准备了 GitHub 上的源码与维护工具检查，不连接生产，
+不需要私有载荷或账号。所用 action 入口已查官方 [checkout](https://github.com/actions/checkout)
+与 [setup-python](https://github.com/actions/setup-python)；仅 `contents:read` 并不保留 checkout 认证。
+未来升级 action 须复核上游要求。
+
+## 历史
+
+初始归档只建立本地 Git 维护仓库；2026-10-28 的 P3 分支推送是用户当轮明确授权的一次性操作
+（`feat/p3-web-workflows-20261028`，源清单 `source-server-p3-web-20261028.json`，本地 repo_check 52 项通过）。
+当时的推送范围、云端与生产边界已归档进 TOMC 记忆 `lc-elc-production-state-2026-11-30`。

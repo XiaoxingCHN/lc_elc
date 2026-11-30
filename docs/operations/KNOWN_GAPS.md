@@ -30,8 +30,8 @@ TOMC 记忆（`lc-elc-open-work`），本文件只列「现在还没做到的事
 - **服务器清理**：`lc-bore-public` / `lc-bore-netlify` 两个废弃 unit 仍在
   `activating auto-restart` 空转（重启计数 1500+），日志刷 `159.223.110.159:7835` 连接失败。
   现行入口是 cloudflared；这两个 unit 停用/删除需要本轮授权。
-- **GitHub 远端与首次 CI**：`AGENTS.md` 禁止自创远端，需用户明确指示后按
-  [GITHUB](GITHUB.md) 执行。仓库至今从未 `git push`。
+- **推送与 CI**：远端停在 `7bf6433`（2026-11-23），之后 19 个提交只在本地。`AGENTS.md` 禁止
+  未经授权推送，需用户明确指示后按 [GITHUB](GITHUB.md) 执行。
 
 ## v2 架构图后续项（均未开始）
 
