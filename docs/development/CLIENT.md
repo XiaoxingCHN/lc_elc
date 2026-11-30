@@ -18,7 +18,8 @@ lib/features/warehouse是登录后的四个分区（库存速览/仓位速览/�
 | 库存管理 | `/stock/manage` | 入库 / 领料 / 归还 / 标签打印 / 历史追溯 五个入口 |
 
 - 切换用 `GlassSegmentedControl`：**宽度 ≥900 放顶部，窄屏放底部**；200% 文本时换成下拉（阈值与入库页步骤切换一致）。
-- 作业页（`/receipt`、`/receipt/prepare`、`/issue`、`/return`、`/labels`、`/history`）**仍在根级、全屏 push**，不属于任何分区，深链、扫码 intent 与返回栈不变。库存管理页只是入口。
+- 作业页（`/receipt`、`/receipt/prepare`、`/issue`、`/pick`、`/return`、`/labels`、`/history`）**仍在根级、全屏 push**，不属于任何分区，深链、扫码 intent 与返回栈不变。库存管理页只是入口。
+- `/pick`（货架拣货）对接 `/lab/api/picks/*`：列表只取本人拣货单（`mine: true`），扫袋匹配后必须显式点「确认拣货」才执行真实库存移动；取消只释放 2 小时软预占、不改库存。结果未知时不自动重试，保留同一 `request_key` 由操作员手动重试，服务端回放原结果。
 - `/home`、`/products`、`/products/:id` 仍重定向到 `/catalog`：这些旧链接的意思是「给我看器件」，不是「给我看汇总」。
 - 数字来源：器件数/有库存数取 `/catalog/search` 的 `total`（一次不带 `stock_only`、一次带）；仓位数与在库数量取 `locations(with_stats:1)` 的 `stock.quant` 合计。客户端不自己累加一页数据来冒充总数。
 - 仓位速览读取 `locations(with_stats: true, with_tree: true)`，单节点统计只算本库位，视图祖先用于分组。内容页使用 `/lab/api/inventory/bags`，按 `location_id` 查该分支及子仓位，通过 `next_cursor` 分页，服务端 `limit` 上限为 100。详情和标签仍使用原库位 ID、库码。
