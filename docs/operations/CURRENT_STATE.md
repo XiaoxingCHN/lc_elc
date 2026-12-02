@@ -32,7 +32,7 @@ Android versionCode 30 / versionName 1.4.4 / minSdk 24 / targetSdk 36，
 ## EDA 插件
 
 `4.4.2`，`.eext` 133,868 B / `6634c6a6…ed6a`，扩展 UUID 沿用 `1329a87d…8b8`。
-256 单元 + 19 包测试通过，`verify-package` PASS。4.4.1 修的是「保存并连接」永远报
+260 单元 + 20 包测试通过，`verify-package` PASS。4.4.1 修的是「保存并连接」永远报
 `serverUrl: invalid`：宿主沙箱把全局 `URL` 置为 `undefined`，旧实现的 `new URL()` 必然抛错。
 
 **没有任何自动分发渠道**：网关 0 条 eext 路由，网页无下载入口，只能手动导入。

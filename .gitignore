@@ -76,6 +76,9 @@ local.properties
 /.tomc/
 /.claude/launch.json
 /.claude/settings.local.json
+# Claude Code 的工作树是整棵树的副本；只应存在于 .git/info/exclude（本机），
+# 这里再兜一层，避免换机器或 git add -f 时把整份副本带进仓库。
+/.claude/worktrees/
 
 # Machine-local materials that must never be committed: bundled Python
 # distribution, 3D exports, and projectgraph generated artifacts/backups.

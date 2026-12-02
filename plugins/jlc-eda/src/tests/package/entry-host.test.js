@@ -21,6 +21,33 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const HOST_SHADOWED_NAMES = [
+  "document", "getDirectory", "indexedDB", "localStorage", "location",
+  "navigator", "postMessage", "self", "sessionStorage", "showOpenFilePicker",
+  "showSaveFilePicker", "showDirectoryPicker", "window", "$", "eval",
+  "Function", "queueMicrotask", "structuredClone", "AbortController", "AbortSignal",
+  "Event", "EventTarget", "CustomEvent", "Headers", "Request",
+  "Response", "WebSocket", "WebSocketError", "WebSocketStream", "WebTransport",
+  "WebTransportBidirectionalStream", "WebTransportDatagramDuplexStream", "WebTransportReceiveStream", "WebTransportSendStream", "WebTransportError",
+  "XMLHttpRequest", "XMLHttpRequestEventTarget", "XMLHttpRequestUpload", "BroadcastChannel", "Worker",
+  "SharedWorker", "CookieStore", "CookieStoreManager", "CookieChangeEvent", "FileSystem",
+  "FileSystemDirectoryEntry", "FileSystemDirectoryHandle", "FileSystemDirectoryReader", "FileSystemEntry", "FileSystemFileEntry",
+  "FileSystemFileHandle", "FileSystemHandle", "FileSystemWritableFileStream", "IDBCursor", "IDBCursorWithValue",
+  "IDBDatabase", "IDBFactory", "IDBIndex", "IDBKeyRange", "IDBObjectStore",
+  "IDBOpenDBRequest", "IDBRequest", "IDBTransaction", "IDBVersionChangeEvent", "MessageChannel",
+  "MessageEvent", "MessagePort", "Storage", "StorageBucket", "StorageBucketManager",
+  "StorageEvent", "StorageManager", "Cache", "CacheStorage", "ClipboardEvent",
+  "Credential", "CredentialsContainer", "ExtendableCookieChangeEvent", "FederatedCredential", "PasswordCredential",
+  "PublicKeyCredential", "PaymentAddress", "PaymentManager", "PaymentMethodChangeEvent", "PaymentRequest",
+  "PaymentRequestUpdateEvent", "PaymentResponse", "PushManager", "PushSubscription", "PushSubscriptionOptions",
+  "ServiceWorkerGlobalScope", "ServiceWorkerRegistration", "Window", "WorkerGlobalScope", "WorkerNavigator",
+  "Navigator", "NetworkInformation", "URL", "URLSearchParams", "XMLDocument",
+  "HTMLElement", "HTMLDocument", "HTMLInputElement", "HTMLCanvasElement", "CanvasRenderingContext2D",
+  "WebGLRenderingContext", "Image", "Audio", "FontFace", "MutationObserver",
+  "ResizeObserver", "IntersectionObserver", "PerformanceObserver", "CSSStyleSheet", "CSSStyleDeclaration",
+  "BarcodeDetector",
+];
+
 const ROOT = path.resolve(fileURLToPath(new URL('../../..', import.meta.url)));
 const BUNDLE = path.join(ROOT, 'dist', 'index.js');
 const TOPIC = 'lab.odoo.v3.rpc';
@@ -81,30 +108,21 @@ async function runHost(options = {}) {
   const events = { opened: [], closed: [], toasts: [], topics: [], removedBuses: 0 };
   const { eda, storage, services } = createFakeEda(events);
 
-  // Sandbox base exactly like pro-api's `og()`: web globals shadowed to
-  // undefined, `eda` injected, enum placeholders present.
+  // Sandbox base exactly like pro-api 0.3.93's `fc()`: every name the host
+  // shadows is undefined here too, `eda` is injected, enum placeholders present.
+  // 只挡 13 个名字是不够的——宿主实际挡掉 116 个（structuredClone、
+  // queueMicrotask、AbortController、Headers、Response…），少挡一个，
+  // 测试就会放行一个在真机上必然抛错的全局。
   const sandbox = {
-    document: undefined,
-    getDirectory: undefined,
-    indexedDB: undefined,
-    localStorage: undefined,
-    location: undefined,
-    navigator: undefined,
-    postMessage: undefined,
-    self: undefined,
-    sessionStorage: undefined,
-    window: undefined,
-    $: undefined,
-    // pro-api 0.3.93 的沙箱字面量把 URL/URLSearchParams 也置为 undefined；
-    // 4.4.0 的 config.save 用了 new URL()，在真机上因此永远报 serverUrl invalid。
-    URL: undefined,
-    URLSearchParams: undefined,
     fetch: () => Promise.reject(new Error('fetch() is disabled by the EDA host')),
     alert: () => {},
     console,
     eda,
     ESYS_ToastMessageType: { info: 'info', error: 'error', warn: 'warn', success: 'success' },
   };
+  for (const name of HOST_SHADOWED_NAMES) {
+    if (!(name in sandbox)) sandbox[name] = undefined;
+  }
 
   const menu = options.menu || 'showInventoryPanel';
   const invocation =
@@ -201,6 +219,78 @@ test('config.save accepts an http base URL inside the host sandbox (URL shadowed
   assert.equal(storedUrl[1], 'http://192.168.31.105:8069');
   const storedToken = [...storage.entries()].find(([key]) => key.includes('token'));
   assert.ok(storedToken && storedToken[1].startsWith('eda_'), 'config.save must persist the token');
+});
+
+/**
+ * 去掉注释和字符串字面量，只留下会被执行的代码。
+ *
+ * 不做这一步，`// new URL()` 这类说明性注释会让下面的守卫误报。
+ */
+function stripCommentsAndStrings(source) {
+  let out = '';
+  let i = 0;
+  while (i < source.length) {
+    const char = source[i];
+    const next = source[i + 1];
+    if (char === '/' && next === '/') {
+      while (i < source.length && source[i] !== '\n') i += 1;
+      continue;
+    }
+    if (char === '/' && next === '*') {
+      i += 2;
+      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) i += 1;
+      i += 2;
+      continue;
+    }
+    if (char === '"' || char === "'" || char === '`') {
+      const quote = char;
+      i += 1;
+      while (i < source.length) {
+        if (source[i] === '\\') { i += 2; continue; }
+        if (source[i] === quote) { i += 1; break; }
+        i += 1;
+      }
+      out += ' ';
+      continue;
+    }
+    out += char;
+    i += 1;
+  }
+  return out;
+}
+
+/**
+ * 裸调用形式的宿主屏蔽全局。
+ *
+ * 只列**不会**被误当成局部变量或属性名的名字：`location`、`storage` 之类
+ * 在本项目里大量作为字段或局部变量出现（`bag.location_id`、`location.path`），
+ * 静态匹配它们只会得到噪音。构造函数形式由下面统一的 `new X(` 覆盖。
+ */
+const SHADOWED_CALL_GLOBALS = ['structuredClone', 'queueMicrotask'];
+
+test('no runtime module depends on a global the host shadows', async () => {
+  // 宿主把 116 个全局置为 undefined；真机第一次暴露的正是 URL。
+  // 这里静态扫一遍运行时代码，防止再引入 structuredClone / Response 之类。
+  const offenders = [];
+  const allowed = new Set(['URLSearchParams']);
+  for (const dir of ['src/main', 'src/shared']) {
+    for (const name of await fs.readdir(path.join(ROOT, dir))) {
+      if (!name.endsWith('.js')) continue;
+      const code = stripCommentsAndStrings(await fs.readFile(path.join(ROOT, dir, name), 'utf8'));
+      for (const shadowed of HOST_SHADOWED_NAMES) {
+        if (allowed.has(shadowed)) continue;
+        if (code.includes('new ' + shadowed + '(')) {
+          offenders.push(dir + '/' + name + ': new ' + shadowed + '()');
+        }
+      }
+      for (const shadowed of SHADOWED_CALL_GLOBALS) {
+        if (code.includes(shadowed + '(')) {
+          offenders.push(dir + '/' + name + ': ' + shadowed + '()');
+        }
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], '运行时代码不得依赖宿主屏蔽的全局：' + offenders.join(', '));
 });
 
 test('the bundle never assumes globalThis.eda exists', async () => {
