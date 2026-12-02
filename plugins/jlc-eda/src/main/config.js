@@ -23,34 +23,95 @@ function getStorage(eda) {
   return storage;
 }
 
+/*
+ * 服务器地址解析。
+ *
+ * **不要用全局 `new URL()`。** EDA 专业版的扩展入口在
+ * `with (sandbox) { ... }` 里执行，宿主沙箱对象把 `URL` / `URLSearchParams`
+ * 显式置为 `undefined`（pro-api `fc()` 里的沙箱字面量），于是 `new URL(text)`
+ * 在真实宿主里必然抛 `TypeError`，被 catch 误判成「地址格式非法」。
+ * 下面用自包含解析，只依赖正则和字符串操作，覆盖本项目需要的那部分 URL 语义：
+ * 协议白名单、禁止凭据/查询/锚点、主机小写、默认端口归一、保留路径前缀。
+ */
+
+const URL_SHAPE = /^([A-Za-z][A-Za-z0-9+.-]*):(?:\/\/([\s\S]*))?$/;
+const DEFAULT_PORTS = Object.freeze({ 'http:': '80', 'https:': '443' });
+const HOST_FORBIDDEN = '/?#@:[]\\';
+
+function invalidServerUrl() {
+  return new ApiError(ERROR_CODES.CONFIG,
+    '服务器地址必须是完整的 http(s) URL，例如 https://team.l-creation.club。',
+    { fields: { serverUrl: 'invalid' } });
+}
+
+function isBadHostChar(char) {
+  const code = char.charCodeAt(0);
+  return code <= 0x20 || code === 0x7f || HOST_FORBIDDEN.includes(char);
+}
+
+/** authority → { host, port, ipv6 }；host 不含方括号。 */
+function splitHostPort(authority) {
+  if (authority.startsWith('[')) {
+    const close = authority.indexOf(']');
+    if (close < 0) throw invalidServerUrl();
+    const host = authority.slice(1, close);
+    const rest = authority.slice(close + 1);
+    if (rest && !rest.startsWith(':')) throw invalidServerUrl();
+    return { host, port: rest.slice(1), ipv6: true };
+  }
+  const colon = authority.lastIndexOf(':');
+  if (colon < 0) return { host: authority, port: '', ipv6: false };
+  const host = authority.slice(0, colon);
+  if (host.includes(':')) throw invalidServerUrl();
+  return { host, port: authority.slice(colon + 1), ipv6: false };
+}
+
+function validHost(host, ipv6) {
+  if (!host) return false;
+  if (ipv6) return /^[0-9A-Fa-f:.]+$/.test(host) && host.includes(':');
+  if (host.startsWith('.') || host.endsWith('.') || host.includes('..')) return false;
+  for (const char of host) if (isBadHostChar(char)) return false;
+  return true;
+}
+
 export function normalizeBaseUrl(raw) {
   const text = String(raw ?? '').trim();
   if (!text) {
     throw new ApiError(ERROR_CODES.CONFIG, '服务器地址不能为空。',
       { fields: { serverUrl: 'required' } });
   }
-  let url;
-  try {
-    url = new URL(text);
-  } catch (_) {
-    throw new ApiError(ERROR_CODES.CONFIG,
-      '服务器地址必须是完整的 http(s) URL，例如 https://team.l-creation.club。',
-      { fields: { serverUrl: 'invalid' } });
-  }
-  if (!/^https?:$/.test(url.protocol)) {
+  const shape = URL_SHAPE.exec(text);
+  if (!shape || shape[2] === undefined) throw invalidServerUrl();
+  const protocol = shape[1].toLowerCase() + ':';
+  if (!Object.prototype.hasOwnProperty.call(DEFAULT_PORTS, protocol)) {
     throw new ApiError(ERROR_CODES.CONFIG, '服务器地址只允许 http 或 https。',
       { fields: { serverUrl: 'protocol' } });
   }
-  if (url.username || url.password) {
-    throw new ApiError(ERROR_CODES.CONFIG, '服务器地址不能包含用户名或密码。',
-      { fields: { serverUrl: 'credentials_not_allowed' } });
-  }
-  if (url.search || url.hash) {
+
+  const rest = shape[2];
+  if (/[?#]/.test(rest)) {
     throw new ApiError(ERROR_CODES.CONFIG, '服务器地址不要带查询参数或锚点。',
       { fields: { serverUrl: 'query_not_allowed' } });
   }
-  const path = url.pathname.replace(/\/+$/, '');
-  return url.protocol + '//' + url.host + path;
+  const slash = rest.indexOf('/');
+  const authority = slash < 0 ? rest : rest.slice(0, slash);
+  const path = (slash < 0 ? '' : rest.slice(slash)).replace(/\/+$/, '');
+  if (!authority) throw invalidServerUrl();
+  // 只检查 authority：路径里出现 @ 是合法的，不能误判成凭据。
+  if (authority.includes('@')) {
+    throw new ApiError(ERROR_CODES.CONFIG, '服务器地址不能包含用户名或密码。',
+      { fields: { serverUrl: 'credentials_not_allowed' } });
+  }
+
+  const { host, port, ipv6 } = splitHostPort(authority);
+  if (!validHost(host, ipv6)) throw invalidServerUrl();
+  if (port && !/^\d+$/.test(port)) throw invalidServerUrl();
+  if (port && Number(port) > 65535) throw invalidServerUrl();
+
+  const lowerHost = host.toLowerCase();
+  const bracketed = ipv6 ? '[' + lowerHost + ']' : lowerHost;
+  const keepPort = port && port !== DEFAULT_PORTS[protocol] ? ':' + String(Number(port)) : '';
+  return protocol + '//' + bracketed + keepPort + path;
 }
 
 /**

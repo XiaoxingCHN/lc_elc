@@ -1,0 +1,23 @@
+{
+  "file": "plugins/jlc-eda/releases/4.4.1/lab-inventory-odoo_v4.4.1.eext",
+  "bytes": 132142,
+  "sha256": "f3a3f25ca735f98a1844b62a1f193b58321fc49092373f8f095432c428c1d8d4",
+  "version": "4.4.1",
+  "source_manifest": "maintenance/registry/source-eda-4.4.1-20261202-r5.json",
+  "source_tree_sha256": "0c607de59b9a3cee6cf407e6774d415550fe0c1fd9f7601491dd91d9c91dfb07",
+  "validation": {
+    "command": "npm run test:all && npm run verify",
+    "units": 256,
+    "package_tests": 19,
+    "failures": 0,
+    "package_verify": "PACKAGE VERIFY OK (11 files / 4 bundle files)",
+    "build_environment": {
+      "os": "Windows 11",
+      "node": "24.13.0",
+      "npm": "11.6.2",
+      "esbuild": "0.25.10",
+      "jszip": "3.10.1"
+    },
+    "host_acceptance": "not done; native EDA host install and bearer submission still pending"
+  }
+}

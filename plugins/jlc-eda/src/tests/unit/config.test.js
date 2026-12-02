@@ -17,6 +17,30 @@ test('base URL accepts http and https, strips trailing slashes', () => {
   assert.equal(normalizeBaseUrl('  https://lab.example.test  '), 'https://lab.example.test');
 });
 
+test('base URL works when the host sandbox shadows the global URL constructor', () => {
+  // EDA Pro 的扩展入口在 with (sandbox) 里执行，沙箱对象把 URL / URLSearchParams
+  // 显式置为 undefined（pro-api fc() 的 n 字面量）。这里复现同一条件：
+  // 旧实现 new URL(text) 会抛 TypeError，被误报成「地址无效」。
+  const original = globalThis.URL;
+  try {
+    globalThis.URL = undefined;
+    assert.equal(normalizeBaseUrl('http://192.168.31.105:8069'), 'http://192.168.31.105:8069');
+    assert.equal(normalizeBaseUrl('https://team.l-creation.club/'), 'https://team.l-creation.club');
+  } finally {
+    globalThis.URL = original;
+  }
+});
+
+test('base URL normalizes host case, default ports and keeps path', () => {
+  assert.equal(normalizeBaseUrl('HTTP://TEAM.L-CREATION.CLUB'), 'http://team.l-creation.club');
+  assert.equal(normalizeBaseUrl('http://lab.example.test:80'), 'http://lab.example.test');
+  assert.equal(normalizeBaseUrl('https://lab.example.test:443/'), 'https://lab.example.test');
+  assert.equal(normalizeBaseUrl('http://lab.example.test:8069/odoo/'), 'http://lab.example.test:8069/odoo');
+  assert.equal(normalizeBaseUrl('http://[::1]:8069'), 'http://[::1]:8069');
+  // 路径里的 @ 是合法字符，只有 authority 里的 @ 才算凭据。
+  assert.equal(normalizeBaseUrl('https://lab.example.test/a@b'), 'https://lab.example.test/a@b');
+});
+
 test('base URL rejects empty, non-http, credentials, query and fragment', () => {
   for (const bad of [
     '',

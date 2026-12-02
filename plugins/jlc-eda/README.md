@@ -1,8 +1,14 @@
 # 实验室库存联动（嘉立创 EDA 专业版 × Odoo 19）
 
-成品版本 **4.4.0**：`lab-inventory-odoo_v4.4.0.eext`（哈希与大小见 `releases/4.4.0/release-manifest.json` 和 `SHA256.txt`），扩展 UUID 沿用旧版 `1329a87d576b4b8cbb8592b1c1012b8b`，可在扩展管理器中按同一扩展升级。
+成品版本 **4.4.1**：`lab-inventory-odoo_v4.4.1.eext`（哈希与大小见 `releases/4.4.1/release-manifest.json` 和 `SHA256.txt`），扩展 UUID 沿用旧版 `1329a87d576b4b8cbb8592b1c1012b8b`，可在扩展管理器中按同一扩展升级。
 
 **定位：画图助手，不是第二个库存系统。** 插件只在画原理图/PCB 时提供四件事：这个器件有没有库存、有的话在哪个库位和袋、整张 BOM 一键出库、把当前 BOM 提交为项目用料单。入库、归还、扫码追溯和单件领用在网页端与 Flutter 客户端办理。
+
+## 4.4.1 变更
+
+- **修复「保存并连接」永远报服务器地址无效**：EDA 扩展入口在 `with (sandbox)` 里执行，
+  宿主把全局 `URL` 置为 `undefined`，旧实现的 `new URL()` 必然抛错，被误报成
+  `CONFIG / 服务器地址必须是完整的 http(s) URL / {serverUrl:"invalid"}`。改为自包含解析。
 
 ## 4.4.0 变更
 
@@ -72,7 +78,7 @@
 
 ## 2. 安装
 
-1. EDA 专业版 → 设置 → 扩展 → 导入扩展，选择 `lab-inventory-odoo_v4.4.0.eext`。
+1. EDA 专业版 → 设置 → 扩展 → 导入扩展，选择 `lab-inventory-odoo_v4.4.1.eext`。
 2. 启用扩展，并开启「**外部交互**」权限（没有它任何网络请求都会失败）。
 3. 顶部菜单出现「库存联动」。
 

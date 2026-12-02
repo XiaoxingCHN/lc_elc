@@ -95,6 +95,10 @@ async function runHost(options = {}) {
     sessionStorage: undefined,
     window: undefined,
     $: undefined,
+    // pro-api 0.3.93 的沙箱字面量把 URL/URLSearchParams 也置为 undefined；
+    // 4.4.0 的 config.save 用了 new URL()，在真机上因此永远报 serverUrl invalid。
+    URL: undefined,
+    URLSearchParams: undefined,
     fetch: () => Promise.reject(new Error('fetch() is disabled by the EDA host')),
     alert: () => {},
     console,
@@ -173,6 +177,30 @@ test('the private bridge answers app.init without window.eda/globalThis.eda', as
   const rejected = await callback({ nonce: 'wrong-nonce', method: 'app.init', params: {} });
   assert.equal(rejected.ok, false);
   assert.equal(rejected.error.code, 'BRIDGE');
+});
+
+test('config.save accepts an http base URL inside the host sandbox (URL shadowed)', async () => {
+  // 真机现象：面板填 http://192.168.31.105:8069 点「保存并连接」，反复得到
+  // CONFIG / 服务器地址必须是完整的 http(s) URL / {serverUrl:"invalid"}。
+  // 原因是宿主把 URL 置为 undefined，new URL() 抛 TypeError。
+  const { storage, services } = await runHost();
+  const panelKey = [...storage.keys()].find((key) => key.includes('panel_payload'));
+  const payload = JSON.parse(storage.get(panelKey));
+  const callback = services.get(TOPIC);
+  const reply = await callback({
+    nonce: payload.nonce,
+    method: 'config.save',
+    params: { serverUrl: 'http://192.168.31.105:8069', token: 'eda_' + 'A'.repeat(43) },
+  });
+  // 这个假宿主没有网络，所以 connect 会以 NETWORK 失败——但地址校验必须先通过，
+  // 并且规范化后的地址必须已经写进 sys_Storage。
+  assert.notEqual(reply.error && reply.error.code, 'CONFIG', JSON.stringify(reply.error || {}));
+  const storedUrl = [...storage.entries()]
+    .find(([key]) => key.includes('server_url'));
+  assert.ok(storedUrl, 'config.save must persist the server URL');
+  assert.equal(storedUrl[1], 'http://192.168.31.105:8069');
+  const storedToken = [...storage.entries()].find(([key]) => key.includes('token'));
+  assert.ok(storedToken && storedToken[1].startsWith('eda_'), 'config.save must persist the token');
 });
 
 test('the bundle never assumes globalThis.eda exists', async () => {

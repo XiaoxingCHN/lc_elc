@@ -3,6 +3,21 @@
 只记录对外可感知的变化。逐日历史与详细证据见 TOMC 记忆与
 [本轮交接](maintenance/handoffs/2026-11-30-deploy-and-client-1.4.4-30.md)。
 
+## 2026-12-02 EDA 插件 4.4.1：修复「保存并连接」永远报地址无效
+
+- 现象：面板填 `http://192.168.31.105:8069`（或任何地址）点「保存并连接」，反复返回
+  `CONFIG / 服务器地址必须是完整的 http(s) URL / {"serverUrl":"invalid"}`，状态始终未连接。
+- 根因：EDA 专业版把扩展入口放在 `with (sandbox) { ... }` 里执行，宿主沙箱对象把全局
+  `URL` / `URLSearchParams` 显式置为 `undefined`（`pro-api 0.3.93` 的 `fc()` 字面量）。
+  `normalizeBaseUrl` 的 `new URL(text)` 因此必然抛 `TypeError`，被 catch 当成格式非法。
+  这与插件早已为 `btoa`/`atob`/`TextDecoder` 做兜底是同一类宿主限制。
+- 修复：`normalizeBaseUrl` 改为自包含解析（协议白名单、禁止凭据/查询/锚点、主机小写、
+  默认端口归一、保留路径前缀），不再依赖任何全局 URL 构造器。
+- 回归：新增「宿主沙箱把 URL 置为 undefined」的单元测试，并在 `entry-host.test.js` 的
+  假宿主里同步 `URL: undefined`，直接走 `config.save`。
+- 验证：256 单元 + 19 包测试通过，`verify-package` PASS；`.eext` 132,142 B /
+  `f3a3f25c…d8d4`，源清单 `source-eda-4.4.1-20261202-r4.json`。仍未在真实宿主验收。
+
 ## 2026-11-30 项目用料 v2 上线；客户端 1.4.4+30
 
 - 服务端 `lab_workflow 19.0.2.0.9`、`lab_team_web 19.0.1.3.7`、`lab_eda 19.0.1.0.5` 已部署，
