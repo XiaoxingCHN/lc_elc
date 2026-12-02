@@ -10,6 +10,7 @@
 （lab_catalog）不是一回事，目录页只要求目录读取权限；库存/标签能力另行判断，
 不用 inventory/bootstrap 的失败去阻断只有目录权限的用户。
 """
+import datetime
 import hashlib
 import json
 import logging
@@ -520,6 +521,33 @@ def workflow_config(base, perms, page_id='', domain='', anonymous=False):
     }
 
 
+def _tz_offset_minutes(when=None):
+    """当前用户时区相对 UTC 的分钟偏移；拿不到就返回 0（按 UTC 显示）。
+
+    Odoo 的 Datetime 以 UTC 存库，页面必须按用户时区展示，否则东八区
+    00:00–08:00 的入库时间会显示成前一天。
+    """
+    tz_name = None
+    try:
+        tz_name = (request.env.context.get('tz')
+                   or request.env.user.tz
+                   or request.env.user.partner_id.tz)
+    except Exception:                      # 匿名/无 partner 时不应影响页面
+        tz_name = None
+    if not tz_name:
+        return 0
+    try:
+        from zoneinfo import ZoneInfo
+        zone = ZoneInfo(tz_name)
+    except Exception:
+        return 0
+    moment = when or datetime.datetime.now(datetime.timezone.utc)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=datetime.timezone.utc)
+    offset = moment.astimezone(zone).utcoffset()
+    return int(offset.total_seconds() // 60) if offset else 0
+
+
 def shell_context(page_title='', extra=None, base=None, active_page=''):
     """所有页面共用的外壳上下文。
 
@@ -573,7 +601,8 @@ def shell_context(page_title='', extra=None, base=None, active_page=''):
         # 模板里直接用 format_qty(...) / format_date(...) 渲染，避免在 QWeb
         # 里写格式化逻辑；日期尤其不能切片（datetime 不可下标）。
         'format_qty': format_quantity,
-        'format_date': format_date,
+        'format_date': lambda value: format_date(
+            value, tz_offset_minutes=_tz_offset_minutes()),
     }
     if extra:
         ctx.update(extra)

@@ -87,7 +87,7 @@ import {
   uncoveredSummaryText,
 } from '../shared/picks.js';
 
-const VERSION = '4.4.1';
+const VERSION = '4.4.2';
 
 const TABS = [
   { id: 'inventory', label: '器件库' },

@@ -17,6 +17,7 @@
 """
 import importlib.util
 import os
+import re
 import unittest
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -597,6 +598,46 @@ class FormatDateTest(unittest.TestCase):
         self.assertEqual(paths.format_date(123), '123')
 
 
+class FormatDateTimezoneTest(unittest.TestCase):
+    """UTC 存储时间必须按用户时区显示。
+
+    Odoo 把 Datetime 以 UTC 存库；东八区 00:00–08:00 的入库时间如果直接取
+    UTC 日期，会显示成前一天。服务器日志里一条 12-02 的入库记录就是这样。
+    """
+
+    def test_utc_value_is_shifted_to_the_user_timezone(self):
+        import datetime as _dt
+        # 2026-03-04 23:30 UTC == 2026-03-05 07:30 北京时间
+        value = _dt.datetime(2026, 3, 4, 23, 30)
+        self.assertEqual(paths.format_date(value, tz_offset_minutes=480), '2026-03-05')
+
+    def test_negative_offset_shifts_back(self):
+        import datetime as _dt
+        value = _dt.datetime(2026, 3, 5, 2, 0)   # 03-04 18:00 洛杉矶
+        self.assertEqual(paths.format_date(value, tz_offset_minutes=-480), '2026-03-04')
+
+    def test_zero_offset_keeps_the_utc_date(self):
+        import datetime as _dt
+        value = _dt.datetime(2026, 3, 4, 23, 30)
+        self.assertEqual(paths.format_date(value, tz_offset_minutes=0), '2026-03-04')
+
+    def test_naive_datetime_is_treated_as_utc(self):
+        import datetime as _dt
+        # 不带 tzinfo 的值按 UTC 解释，不能当成"已经是本地时间"直接取日期
+        value = _dt.datetime(2026, 3, 4, 23, 30)
+        self.assertEqual(paths.format_date(value, tz_offset_minutes=480), '2026-03-05')
+
+    def test_aware_datetime_uses_its_own_offset_when_no_offset_given(self):
+        import datetime as _dt
+        value = _dt.datetime(2026, 3, 4, 23, 30,
+                             tzinfo=_dt.timezone(_dt.timedelta(hours=8)))
+        self.assertEqual(paths.format_date(value), '2026-03-04')
+
+    def test_string_values_are_not_shifted(self):
+        # 字符串已经是格式化后的本地时间，再偏移就错了
+        self.assertEqual(paths.format_date('2026-03-04 23:30:00',
+                                           tz_offset_minutes=480), '2026-03-04')
+
 class DetailTemplateDateSafetyTest(unittest.TestCase):
     """静态契约：详情模板不得再对可能为 datetime 的字段做下标切片。"""
 
@@ -610,6 +651,17 @@ class DetailTemplateDateSafetyTest(unittest.TestCase):
             '详情模板又把 receipt_date 当字符串切片了；必须用 format_date')
         self.assertIn('format_date(', text,
                       '详情模板必须用 format_date 渲染日期')
+        # 只禁一个具体拼写太脆：换种写法（str(...)[:10]）就能把同一类 bug 带回来。
+        # 这里禁掉任何对 .get(...) 结果的下标切片，并禁掉对日期字段的 [:10]。
+        patterns = (
+            r"\.get\([^)]*\)\s*\[",
+            r"(?:receipt_date|create_date|date)[^\n]{0,40}\[:1[09]\]",
+        )
+        for pattern in patterns:
+            match = re.search(pattern, text)
+            self.assertIsNone(
+                match,
+                '详情模板又对字段做了下标切片：%r' % (match.group(0) if match else ''))
 
 
 class FormatPriceTest(unittest.TestCase):

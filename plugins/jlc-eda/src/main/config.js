@@ -38,6 +38,15 @@ const URL_SHAPE = /^([A-Za-z][A-Za-z0-9+.-]*):(?:\/\/([\s\S]*))?$/;
 const DEFAULT_PORTS = Object.freeze({ 'http:': '80', 'https:': '443' });
 const HOST_FORBIDDEN = '/?#@:[]\\';
 
+/** 字符串里是否含 C0 控制字符或 DEL。用码点判断，避免在源码里写不可见字符。 */
+function hasControlChar(value) {
+  for (const char of value) {
+    const code = char.codePointAt(0);
+    if (code < 0x20 || code === 0x7f) return true;
+  }
+  return false;
+}
+
 function invalidServerUrl() {
   return new ApiError(ERROR_CODES.CONFIG,
     '服务器地址必须是完整的 http(s) URL，例如 https://team.l-creation.club。',
@@ -66,12 +75,52 @@ function splitHostPort(authority) {
   return { host, port: authority.slice(colon + 1), ipv6: false };
 }
 
+/**
+ * 点分数字主机必须是合法 IPv4。
+ *
+ * WHATWG URL 会拒绝 `1.2.3.999`、`1.2.3.4.5` 这类输入；自包含解析若只按
+ * 字符集判断就会放过它们，存下一个永远连不上的地址。
+ */
+function validIpv4(host) {
+  const parts = host.split('.');
+  if (parts.length !== 4) return false;
+  return parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255);
+}
+
 function validHost(host, ipv6) {
   if (!host) return false;
   if (ipv6) return /^[0-9A-Fa-f:.]+$/.test(host) && host.includes(':');
   if (host.startsWith('.') || host.endsWith('.') || host.includes('..')) return false;
   for (const char of host) if (isBadHostChar(char)) return false;
+  if (/^[0-9.]+$/.test(host) && !validIpv4(host)) return false;
   return true;
+}
+
+/** 折叠 `.` / `..` 路径段，与 WHATWG URL 的 pathname 归一一致。 */
+function collapseDotSegments(path) {
+  if (!path.includes('.')) return path;
+  const absolute = path.startsWith('/');
+  const out = [];
+  const segments = path.split('/');
+  for (let i = 0; i < segments.length; i += 1) {
+    const segment = segments[i];
+    const last = i === segments.length - 1;
+    if (segment === '.') {
+      if (last) out.push('');
+      continue;
+    }
+    if (segment === '..') {
+      // WHATWG 在这里连空段一起回退：`//..//x` 得到 `//x`，不是 `///x`。
+      if (out.length) out.pop();
+      else if (!absolute) out.push('..');
+      if (last) out.push('');
+      continue;
+    }
+    out.push(segment);
+  }
+  let result = out.join('/');
+  if (absolute && !result.startsWith('/')) result = '/' + result;
+  return result;
 }
 
 export function normalizeBaseUrl(raw) {
@@ -80,6 +129,9 @@ export function normalizeBaseUrl(raw) {
     throw new ApiError(ERROR_CODES.CONFIG, '服务器地址不能为空。',
       { fields: { serverUrl: 'required' } });
   }
+  // 控制字符（含内部换行/制表符）与内部空白一律拒绝：它们会被原样拼进
+  // 请求 URL，浏览器/宿主可能悄悄截断或转义，存下来只会得到一个打不通的地址。
+  if (hasControlChar(text)) throw invalidServerUrl();
   const shape = URL_SHAPE.exec(text);
   if (!shape || shape[2] === undefined) throw invalidServerUrl();
   const protocol = shape[1].toLowerCase() + ':';
@@ -95,10 +147,19 @@ export function normalizeBaseUrl(raw) {
   }
   const slash = rest.indexOf('/');
   const authority = slash < 0 ? rest : rest.slice(0, slash);
-  const path = (slash < 0 ? '' : rest.slice(slash)).replace(/\/+$/, '');
+  const rawPath = slash < 0 ? '' : rest.slice(slash);
+  const path = collapseDotSegments(rawPath).replace(/\/+$/, '');
   if (!authority) throw invalidServerUrl();
   // 只检查 authority：路径里出现 @ 是合法的，不能误判成凭据。
-  if (authority.includes('@')) {
+  // 先解码百分号再判断——'%40' 就是 '@'，不先解码等于放过了
+  // http://user%3Apass%40host 这类内嵌凭据。
+  let decodedAuthority = authority;
+  try {
+    decodedAuthority = decodeURIComponent(authority);
+  } catch (_) {
+    throw invalidServerUrl();
+  }
+  if (decodedAuthority.includes('@') || authority.includes('@')) {
     throw new ApiError(ERROR_CODES.CONFIG, '服务器地址不能包含用户名或密码。',
       { fields: { serverUrl: 'credentials_not_allowed' } });
   }

@@ -12,6 +12,7 @@
 * 跳转校验按 URL 解析做同源判断，不再用「路径里出现冒号就拒绝」的粗暴规则，
   否则 /lab/items/lcsc:C123、/lab/items/lab:1 这类合法业务路径会被误拒。
 """
+import datetime
 import re
 import unicodedata
 from urllib.parse import quote, unquote, urlencode, urlsplit
@@ -295,23 +296,29 @@ def format_price(price, currency=None, empty='价格待询'):
     return symbols.get(code, code + ' ') + text
 
 
-def format_date(value, empty='—'):
+def format_date(value, empty='—', tz_offset_minutes=None):
     """日期展示：接受 datetime/date 或 ISO 字符串，只保留 ``YYYY-MM-DD``。
 
     **不要在 QWeb 里对字段做 ``[:10]``。** Odoo 19 的 ``search_read`` 返回
     真正的 ``datetime.datetime``（``Field.convert_to_read`` 原样返回缓存值），
     对它做下标会抛 ``TypeError: 'datetime.datetime' object is not subscriptable``，
-    整个页面变成 500。JSON 接口那边是 ``json_default`` 转成字符串，两条路径
-    形状不同，模板必须走这里而不是自己切片。
+    整个页面变成 500。
+
+    时区：库里的 Datetime 是 UTC。东八区 00:00–08:00 的记录如果直接取 UTC 日期，
+    会显示成前一天。``tz_offset_minutes`` 给出相对 UTC 的分钟偏移（北京 +480），
+    带时区的值按它换算；不带时区的值按 UTC 解释。字符串视为已经格式化好的
+    本地时间，不再偏移。
     """
     if value is None or value is False or value == '':
         return empty
-    isoformat = getattr(value, 'isoformat', None)
-    if callable(isoformat):
-        try:
-            return isoformat()[:10]
-        except (TypeError, ValueError):
-            pass
+
+    if isinstance(value, datetime.datetime):
+        if value.tzinfo is None and tz_offset_minutes is not None:
+            value = value + datetime.timedelta(minutes=int(tz_offset_minutes))
+        return value.isoformat()[:10]
+    if isinstance(value, datetime.date):
+        return value.isoformat()
+
     text = str(value).strip()
     if not text:
         return empty

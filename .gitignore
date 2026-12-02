@@ -84,5 +84,7 @@ clients/app/t.obj
 /docs/architecture/.projectgraph-mcp-backups/
 /docs/architecture/warehouse-readable/
 /docs/architecture/*.prg
+# ProjectGraph 导出可能落在 docs/ 根目录，不只 architecture/ 子目录
+/docs/*.prg
 /docs/architecture/WAREHOUSE_PATH_*.md
 /docs/architecture/warehouse-path-calls-*.json
