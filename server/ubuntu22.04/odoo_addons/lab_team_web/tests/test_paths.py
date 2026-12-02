@@ -563,6 +563,55 @@ class LoginFormStaticTest(unittest.TestCase):
         form = self.re.search(r'<form[^>]*id="lc-login-form"[^>]*>', self.xml)
         self.assertNotIn('action="/web/session/authenticate"', form.group(0))
 
+
+class FormatDateTest(unittest.TestCase):
+    """QWeb 里的日期必须经 format_date，不能对 datetime 直接切片。
+
+    2026-12-02 生产 500：pages.xml 写的是
+    ``(bag.get('receipt_date') or '')[:10]``，而 search_read 返回的是
+    ``datetime.datetime``（Odoo 19 的 convert_to_read 不做字符串化），
+    渲染详情页时抛 ``TypeError: 'datetime.datetime' object is not subscriptable``。
+    """
+
+    def test_datetime_is_formatted_not_sliced(self):
+        import datetime as _dt
+        value = _dt.datetime(2026, 3, 4, 15, 6, 7)
+        self.assertEqual(paths.format_date(value), '2026-03-04')
+
+    def test_date_is_formatted(self):
+        import datetime as _dt
+        self.assertEqual(paths.format_date(_dt.date(2026, 3, 4)), '2026-03-04')
+
+    def test_iso_string_is_truncated(self):
+        self.assertEqual(paths.format_date('2026-03-04 15:06:07'), '2026-03-04')
+        self.assertEqual(paths.format_date('2026-03-04T15:06:07'), '2026-03-04')
+
+    def test_empty_values_use_placeholder(self):
+        # Odoo 用 False 表示空值；数字 0 不是日期，不该被当成"空"。
+        for value in (None, '', False):
+            self.assertEqual(paths.format_date(value), '—')
+        self.assertEqual(paths.format_date(None, empty=''), '')
+
+    def test_unknown_shape_does_not_raise(self):
+        self.assertEqual(paths.format_date('待定'), '待定')
+        self.assertEqual(paths.format_date(123), '123')
+
+
+class DetailTemplateDateSafetyTest(unittest.TestCase):
+    """静态契约：详情模板不得再对可能为 datetime 的字段做下标切片。"""
+
+    def test_no_subscript_on_bag_dates(self):
+        here = os.path.dirname(os.path.abspath(__file__))
+        xml_path = os.path.join(here, os.pardir, 'views', 'pages.xml')
+        with open(xml_path, encoding='utf-8') as handle:
+            text = handle.read()
+        self.assertNotIn(
+            "(bag.get('receipt_date') or '')[:10]", text,
+            '详情模板又把 receipt_date 当字符串切片了；必须用 format_date')
+        self.assertIn('format_date(', text,
+                      '详情模板必须用 format_date 渲染日期')
+
+
 class FormatPriceTest(unittest.TestCase):
     """价格展示必须与 team.js 的 formatPrice 一致，避免首屏与动态卡片不一致。"""
 

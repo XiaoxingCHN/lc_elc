@@ -294,6 +294,30 @@ def format_price(price, currency=None, empty='价格待询'):
     text = str(int(number)) if number == int(number) else '%.2f' % number
     return symbols.get(code, code + ' ') + text
 
+
+def format_date(value, empty='—'):
+    """日期展示：接受 datetime/date 或 ISO 字符串，只保留 ``YYYY-MM-DD``。
+
+    **不要在 QWeb 里对字段做 ``[:10]``。** Odoo 19 的 ``search_read`` 返回
+    真正的 ``datetime.datetime``（``Field.convert_to_read`` 原样返回缓存值），
+    对它做下标会抛 ``TypeError: 'datetime.datetime' object is not subscriptable``，
+    整个页面变成 500。JSON 接口那边是 ``json_default`` 转成字符串，两条路径
+    形状不同，模板必须走这里而不是自己切片。
+    """
+    if value is None or value is False or value == '':
+        return empty
+    isoformat = getattr(value, 'isoformat', None)
+    if callable(isoformat):
+        try:
+            return isoformat()[:10]
+        except (TypeError, ValueError):
+            pass
+    text = str(value).strip()
+    if not text:
+        return empty
+    return text[:10] if len(text) >= 10 and text[4:5] == '-' else text
+
+
 def format_quantity(value, empty='—'):
     """库存数量展示：None/空串显示占位符，整数不带小数点。"""
     if value is None or value == '':

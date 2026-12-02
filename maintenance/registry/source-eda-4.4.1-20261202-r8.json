@@ -7,7 +7,7 @@
   "files": {
     "plugins/jlc-eda/.edaignore": "43ae1ab00771127215bda77b70fbdbd8ac6fc979ead30ccea4f27e7d18b1f45a",
     "plugins/jlc-eda/assets/logo.png": "ef1a173637a9260d5e2171bc3cf98ea0a3a6649022e3111b063e54a418c9ce22",
-    "plugins/jlc-eda/CHANGELOG.md": "ccc17e00df507b9c5be1ca84484f1676b8c954bd4b4dc7b0962456e228bab471",
+    "plugins/jlc-eda/CHANGELOG.md": "644f0e2a9e9187de09fe2210d1e7cc15d1813e198c613a518639d77054f85aee",
     "plugins/jlc-eda/extension.json": "2b12464938715f934e01649d1758fc02c487fef5aece39a1dc741b84bf128cf0",
     "plugins/jlc-eda/FIX-3.0.1.md": "d1535d777559f58be4bc43e6d5ecc6461eceea58d2241996a396fdadc37fabe4",
     "plugins/jlc-eda/LICENSE": "4822eb00dda345a406cc96b8dc352f5d851c5fb216c0fcc14190a107b56222e4",
@@ -15,7 +15,7 @@
     "plugins/jlc-eda/locales/extensionJson/en.json": "d3e95a1c19caf6b48be5b13efb16527ee08bf86e92a983d89a63f1ad28c10bac",
     "plugins/jlc-eda/locales/extensionJson/zh-Hans.json": "06fe849f3eb67079215154fb744ed377103fde8ab9e653bc88ca7ef6789bb108",
     "plugins/jlc-eda/locales/zh-Hans.json": "a4aafd1c5139ead650a0944a229c8d55db08c98482c5313f637c28e66cb2fdde",
-    "plugins/jlc-eda/MAINTENANCE.md": "0a238aca477c36bf8de4279d7f705c5ec2649cfa51c3fa066f772c5d9586bbe2",
+    "plugins/jlc-eda/MAINTENANCE.md": "adcb57344e0f92bd7b04806d63ccb2913b92dda54457f91c541baebe9074bbde",
     "plugins/jlc-eda/package-lock.json": "23436fd78a1e1d4fc52d0bfb7ab3217185ef59419b0127ba8d7cb7cd9a42c76d",
     "plugins/jlc-eda/package.json": "1626072efc9e77c4649e7ba59649641f924e953353fc802b37ff1b1b59aa7539",
     "plugins/jlc-eda/README.md": "40716f6015a818e223317e97285968d88e9dde87af2c5e3b2b48b9fad322aeaa",
@@ -82,7 +82,7 @@
   "raw_files": {
     "plugins/jlc-eda/.edaignore": "43ae1ab00771127215bda77b70fbdbd8ac6fc979ead30ccea4f27e7d18b1f45a",
     "plugins/jlc-eda/assets/logo.png": "ef1a173637a9260d5e2171bc3cf98ea0a3a6649022e3111b063e54a418c9ce22",
-    "plugins/jlc-eda/CHANGELOG.md": "ccc17e00df507b9c5be1ca84484f1676b8c954bd4b4dc7b0962456e228bab471",
+    "plugins/jlc-eda/CHANGELOG.md": "66f1d2c9f4bed7b6ccfdf86dfa64d8e34c4da52205ea36394f3de6230a25ec2a",
     "plugins/jlc-eda/extension.json": "3e16c262bbc38a3e8c11107d9db3a73944dee7769de9ff441b9039dfd7358d4e",
     "plugins/jlc-eda/FIX-3.0.1.md": "d1535d777559f58be4bc43e6d5ecc6461eceea58d2241996a396fdadc37fabe4",
     "plugins/jlc-eda/LICENSE": "4fc23796769bab80a753ecdd30515e48dc576c3837847be46b912dff351af716",
@@ -90,7 +90,7 @@
     "plugins/jlc-eda/locales/extensionJson/en.json": "d3e95a1c19caf6b48be5b13efb16527ee08bf86e92a983d89a63f1ad28c10bac",
     "plugins/jlc-eda/locales/extensionJson/zh-Hans.json": "06fe849f3eb67079215154fb744ed377103fde8ab9e653bc88ca7ef6789bb108",
     "plugins/jlc-eda/locales/zh-Hans.json": "a4aafd1c5139ead650a0944a229c8d55db08c98482c5313f637c28e66cb2fdde",
-    "plugins/jlc-eda/MAINTENANCE.md": "50e167075addec84bf63b3f96af95cdeed41a98ae92f7cb34539adf6ef8ef91f",
+    "plugins/jlc-eda/MAINTENANCE.md": "a6e4f491923c03a10fbcae54cd94a1bb37a932df62934c38e1950942ec1d899d",
     "plugins/jlc-eda/package-lock.json": "23436fd78a1e1d4fc52d0bfb7ab3217185ef59419b0127ba8d7cb7cd9a42c76d",
     "plugins/jlc-eda/package.json": "752e1ab464477d2271325711b897da6d0fd37178d8a14253a40ac0b97effb074",
     "plugins/jlc-eda/README.md": "d0d08b3229d08ae854d7e8defd82339325ce0082378d51ed3cb35850d9cc7c1b",
@@ -155,5 +155,5 @@
     "plugins/jlc-eda/src/tests/unit/value-match.test.js": "b1b2dc40ba178e87ef73035add1d21901c37a511a0ae508efb7e8758af0d89a8"
   },
   "file_count": 73,
-  "tree_sha256": "0c607de59b9a3cee6cf407e6774d415550fe0c1fd9f7601491dd91d9c91dfb07"
+  "tree_sha256": "bb4793f04c69b3ef6e8a69224b54e253c85221a6a9cb329fa24860d987daec0a"
 }

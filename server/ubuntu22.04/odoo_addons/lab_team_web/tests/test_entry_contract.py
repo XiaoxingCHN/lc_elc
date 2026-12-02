@@ -158,10 +158,23 @@ class BaseAwareRelativeUrlTest(unittest.TestCase):
 
 
 class ModuleVersionTest(unittest.TestCase):
-    """候选版本独立递增到 19.0.1.1.0，且页面展示版本与 manifest 一致。"""
+    """模块版本必须是合法 Odoo 版本串，且页面展示版本与 manifest 一致。
+
+    这里不再写死某个具体版本号：每改一次 manifest 都要同步改测试，只会让
+    版本递增变成「顺手把断言也改了」。真正要守住的是形状与一致性——
+    Odoo 只在版本串变化时才重新加载视图，写错形状会让修复悄悄不生效。
+    """
 
     def test_manifest_version(self):
-        self.assertEqual(_manifest()["version"], "19.0.1.3.7")
+        version = _manifest()["version"]
+        self.assertRegex(
+            version, r'^19\.0\.\d+\.\d+\.\d+$',
+            '模块版本必须是 19.0.x.y.z，实际 %r' % version)
+        # 4.4.0 时代已经发布过 19.0.1.3.7；版本只能往前走，不能倒退。
+        parts = [int(part) for part in version.split('.')]
+        self.assertGreaterEqual(
+            tuple(parts), (19, 0, 1, 3, 7),
+            '版本不得低于已发布的 19.0.1.3.7，实际 %r' % version)
 
     def test_lc_version_matches_manifest(self):
         match = re.search(r"'lc_version':\s*'([^']+)'", COMMON_PY)

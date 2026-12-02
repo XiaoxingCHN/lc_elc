@@ -389,7 +389,7 @@
                                         <td class="lc-mono" t-esc="bag.get('trace_code') or bag.get('name') or bag.get('id')"/>
                                         <td t-esc="format_qty(bag.get('quantity'))"/>
                                         <td t-esc="format_qty(bag.get('outstanding_quantity'))"/>
-                                        <td t-esc="(bag.get('receipt_date') or '')[:10]"/>
+                                        <td t-esc="format_date(bag.get('receipt_date'))"/>
                                     </tr>
                                 </t>
                             </tbody>

@@ -1,10 +1,10 @@
 {
   "file": "plugins/jlc-eda/releases/4.4.1/lab-inventory-odoo_v4.4.1.eext",
-  "bytes": 132142,
-  "sha256": "f3a3f25ca735f98a1844b62a1f193b58321fc49092373f8f095432c428c1d8d4",
+  "bytes": 132752,
+  "sha256": "7afa96428abc6542c505e93567861ed08f1137fa90363dc3ffd32cf6be7ae994",
   "version": "4.4.1",
-  "source_manifest": "maintenance/registry/source-eda-4.4.1-20261202-r5.json",
-  "source_tree_sha256": "0c607de59b9a3cee6cf407e6774d415550fe0c1fd9f7601491dd91d9c91dfb07",
+  "source_manifest": "maintenance/registry/source-eda-4.4.1-20261202-r8.json",
+  "source_tree_sha256": "bb4793f04c69b3ef6e8a69224b54e253c85221a6a9cb329fa24860d987daec0a",
   "validation": {
     "command": "npm run test:all && npm run verify",
     "units": 256,

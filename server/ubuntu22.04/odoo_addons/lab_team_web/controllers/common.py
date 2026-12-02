@@ -19,9 +19,10 @@ from odoo.http import request
 
 from urllib.parse import urlsplit
 
-from ..tools.paths import (CANONICAL_BASE, decide_root, format_quantity,
-                           host_is_management, is_root_alias_path, login_url,
-                           logout_url, normalize_next, resolve_base)
+from ..tools.paths import (CANONICAL_BASE, decide_root, format_date,
+                           format_quantity, host_is_management,
+                           is_root_alias_path, login_url, logout_url,
+                           normalize_next, resolve_base)
 
 _logger = logging.getLogger(__name__)
 
@@ -562,15 +563,17 @@ def shell_context(page_title='', extra=None, base=None, active_page=''):
         'lc_workflow_config_json': json.dumps(
             workflow_config(base, workflow_perms, active_page, '', anonymous),
             ensure_ascii=True, sort_keys=True, separators=(',', ':')),
-        'lc_version': '19.0.1.3.7',
+        'lc_version': '19.0.1.3.8',
         # 静态资源版本：内容哈希，文件一变 URL 就变，无需用户手动清缓存
         'lc_css_v': asset_version('static/src/css/team.css'),
         'lc_js_v': asset_version('static/src/js/team.js'),
         'lc_core_v': asset_version('static/src/js/workflow_core.js'),
         'lc_lang': (getattr(request.env, 'lang', None) or 'zh_CN').replace('_', '-'),
         'lc_entries': site_entries(base, anonymous, workflow_perms),
-        # 模板里直接用 format_qty(...) 渲染数量，避免在 QWeb 里写格式化逻辑
+        # 模板里直接用 format_qty(...) / format_date(...) 渲染，避免在 QWeb
+        # 里写格式化逻辑；日期尤其不能切片（datetime 不可下标）。
         'format_qty': format_quantity,
+        'format_date': format_date,
     }
     if extra:
         ctx.update(extra)

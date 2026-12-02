@@ -3,6 +3,23 @@
 只记录对外可感知的变化。逐日历史与详细证据见 TOMC 记忆与
 [本轮交接](maintenance/handoffs/2026-11-30-deploy-and-client-1.4.4-30.md)。
 
+## 2026-12-02 网页端器件详情 500（lab_team_web 19.0.1.3.8）
+
+- 现象：`https://team.l-creation.club/lab/items/lcsc:C2887273` 返回
+  `Internal Server Error`，日志里是
+  `TypeError: 'datetime.datetime' object is not subscriptable`，
+  模板 `lab_team_web.page_detail`，元素 `<td t-esc="(bag.get('receipt_date') or '')[:10]"/>`。
+- 根因：Odoo 19 的 `search_read` 经 `Field.convert_to_read` 返回**真正的
+  `datetime.datetime`**（不是字符串），模板对它做 `[:10]` 必然抛错，整页 500。
+  之前只在 JSON 接口路径上验证过（那里由 `json_default` 转成字符串），
+  网页模板路径没有测试覆盖。
+- 修复：`tools/paths.py` 新增 `format_date()`（接受 datetime/date/ISO 字符串，
+  空值给占位符，不抛异常）；`shell_context()` 注入 `format_date`；
+  模板改为 `format_date(bag.get('receipt_date'))`。
+- 测试：新增 6 项纯 Python 用例（datetime/date/ISO/空值/未知形状）和 1 项静态契约
+  （模板不得再对 `receipt_date` 切片）。`lab_team_web` 218 项离线测试通过（4 跳过）。
+- **未部署**：生产仍是 19.0.1.3.7，需要本轮授权后 `-u lab_team_web`。
+
 ## 2026-12-02 EDA 插件 4.4.1：修复「保存并连接」永远报地址无效
 
 - 现象：面板填 `http://192.168.31.105:8069`（或任何地址）点「保存并连接」，反复返回
@@ -15,8 +32,8 @@
   默认端口归一、保留路径前缀），不再依赖任何全局 URL 构造器。
 - 回归：新增「宿主沙箱把 URL 置为 undefined」的单元测试，并在 `entry-host.test.js` 的
   假宿主里同步 `URL: undefined`，直接走 `config.save`。
-- 验证：256 单元 + 19 包测试通过，`verify-package` PASS；`.eext` 132,142 B /
-  `f3a3f25c…d8d4`，源清单 `source-eda-4.4.1-20261202-r5.json`。仍未在真实宿主验收。
+- 验证：256 单元 + 19 包测试通过，`verify-package` PASS；`.eext` 132,752 B /
+  `7afa9642…e994`，源清单 `source-eda-4.4.1-20261202-r7.json`。仍未在真实宿主验收。
 
 ## 2026-11-30 项目用料 v2 上线；客户端 1.4.4+30
 

@@ -9,7 +9,7 @@
 |---|---|
 | 站点 | `https://team.l-creation.club`（Cloudflare Tunnel → nginx `127.0.0.1:18443` → Odoo `8069`） |
 | 数据库 | `LcHardwareHouse` |
-| Odoo | `lab_workflow 19.0.2.0.9`、`lab_team_web 19.0.1.3.7`、`lab_eda 19.0.1.0.5`、`lab_catalog 19.0.2.0.26`，全部 installed |
+| Odoo | `lab_workflow 19.0.2.0.9`、`lab_team_web 19.0.1.3.7`（**源码已到 19.0.1.3.8，未部署**）、`lab_eda 19.0.1.0.5`、`lab_catalog 19.0.2.0.26`，全部 installed |
 | 网关 | `/var/lib/lc-elc-bore/releases/p3-public-20261130-v3`，147 个精确 `location =` |
 | 客户端 stable | `1.4.4+30`（三端） |
 
@@ -31,7 +31,7 @@ Android versionCode 30 / versionName 1.4.4 / minSdk 24 / targetSdk 36，
 
 ## EDA 插件
 
-`4.4.1`，`.eext` 132,142 B / `f3a3f25c…d8d4`，扩展 UUID 沿用 `1329a87d…8b8`。
+`4.4.1`，`.eext` 132,752 B / `7afa9642…e994`，扩展 UUID 沿用 `1329a87d…8b8`。
 256 单元 + 19 包测试通过，`verify-package` PASS。4.4.1 修的是「保存并连接」永远报
 `serverUrl: invalid`：宿主沙箱把全局 `URL` 置为 `undefined`，旧实现的 `new URL()` 必然抛错。
 

@@ -1,5 +1,21 @@
 # 变更日志
 
+## 4.4.1
+
+- **修复「保存并连接」永远报服务器地址无效**：EDA 专业版把扩展入口放在
+  `with (sandbox) { ... }` 里执行，宿主沙箱对象把全局 `URL` / `URLSearchParams`
+  显式置为 `undefined`（pro-api `0.3.93` 的 `fc()` 字面量）。旧实现用
+  `new URL(text)`，必然抛 `TypeError`，被 catch 误报成
+  `CONFIG / 服务器地址必须是完整的 http(s) URL / {"serverUrl":"invalid"}`。
+  改为自包含解析：协议白名单、禁止凭据/查询/锚点、主机小写、默认端口归一、
+  保留路径前缀、支持 IPv6 字面量；校验分支与 `fields` 代码不变。
+- **测试**：新增「宿主把 `URL` 置为 undefined 时仍能解析」的单元用例
+  （修复前复现生产原文报错）；`entry-host.test.js` 的假宿主同步 `URL: undefined`
+  并直接走 `config.save`。256 单元 + 19 包测试通过，`verify-package` PASS。
+- 成品在 `releases/4.4.1/`；哈希、大小与源清单见同目录的 `SHA256.txt` 与
+  `release-manifest.json`。**本文件随包发布，所以不写自己的哈希**——写进去会让
+  每次重建都改变包内容。仍未在真实宿主验收。
+
 ## 4.4.0
 
 - **新增「同步工程资料」面板（项目用料页）**：把当前工程备份到服务器项目，只做资料归档，不动库存、不生成领用单。
