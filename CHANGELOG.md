@@ -16,7 +16,7 @@
 - 回归：新增「宿主沙箱把 URL 置为 undefined」的单元测试，并在 `entry-host.test.js` 的
   假宿主里同步 `URL: undefined`，直接走 `config.save`。
 - 验证：256 单元 + 19 包测试通过，`verify-package` PASS；`.eext` 132,142 B /
-  `f3a3f25c…d8d4`，源清单 `source-eda-4.4.1-20261202-r4.json`。仍未在真实宿主验收。
+  `f3a3f25c…d8d4`，源清单 `source-eda-4.4.1-20261202-r5.json`。仍未在真实宿主验收。
 
 ## 2026-11-30 项目用料 v2 上线；客户端 1.4.4+30
 
