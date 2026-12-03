@@ -413,13 +413,19 @@ export async function readPcbBom(options = {}) {
   if (clean(options.pcbUuid)) await openPcbIfNeeded(eda, pcb, options, warnings);
 
   const manufacture = requireManufacture(eda, 'getBomFile', 'BOM ');
-  let file;
-  try {
-    file = await withTimeout(
-      manufacture.getBomFile('pcb-bom', 'csv', undefined, [{ property: 'Add into BOM', includeValue: 'yes' }]),
+  const exportBom = async (filter) => {
+    const args = filter
+      ? ['pcb-bom', 'csv', undefined, filter]
+      : ['pcb-bom', 'csv', undefined];
+    return withTimeout(
+      manufacture.getBomFile(...args),
       timeoutMs,
       'pcb_ManufactureData.getBomFile',
     );
+  };
+  let file;
+  try {
+    file = await exportBom([{ property: 'Add into BOM', includeValue: 'yes' }]);
   } catch (error) {
     throw wrapEdaError(error, '导出 PCB BOM 失败：');
   }
@@ -430,8 +436,24 @@ export async function readPcbBom(options = {}) {
     );
   }
 
-  const text = await fileToText(file);
-  const parsed = parsePcbBomCsv(text);
+  let parsed = parsePcbBomCsv(await fileToText(file));
+  if (!parsed.rows.length) {
+    // 有的 EDA 版本不认 "Add into BOM" 这个过滤条件，只回一份带表头的空文件。
+    // 项目 BOM 那条路径一直有「不带过滤再试一次」的兜底（见 eda.js 的
+    // readProjectBomText）；这里补上同样的兜底，否则面板会安静地显示一份空对比。
+    try {
+      const retry = await exportBom(undefined);
+      if (retry) {
+        const retryParsed = parsePcbBomCsv(await fileToText(retry));
+        if (retryParsed.rows.length) {
+          warnings.push('带「加入 BOM」过滤的导出没有数据，已改用完整导出。');
+          parsed = retryParsed;
+        }
+      }
+    } catch (_) {
+      /* 兜底失败时保留第一次的结果；首次调用的错误已经报过 */
+    }
+  }
   return {
     pcb: pcbRef(pcb),
     columns: parsed.columns,

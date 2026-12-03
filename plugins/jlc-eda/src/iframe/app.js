@@ -87,7 +87,7 @@ import {
   uncoveredSummaryText,
 } from '../shared/picks.js';
 
-const VERSION = '4.5.0';
+const VERSION = '4.5.1';
 
 const TABS = [
   { id: 'inventory', label: '器件库' },
@@ -1522,10 +1522,18 @@ function renderBom() {
   }
 
   if (bom.summary) {
+    // 「BOM 行数」只数有立创 C 编号的行；没有编号的器件按值+封装并进主表，
+    // 单独给一个计数。否则整块 BOM 都没有 C 编号时，上面六个数字全是 0，
+    // 看起来就像「什么都没读到」。
+    const noCodeQty = (bom.unmappedGroups || []).reduce(
+      (sum, group) => sum + (Number(group.quantity) || 0),
+      0,
+    );
     dom.view.appendChild(
       el('section', { class: 'panel' }, [
         el('div', { class: 'grid-3' }, [
           stat('BOM 行数', fmtQty(bom.summary.lineCount)),
+          stat('无 C 编号', fmtQty(noCodeQty)),
           stat('需求总数', fmtQty(bom.summary.need)),
           stat('缺口总数', fmtQty(bom.summary.gap)),
           stat('缺料行', fmtQty(bom.summary.shortLines)),
@@ -1534,6 +1542,13 @@ function renderBom() {
         ]),
       ]),
     );
+    if (!(bom.rows || []).length && !(bom.unmappedGroups || []).length) {
+      dom.view.appendChild(
+        el('div', { class: 'notice warn', style: 'margin-top:10px' },
+          '这次读取没有返回任何可用于对比的器件。请确认 EDA 导出的 BOM 里有位号、名称或立创编号；' +
+          '若导出本身是空的，多半是元件没有勾选「加入 BOM」。'),
+      );
+    }
   }
 
   if (bom.outbound.notice) {

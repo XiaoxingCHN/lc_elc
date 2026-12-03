@@ -60,7 +60,7 @@
     },
     {
       "id": "eda",
-      "version": "4.5.0",
+      "version": "4.5.1",
       "source_root": "plugins/jlc-eda",
       "required_files": [
         "plugins/jlc-eda/package.json",

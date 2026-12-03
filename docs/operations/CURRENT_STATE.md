@@ -33,8 +33,10 @@ Android versionCode 30 / versionName 1.4.4 / minSdk 24 / targetSdk 36，
 
 ## EDA 插件
 
-`4.5.0`，`.eext` 136,332 B / `d94674f1…bd38`，扩展 UUID 沿用 `1329a87d…8b8`。
-274 单元 + 20 包测试通过，`verify-package` PASS。4.5.0 新增「检查更新」：调公开端点
+`4.5.1`，`.eext` 137,239 B / `f2480eea…b278`，扩展 UUID 沿用 `1329a87d…8b8`。
+276 单元 + 20 包测试通过，`verify-package` PASS。4.5.1 修 PCB BOM：带「加入 BOM」
+过滤的导出为空时自动不带过滤重导一次，并新增「无 C 编号」计数（原统计只数有立创编号的行，
+整块板无编号时看起来像没读到）。4.5.0 新增「检查更新」：调公开端点
 `/lab/api/eda/plugin/latest`，有新版本时提示并打开下载地址。4.4.2 补齐了解析器与 WHATWG
 的四处差异（点段折叠、`%40` 凭据、非法 IPv4、控制字符）；4.4.1 修的是「保存并连接」永远报
 `serverUrl: invalid`：宿主沙箱把全局 `URL` 置为 `undefined`。

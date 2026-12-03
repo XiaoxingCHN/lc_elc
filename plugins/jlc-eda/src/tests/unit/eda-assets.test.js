@@ -169,6 +169,52 @@ test('readPcbBom exports the PCB BOM with the Add into BOM filter', async () => 
   assert.deepEqual(result.warnings, []);
 });
 
+const NL = String.fromCharCode(10);
+const bomHeader = 'Designator,Quantity,Comment,Footprint,Supplier Part' + NL;
+
+test('readPcbBom retries without the Add into BOM filter when that export has no rows', async () => {
+  const argsSeen = [];
+  const headerOnly = 'Designator,Quantity,Comment,Footprint,Supplier Part' + NL;
+  const full = bomHeader + 'R1,1,10k,0402,C1' + NL;
+  const eda = {
+    dmt_Pcb: { getCurrentPcbInfo: async () => pcbItem() },
+    pcb_ManufactureData: {
+      getBomFile: async (...args) => {
+        argsSeen.push(args);
+        // 带过滤的导出只有表头；不带过滤的才有数据。
+        return textFile(args.length >= 4 && args[3] ? headerOnly : full);
+      },
+    },
+  };
+  const result = await readPcbBom({ eda });
+  assert.equal(argsSeen.length, 2, '应该重试一次');
+  assert.deepEqual(argsSeen[0][3], [{ property: 'Add into BOM', includeValue: 'yes' }]);
+  assert.equal(argsSeen[1].length, 3, '重试不再带过滤参数');
+  assert.equal(result.rows.length, 1);
+  assert.equal(result.rows[0].catalog_code, 'C1');
+  assert.ok(
+    result.warnings.some((warning) => /过滤|完整导出/.test(warning)),
+    '重试成功要留下说明：' + JSON.stringify(result.warnings),
+  );
+});
+
+test('readPcbBom stops after one retry when both exports are empty', async () => {
+  let calls = 0;
+  const eda = {
+    dmt_Pcb: { getCurrentPcbInfo: async () => pcbItem() },
+    pcb_ManufactureData: {
+      getBomFile: async () => {
+        calls += 1;
+        return textFile('Designator,Quantity,Supplier Part' + NL);
+      },
+    },
+  };
+  const result = await readPcbBom({ eda });
+  assert.equal(calls, 2, '不能无限重试');
+  assert.equal(result.rows.length, 0);
+  assert.equal(result.source, 'pcb-bom-csv');
+});
+
 test('readPcbBom opens an explicitly named PCB before exporting', async () => {
   const calls = [];
   const eda = {
