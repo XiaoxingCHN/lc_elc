@@ -1,6 +1,6 @@
 # 当前状态与已知限制
 
-更新于 **2026-11-30**。历史逐日记录已并入 TOMC 记忆（`lc-elc-production-state-*`），
+更新于 **2026-12-03**。历史逐日记录已并入 TOMC 记忆（`lc-elc-production-state-*`），
 本文件只描述「现在是什么样」。
 
 ## 生产
@@ -33,7 +33,8 @@ Android versionCode 30 / versionName 1.4.4 / minSdk 24 / targetSdk 36，
 
 `4.4.2`，`.eext` 133,868 B / `6634c6a6…ed6a`，扩展 UUID 沿用 `1329a87d…8b8`。
 260 单元 + 20 包测试通过，`verify-package` PASS。4.4.1 修的是「保存并连接」永远报
-`serverUrl: invalid`：宿主沙箱把全局 `URL` 置为 `undefined`，旧实现的 `new URL()` 必然抛错。
+`serverUrl: invalid`：宿主沙箱把全局 `URL` 置为 `undefined`，旧实现的 `new URL()` 必然抛错；
+4.4.2 再补齐解析器与 WHATWG 的四处差异（点段折叠、`%40` 凭据、非法 IPv4、控制字符）。
 
 **没有任何自动分发渠道**：网关 0 条 eext 路由，网页无下载入口，只能手动导入。
 
@@ -45,7 +46,7 @@ Android versionCode 30 / versionName 1.4.4 / minSdk 24 / targetSdk 36，
 3. 未用真实账号在生产跑完整链路：网页端拣货单队列与工程资料下载、客户端 `/pick` 扫袋拣货
    （确认与取消会真正移动库存，只验证过隔离环境）。
 4. 生产 cp312 与隔离环境 cp310 不等价，不能混装，也不能声称等价。
-5. 仓库现在只有 `main` 一个分支，本地与远端同步于 `3b3229d`；合并前的功能分支与工作树已清理，
+5. 仓库现在只有 `main` 一个分支，本地与远端同步于 `40920b8`；合并前的功能分支与工作树已清理，
    未提交内容备份在 `F:/lc_elc_presync_backup_20261130`（Git 之外）。
 
 ## 运维注意

@@ -29,7 +29,7 @@
   空值给占位符，不抛异常）；`shell_context()` 注入 `format_date`；
   模板改为 `format_date(bag.get('receipt_date'))`。
 - 测试：新增 6 项纯 Python 用例（datetime/date/ISO/空值/未知形状）和 1 项静态契约
-  （模板不得再对 `receipt_date` 切片）。`lab_team_web` 218 项离线测试通过（4 跳过）。
+  （模板不得再对 `receipt_date` 切片）。`lab_team_web` 224 项离线测试通过（4 跳过）。
 - **未部署**：生产仍是 19.0.1.3.7，需要本轮授权后 `-u lab_team_web`。
 
 ## 2026-12-02 EDA 插件 4.4.1：修复「保存并连接」永远报地址无效

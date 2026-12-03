@@ -1,14 +1,27 @@
 # 当前维护交接
 
-更新于 **2026-11-30**。历史交接已归档进 TOMC 记忆，仓库不再保留按日期堆叠的交接列表。
+更新于 **2026-12-03**。历史交接已归档进 TOMC 记忆，仓库不再保留按日期堆叠的交接列表。
 
 ## 现在的状态
 
 生产与版本矩阵见 [CURRENT_STATE](../docs/operations/CURRENT_STATE.md)，未完成项见
 [KNOWN_GAPS](../docs/operations/KNOWN_GAPS.md)。一句话：三模块已部署，客户端 `1.4.4+30`
-三端已发布 stable，EDA 插件 `4.4.0` 已构建但未在真实宿主验收。
+三端已发布 stable；EDA 插件 `4.4.2` 已构建但未在真实宿主验收；`lab_team_web 19.0.1.3.8`
+修好了器件详情页 500，尚未部署。
 
-## 本轮做了什么（2026-11-30）
+## 最近一轮（2026-12-02）
+
+1. EDA 插件 4.4.1 → 4.4.2：宿主沙箱把全局 `URL` 置为 `undefined`，旧的 `new URL()` 必然抛错，
+   「保存并连接」因此永远报地址无效；改为自包含解析器，并按 WHATWG 补齐点段折叠、`%40` 凭据、
+   非法 IPv4、控制字符四处差异。
+2. `lab_team_web` 19.0.1.3.7 → 19.0.1.3.8：模板对 `datetime` 做 `[:10]` 切片导致器件详情页 500；
+   改用 `format_date` 并按用户时区显示，补 7 项测试。**尚未部署**。
+3. 包测试的假宿主沙箱补齐为宿主实际的 116 个被屏蔽全局，新增静态守卫。
+4. 已推送 `main`，最新提交 `40920b8`。
+
+细节见[本轮交接](handoffs/2026-12-02-eda-4.4.1-config-save-fix.md)。
+
+## 上一轮做了什么（2026-11-30）
 
 1. 服务端升级 `lab_workflow 19.0.2.0.9` / `lab_team_web 19.0.1.3.7` / `lab_eda 19.0.1.0.5`。
 2. 网关重建 `p3-public-20261130-v2`（146 location），随后为补 `catalog/value_match` 再发 v3（147）。
@@ -20,7 +33,7 @@
    [AUTH_AND_EQUIVALENCE](../docs/architecture/AUTH_AND_EQUIVALENCE.md) 与
    [TEAM_WEB_AUTH_CONTRACT](../docs/architecture/TEAM_WEB_AUTH_CONTRACT.md)。全仓死链 0。
 
-细节见[本轮交接](handoffs/2026-11-30-deploy-and-client-1.4.4-30.md)。
+细节见[2026-11-30 交接](handoffs/2026-11-30-deploy-and-client-1.4.4-30.md)。
 
 ## 接手时先看
 
@@ -35,7 +48,7 @@
 
 ## 下一步
 
-1. **EDA 插件 4.4.0 真实宿主验收**（唯一实质阻塞）。
+1. **EDA 插件 4.4.2 真实宿主验收**（唯一实质阻塞）。
 2. 真实设备下载与覆盖安装。
 3. v2 架构图后续项：iBOM 预览、替代料向上归因、三层正交权限、BOM 冗余退库、
    采购入库缺料匹配、MOQ 采购导出、历史 project 文本迁移。

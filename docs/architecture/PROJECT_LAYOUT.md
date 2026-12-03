@@ -54,7 +54,7 @@
 - `src/`：插件源码（`iframe/`、`main/`、`shared/`、`tests/`）。
 - 4.x 插件使用 EDA 密钥直连 Odoo `lab_eda`，原 3.x 本机 Node 桥接属于历史架构。
 - `assets/`、`locales/`、`scripts/`：资源、语言包、构建脚本。
-- `releases/4.4.0/`：当前本机候选成品，保留旧发行目录。
+- `releases/4.4.2/`：当前本机候选成品；`releases/4.4.0/`、`releases/4.4.1/` 为保留的旧发行目录。
 
 ### `maintenance/`
 

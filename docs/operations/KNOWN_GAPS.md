@@ -1,6 +1,6 @@
 # 当前验收缺口与待办
 
-更新于 **2026-11-30**。当前版本见 [CURRENT_STATE](CURRENT_STATE.md)；历史逐轮缺口已归档进
+更新于 **2026-12-03**。当前版本见 [CURRENT_STATE](CURRENT_STATE.md)；历史逐轮缺口已归档进
 TOMC 记忆（`lc-elc-open-work`），本文件只列「现在还没做到的事」。
 
 ## 唯一实质阻塞
@@ -30,9 +30,9 @@ TOMC 记忆（`lc-elc-open-work`），本文件只列「现在还没做到的事
 - **服务器清理**：`lc-bore-public` / `lc-bore-netlify` 两个废弃 unit 仍在
   `activating auto-restart` 空转（重启计数 1500+），日志刷 `159.223.110.159:7835` 连接失败。
   现行入口是 cloudflared；这两个 unit 停用/删除需要本轮授权。
-- **CI 结果只覆盖仓库检查**：`main` 已推送，`3b3229d` 与 `7377069` 的云端 `Repository checks`
-  均为 success；但 CI 只跑 repo_check、维护单测、路由一致性和 diff 检查，不构建客户端、
-  不连生产、不跑 Odoo 模块测试。云端通过不等于业务验收。
+- **CI 结果只覆盖仓库检查**：`main` 已推送至 `40920b8`；`3b3229d`、`7377069` 的云端
+  `Repository checks` 为 success，`40920b8` 尚未核对。CI 只跑 repo_check、维护单测、
+  路由一致性和 diff 检查，不构建客户端、不连生产、不跑 Odoo 模块测试。云端通过不等于业务验收。
 
 ## v2 架构图后续项（均未开始）
 
@@ -52,6 +52,7 @@ TOMC 记忆（`lc-elc-open-work`），本文件只列「现在还没做到的事
 | Android 签名密钥单独备份 | 公证书与私有来源已确认；单独受控备份，不进 Git 或普通 payload |
 | cp312 完整生产重建闭包 | 生产 cp312 与隔离环境 cp310 不等价，不能混装；需同 ABI 准备机构建 wheel 并隔离安装验收 |
 | npm 离线缓存重放 | 现成 `node_modules` 与锁文件可用；网络恢复后填缓存并在全新目录 `npm ci --offline` 验证 |
+| lab_catalog 版本记录不一致 | 仓库权威（`__manifest__.py` 与 `components.json`）是 `19.0.2.0.25`，但根 `README.md`、`docs/operations/CURRENT_STATE.md`、`server/README.md` 把生产记为 `19.0.2.0.26`，而源码树里从未有过 `.26`。需在有生产访问时用 `ir.module.module` 核对，不要据记忆改写登记 |
 | 器件详情页 500 | 生产 `lab_team_web 19.0.1.3.7` 的 `page_detail` 对 `receipt_date` 做字符串切片，凡是有实物袋的器件都 500（`TypeError: 'datetime.datetime' object is not subscriptable`）。源码已在 19.0.1.3.8 修复并补测试，**尚未部署**，需授权后 `-u lab_team_web` |
 | 器件图片 403 | 服务器 DNS 把 `alimg.szlcsc.com` 解析成 Clash fake-ip `198.18.0.48`，资源代理按内网地址拒绝（这是正确的安全行为）。修 DNS/代理规则，不要放宽 `_is_blocked_ip` |
 | 部分图片 404 | 生产原有图片资源问题，需单独定位，不因归档视为已修复 |
