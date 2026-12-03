@@ -3,6 +3,18 @@
 只记录对外可感知的变化。逐日历史与详细证据见 TOMC 记忆与
 [本轮交接](maintenance/handoffs/2026-11-30-deploy-and-client-1.4.4-30.md)。
 
+## 2026-12-03 部署 lab_team_web 19.0.1.3.8，仓库对齐生产
+
+- 生产 `lab_team_web` 19.0.1.3.7 → 19.0.1.3.8（器件详情页 500 修复）。走 `upgrade_modules.sh`：
+  备份 `/var/backups/lc-elc/20261203T021338Z-before-upgrade` → 停服 → 换码 → `-u` → 健康检查 → 起服。
+  退出码 0，0 条 ERROR/CRITICAL/Traceback，`odoo.service` active，`/web/login` 200，
+  `ir_module_module` 显示 `lab_team_web 19.0.1.3.8 installed`。
+- 核对生产时发现 `lab_catalog` 生产实装 `19.0.2.0.26`，仓库源码还停在 `19.0.2.0.25`，
+  且差的不只是版本号：生产多一处 `mark_used` 的 `SerializationFailure` 处理及其测试。
+  已按生产实物同步回仓库（`__manifest__.py`、`models/lab_lcsc_key.py`、
+  `tests/test_catalog_fetch_inline.py`），`components.json` 改为 `.26`。
+  不同步的话，下次从仓库部署会把这一修复覆盖掉。
+
 ## 2026-12-02 EDA 插件 4.4.2：补齐 URL 解析器与 WHATWG 的差异
 
 - 4.4.1 用自包含解析替掉了宿主不可用的 `new URL()`，但四处行为与 WHATWG 不一致：

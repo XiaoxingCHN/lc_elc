@@ -91,6 +91,37 @@ class CatalogFetchInlineTest(TransactionCase):
         self.assertEqual(record.state, 'skipped_non_electronic')
         self.assertFalse(cn.called)
 
+    def test_smt_result_survives_usage_timestamp_flush_conflict(self):
+        """A failed usage write must leave the response and cursor usable."""
+        key = self.env['lab.lcsc.key'].sudo().create({
+            'app_id': 'test-app',
+            'access_key': 'test-access',
+            'secret_key': 'test-secret',
+        })
+        self.env.flush_all()
+        original_write = type(key)._write_multi
+
+        def conflicting_write(records, vals_list):
+            if key.id in records.ids and any('last_used_at' in vals for vals in vals_list):
+                records.env.cr.execute("DO $$ BEGIN RAISE SQLSTATE '40001'; END; $$")
+            return original_write(records, vals_list)
+
+        code = 'C32445874'
+        rows = [{'componentCode': code, 'componentModel': 'X1'}]
+        with patch.object(type(key), '_usable', return_value=key), \
+                patch.object(type(key), '_write_multi', new=conflicting_write), \
+                patch.object(fetch_model.lcsc_openapi, 'LcscOpenApi') as client:
+            client.return_value.smt_components.return_value = rows
+            # The JSON-RPC envelope also flushes on leaving its savepoint.
+            with self.env.cr.savepoint():
+                result = self.Fetch._official_with_pool(code)
+            self.assertEqual(result, rows)
+            client.return_value.smt_components.assert_called_once_with([code])
+
+        self.assertFalse(key.last_used_at)
+        key.mark_used(key.id)
+        self.assertTrue(key.last_used_at)
+
     def _official_facts(self, code):
         return {
             'code': code,

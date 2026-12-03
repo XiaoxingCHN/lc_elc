@@ -9,13 +9,15 @@
 |---|---|
 | 站点 | `https://team.l-creation.club`（Cloudflare Tunnel → nginx `127.0.0.1:18443` → Odoo `8069`） |
 | 数据库 | `LcHardwareHouse` |
-| Odoo | `lab_workflow 19.0.2.0.9`、`lab_team_web 19.0.1.3.7`（**源码已到 19.0.1.3.8，未部署**）、`lab_eda 19.0.1.0.5`、`lab_catalog 19.0.2.0.26`，全部 installed |
+| Odoo | `lab_workflow 19.0.2.0.9`、`lab_team_web 19.0.1.3.8`、`lab_eda 19.0.1.0.5`、`lab_catalog 19.0.2.0.26`，全部 installed |
 | 网关 | `/var/lib/lc-elc-bore/releases/p3-public-20261130-v3`，147 个精确 `location =` |
 | 客户端 stable | `1.4.4+30`（三端） |
 
-最近一次升级（2026-11-30）退出码 0，0 条 ERROR/CRITICAL/Traceback，`odoo.service` active。
-新增表 `lab_project_asset`、`lab_project_board`、`lab_pick_order`、`lab_pick_line` 就位；
-定时任务「实验室拣货单过期释放」active，5 分钟。
+最近一次升级（2026-12-03）：`lab_team_web` 19.0.1.3.7 → 19.0.1.3.8，修器件详情页 500。
+退出码 0，0 条 ERROR/CRITICAL/Traceback，`odoo.service` active，`/web/login` 200，
+`ir_module_module` 显示 `lab_team_web 19.0.1.3.8 installed`；升级前备份见下方回滚点。
+再上一次（2026-11-30）新增表 `lab_project_asset`、`lab_project_board`、`lab_pick_order`、
+`lab_pick_line` 就位；定时任务「实验室拣货单过期释放」active，5 分钟。
 
 ## 客户端
 
@@ -63,7 +65,7 @@ Android versionCode 30 / versionName 1.4.4 / minSdk 24 / targetSdk 36，
 
 | 对象 | 位置 |
 |---|---|
-| 服务端升级前 | `/var/backups/lc-elc/20261129T170517Z-before-upgrade` |
+| 服务端升级前（2026-12-03） | `/var/backups/lc-elc/20261203T021338Z-before-upgrade` |
 | 网关 | 各 release 目录下的 `rollback-lc-bore-public.conf.before` |
 | 客户端通道 | `/opt/odoo/backups/client-stable-before-1.4.4-30-pod6b0iu` |
 

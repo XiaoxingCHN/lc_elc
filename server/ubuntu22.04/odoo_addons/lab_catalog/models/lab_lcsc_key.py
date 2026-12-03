@@ -14,6 +14,8 @@
 """
 import logging
 
+from psycopg2.errors import SerializationFailure
+
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
@@ -97,9 +99,19 @@ class LabLcscKey(models.Model):
 
     @api.model
     def mark_used(self, key_id):
+        """Record usage without losing an SMT result to a concurrent update."""
         record = self.browse(int(key_id or 0)).exists()
         if record:
-            record.sudo().write({'last_used_at': fields.Datetime.now()})
+            # Flush the caller's pending work before isolating this timestamp.
+            # A conflict in that work must still reach the caller.
+            self.env.cr.flush()
+            try:
+                with self.env.cr.savepoint():
+                    record.sudo().write({'last_used_at': fields.Datetime.now()})
+                    record.flush_recordset(['last_used_at'])
+            except SerializationFailure:
+                # The savepoint has rolled back the write and cleared its cache.
+                _logger.debug('Skipped concurrent LCSC key usage update (id=%s).', record.id)
         return True
 
     @api.model

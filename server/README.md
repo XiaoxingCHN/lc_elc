@@ -7,7 +7,7 @@
 | 模块 | 版本 |
 |---|---|
 | lab_workflow | 19.0.2.0.9 |
-| lab_team_web | 19.0.1.3.7（源码 19.0.1.3.8，未部署） |
+| lab_team_web | 19.0.1.3.8 |
 | lab_eda | 19.0.1.0.5 |
 | lab_catalog | 19.0.2.0.26 |
 | lab_inventory | 19.0.1.1.2 |

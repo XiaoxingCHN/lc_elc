@@ -26,7 +26,7 @@
       "id": "odoo",
       "version": {
         "lab_inventory": "19.0.1.1.2",
-        "lab_catalog": "19.0.2.0.25",
+        "lab_catalog": "19.0.2.0.26",
         "lab_workflow": "19.0.2.0.9",
         "lab_theme": "19.0.1.0.2",
         "lab_site": "19.0.1.0.0",
