@@ -9,7 +9,7 @@
 |---|---|
 | 站点 | `https://team.l-creation.club`（Cloudflare Tunnel → nginx `127.0.0.1:18443` → Odoo `8069`） |
 | 数据库 | `LcHardwareHouse` |
-| Odoo | `lab_workflow 19.0.2.0.9`、`lab_team_web 19.0.1.3.8`、`lab_eda 19.0.1.0.5`、`lab_catalog 19.0.2.0.26`，全部 installed |
+| Odoo | `lab_workflow 19.0.2.0.9`、`lab_team_web 19.0.1.3.8`、`lab_eda 19.0.1.0.5`（**源码已到 19.0.1.0.6，未部署**）、`lab_catalog 19.0.2.0.26`，全部 installed |
 | 网关 | `/var/lib/lc-elc-bore/releases/p3-public-20261130-v3`，147 个精确 `location =` |
 | 客户端 stable | `1.4.4+30`（三端） |
 
@@ -33,16 +33,21 @@ Android versionCode 30 / versionName 1.4.4 / minSdk 24 / targetSdk 36，
 
 ## EDA 插件
 
-`4.4.2`，`.eext` 133,868 B / `6634c6a6…ed6a`，扩展 UUID 沿用 `1329a87d…8b8`。
-260 单元 + 20 包测试通过，`verify-package` PASS。4.4.1 修的是「保存并连接」永远报
-`serverUrl: invalid`：宿主沙箱把全局 `URL` 置为 `undefined`，旧实现的 `new URL()` 必然抛错；
-4.4.2 再补齐解析器与 WHATWG 的四处差异（点段折叠、`%40` 凭据、非法 IPv4、控制字符）。
+`4.5.0`，`.eext` 136,332 B / `d94674f1…bd38`，扩展 UUID 沿用 `1329a87d…8b8`。
+274 单元 + 20 包测试通过，`verify-package` PASS。4.5.0 新增「检查更新」：调公开端点
+`/lab/api/eda/plugin/latest`，有新版本时提示并打开下载地址。4.4.2 补齐了解析器与 WHATWG
+的四处差异（点段折叠、`%40` 凭据、非法 IPv4、控制字符）；4.4.1 修的是「保存并连接」永远报
+`serverUrl: invalid`：宿主沙箱把全局 `URL` 置为 `undefined`。
+
+**服务端那一半还没上线**：`lab_eda 19.0.1.0.6` 的端点与网关 `/lab/api/eda/plugin/latest`
+规则只在源码里。在部署之前，4.5.0 的静默检查会失败（只写日志，不影响使用），
+手动「检查更新」会提示检查失败。
 
 **没有任何自动分发渠道**：网关 0 条 eext 路由，网页无下载入口，只能手动导入。
 
 ## 已知限制
 
-1. **EDA 插件 4.4.2 未在真实宿主验收**——唯一实质阻塞。`getProjectFile` 的工程名参数因
+1. **EDA 插件 4.5.0 未在真实宿主验收**——唯一实质阻塞。`getProjectFile` 的工程名参数因
    EDA 版本而异，且需要「工程管理 > 下载工程」权限，两者都无法离线证明。
 2. 客户端未做真实设备下载与覆盖安装；Windows/Linux 原生升级演练未做；WSLg 首帧未检查。
 3. 未用真实账号在生产跑完整链路：网页端拣货单队列与工程资料下载、客户端 `/pick` 扫袋拣货

@@ -84,8 +84,13 @@ export function odooActionUrl(baseUrl, action) {
   return base + '/odoo/action-' + encodeURIComponent(xmlid);
 }
 
-export function openOdooAction(baseUrl, action) {
-  const url = odooActionUrl(baseUrl, action);
+/**
+ * 在系统浏览器里打开一个地址。
+ *
+ * 只给调用方传**已经校验过**的 http(s) 地址（更新检查那边已经拒掉了
+ * `javascript:`、内嵌凭据之类），这里不再重复解析，但也不做任何拼接。
+ */
+export function openExternalUrl(url) {
   const eda = resolveEda();
   try {
     if (eda && eda.sys_Window && typeof eda.sys_Window.open === 'function') {
@@ -97,10 +102,14 @@ export function openOdooAction(baseUrl, action) {
       return { url };
     }
   } catch (error) {
-    toast('打开 Odoo 页面失败：' + String((error && error.message) || error), 'error', 5);
+    toast('打开页面失败：' + String((error && error.message) || error), 'error', 5);
     throw new ApiError(ERROR_CODES.EDA_CONTEXT, '无法打开浏览器窗口。', { cause: error });
   }
   throw new ApiError(ERROR_CODES.EDA_CONTEXT, '当前 EDA 环境不支持打开外部页面。');
+}
+
+export function openOdooAction(baseUrl, action) {
+  return openExternalUrl(odooActionUrl(baseUrl, action));
 }
 
 export function installBridge(options) {

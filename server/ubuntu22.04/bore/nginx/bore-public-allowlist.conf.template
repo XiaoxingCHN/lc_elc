@@ -230,9 +230,12 @@ server {
     #   /web/dataset/call_kw、/jsonrpc、/web/database/*、/websocket、/longpolling 等通用入口。
     # 只读/引导（lab 角色）
     # EDA 插件专用端点（4.0.0 起用 Authorization: bearer 认证，不走 Cookie 会话）。
+    # 例外：/lab/api/eda/plugin/latest 是公开 GET，不带密钥（密钥失效时仍要能提示升级）。
     # 不登记这些路径，插件在公网上会拿到 146 字节的 nginx 404。
     location = /lab/api/eda/bootstrap { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/eda/borrowers { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    # 插件自更新：公开只读，不带密钥；只放行 GET/HEAD。
+    location = /lab/api/eda/plugin/latest { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/eda/catalog/search { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/eda/catalog/detail { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/eda/catalog/categories { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }

@@ -29,9 +29,11 @@ import {
   readPcbPickAndPlace,
   readProjectArchive,
 } from './eda_assets.js';
-import { installBridge, makeNonce, openOdooAction, openPanel } from './panel.js';
+import { installBridge, makeNonce, openExternalUrl, openOdooAction, openPanel } from './panel.js';
+import { createUpdateChecker } from './update.js';
+import { evaluateUpdate } from '../shared/update.js';
 
-export const VERSION = '4.4.2';
+export const VERSION = '4.5.0';
 
 /**
  * 宿主每次点菜单都会重新执行整个 bundle，模块级状态会丢。把运行时挂在
@@ -46,6 +48,10 @@ function runtimeStore() {
       client: null,
       api: null,
       bridge: null,
+      transport: null,
+      update: null,
+      updatePromise: null,
+      updateNotified: '',
     };
   }
   return globalThis[RUNTIME_KEY];
@@ -91,6 +97,7 @@ function resetRuntime(nextConfig) {
   const transport = createSdkTransport({ eda, logger });
   client = createOdooClient({ config, transport, logger });
   api = createLabApi(client);
+  RT.transport = transport;
   syncRuntime();
   return { client, api };
 }
@@ -130,7 +137,48 @@ function publicState() {
     config: publicConfig(),
     session: client ? client.publicSession() : { active: false, uid: null, sessionMode: 'none' },
     sdk: detectSdk(),
+    update: RT.update || null,
   };
+}
+
+/** 更新检查用独立实例：它不依赖密钥，只要当前服务器地址。 */
+function currentUpdateChecker() {
+  if (!RT.updateChecker || RT.updateTransport !== RT.transport) {
+    RT.updateChecker = createUpdateChecker({
+      transport: RT.transport,
+      logger,
+      version: VERSION,
+    });
+    RT.updateTransport = RT.transport;
+  }
+  return RT.updateChecker;
+}
+
+/** 记下结果；同一版本每个宿主进程只提示一次。 */
+function rememberUpdate(result) {
+  RT.update = result || null;
+  if (result && result.available && RT.updateNotified !== result.version) {
+    RT.updateNotified = result.version;
+    toast(
+      '插件有新版本 v' + result.version + '，可在「库存联动 → 检查更新」下载。',
+      'info',
+      8,
+    );
+  }
+  return result;
+}
+
+/** 打开面板时的静默检查：失败什么都不做。 */
+async function silentUpdateCheck() {
+  try {
+    ensureRuntime();
+    if (!config || !config.serverUrl) return null;
+    const result = await currentUpdateChecker().check(config.serverUrl);
+    return rememberUpdate(result);
+  } catch (error) {
+    logger.debug('update.skipped', { message: String((error && error.message) || error) });
+    return null;
+  }
 }
 
 /**
@@ -318,6 +366,24 @@ async function dispatch(method, params) {
       ensureRuntime();
       return openOdooAction(config.serverUrl, params && params.action);
 
+    case 'update.check': {
+      // 用户主动触发：失败要把原因报出来，不能像静默检查那样吞掉。
+      ensureRuntime();
+      const payload = await currentUpdateChecker().fetchLatest(config.serverUrl);
+      return rememberUpdate(evaluateUpdate(VERSION, payload));
+    }
+
+    case 'update.open': {
+      ensureRuntime();
+      const latest = RT.update && RT.update.available ? RT.update : null;
+      if (!latest || !latest.url) {
+        throw new ApiError(ERROR_CODES.VALIDATION_ERROR,
+          '服务器没有提供可下载的新版本地址。',
+          { fields: { url: 'missing' } });
+      }
+      return openExternalUrl(latest.url);
+    }
+
     case 'diag.logs':
       ensureRuntime();
       return {
@@ -392,6 +458,36 @@ export function activate() {
     ensureRuntime();
   } catch (error) {
     logger.error('activate.failed', { message: error.message });
+  }
+  // 更新检查不阻塞宿主：慢或失败都不该影响菜单。宿主每点一次菜单都会
+  // 重新执行 bundle，而 RT 挂在 globalThis 上，所以每个进程只查一次。
+  if (!RT.updatePromise) {
+    RT.updatePromise = silentUpdateCheck();
+  }
+}
+
+/** 菜单「检查更新」：主动查一次，有新版本就直接打开下载页。 */
+export async function checkUpdates() {
+  try {
+    ensureRuntime();
+    const payload = await currentUpdateChecker().fetchLatest(config.serverUrl);
+    const result = rememberUpdate(evaluateUpdate(VERSION, payload));
+    if (!result.available) {
+      toast('已是最新版本 v' + VERSION + '。', 'info', 5);
+      return;
+    }
+    if (!result.url) {
+      toast('新版本 v' + result.version + ' 已发布，但服务器没有登记下载地址。', 'warn', 8);
+      return;
+    }
+    openExternalUrl(result.url);
+    toast('新版本 v' + result.version + '：在浏览器里下载后，用扩展管理器重新导入即可。', 'info', 8);
+  } catch (error) {
+    logger.error('update.manual_failed', {
+      code: error.code,
+      message: error.message,
+    });
+    toast('检查更新失败：' + String((error && error.message) || error), 'error', 6);
   }
 }
 

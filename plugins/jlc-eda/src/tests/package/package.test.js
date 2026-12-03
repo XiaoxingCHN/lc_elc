@@ -106,7 +106,7 @@ test('package has no source, tests, tooling, dependencies or credentials', async
   }
 });
 
-test('extension.json keeps the upgrade UUID and the four retained menus', async () => {
+test('extension.json keeps the upgrade UUID and the retained menus', async () => {
   const { zip } = await loadPackage();
   const manifest = JSON.parse(await zip.file('extension.json').async('string'));
   assert.equal(manifest.uuid, EXPECTED_UUID);
@@ -120,7 +120,7 @@ test('extension.json keeps the upgrade UUID and the four retained menus', async 
   assert.ok(Array.isArray(manifest.headerMenus.sch));
   assert.ok(Array.isArray(manifest.headerMenus.pcb));
   const schItems = manifest.headerMenus.sch[0].menuItems.map((item) => item.registerFn);
-  for (const fn of ['showInventoryPanel', 'bomCompare', 'openSettings', 'showDebugLog']) {
+  for (const fn of ['showInventoryPanel', 'bomCompare', 'openSettings', 'showDebugLog', 'checkUpdates']) {
     assert.ok(schItems.includes(fn), 'missing menu ' + fn);
   }
   for (const fn of ['openReceipt', 'openIssue', 'openReturn', 'openTrace']) {
@@ -138,7 +138,7 @@ test('main bundle exposes activate and the retained menu handlers only', async (
   const { zip } = await loadPackage();
   const text = await zip.file('dist/index.js').async('string');
   assert.ok(text.length > 10000);
-  for (const name of ['activate', 'showInventoryPanel', 'bomCompare', 'openSettings', 'showDebugLog']) {
+  for (const name of ['activate', 'showInventoryPanel', 'bomCompare', 'openSettings', 'showDebugLog', 'checkUpdates']) {
     assert.ok(text.includes(name), 'bundle missing ' + name);
   }
   for (const name of ['openReceipt', 'openIssue', 'openReturn', 'openTrace']) {

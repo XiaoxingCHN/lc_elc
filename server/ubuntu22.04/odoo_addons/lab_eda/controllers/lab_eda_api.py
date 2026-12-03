@@ -9,6 +9,7 @@
 * 业务逻辑一律转发到既有模型方法，不在这里重写。
 """
 import functools
+import json
 import logging
 import re
 
@@ -18,6 +19,7 @@ from odoo.http import request
 
 from odoo.addons.lab_catalog.controllers.envelope import (
     VALIDATION_ERROR, LabApiError, as_int, require)
+from odoo.addons.lab_eda.tools import plugin_release
 
 _logger = logging.getLogger(__name__)
 
@@ -208,6 +210,29 @@ def _manage(handler, kwargs):
 
 
 class LabEdaApi(http.Controller):
+
+    # ------------------------------------------------------------------ 更新
+    @http.route(API + '/plugin/latest', type='http', auth='none',
+                methods=['GET'], csrf=False, save_session=False)
+    def eda_plugin_latest(self, **kwargs):
+        """公开：插件最新版本与下载地址。
+
+        **故意不带 @eda_auth**：密钥过期、被吊销或还没配置的用户同样需要
+        知道该升级了。这里只公布管理员在 ``ir.config_parameter`` 里登记的
+        版本与地址，不涉及任何库存或账号数据。
+        """
+        settings = request.env['ir.config_parameter'].sudo()
+        values = {key: settings.get_param(key, '') for key in plugin_release.PARAMS}
+        body = {
+            'ok': True,
+            'data': plugin_release.build_release(values),
+            'error': None,
+        }
+        return request.make_response(
+            json.dumps(body, ensure_ascii=False),
+            headers=[('Content-Type', 'application/json; charset=utf-8'),
+                     ('Cache-Control', 'no-store')],
+        )
 
     # ------------------------------------------------------------------ 身份
     @http.route(API + '/bootstrap', type='jsonrpc', auth='none',
