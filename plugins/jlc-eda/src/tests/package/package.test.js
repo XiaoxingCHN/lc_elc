@@ -177,6 +177,15 @@ test('iframe bundle no longer renders receipt/issue/return/trace tabs', async ()
   assert.ok(html.includes('一键出库'));
 });
 
+test('iframe has one BOM panel with a source picker', async () => {
+  const { zip } = await loadPackage();
+  const html = await zip.file('iframe/app.html').async('string');
+  // 合并前是「PCB 板卡」+「原理图库存与库位」两张卡；现在只有一个来源下拉。
+  assert.ok(html.includes('对比来源'), 'missing source picker');
+  assert.ok(html.includes('库存对比'), 'missing merged panel title');
+  assert.equal(html.includes('原理图库存与库位'), false, 'old duplicate card is still rendered');
+});
+
 test('iframe carries the unresolved-outbound lock and paired primary tokens', async () => {
   // Two failures this guards, both shipped before: an issue whose answer never
   // arrived could be silently replaced by a NEW issue, and the primary button's

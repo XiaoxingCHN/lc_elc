@@ -39,6 +39,9 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    /* 原生 <select> 的弹出层由浏览器绘制，只有 color-scheme 能影响它；
+       不写这一条，深色面板上会弹出一块白底列表。 */
+    color-scheme: dark;
     --bg: #0b0d12;
     --panel: rgba(32, 36, 46, 0.62);
     --panel-2: rgba(28, 32, 42, 0.46);

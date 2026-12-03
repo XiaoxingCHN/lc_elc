@@ -87,7 +87,7 @@ import {
   uncoveredSummaryText,
 } from '../shared/picks.js';
 
-const VERSION = '4.5.1';
+const VERSION = '4.5.2';
 
 const TABS = [
   { id: 'inventory', label: '器件库' },
@@ -1390,65 +1390,148 @@ function currentBomSourceText(scan) {
   return scan.scope === 'selected' ? '原理图选中器件' : '原理图读取';
 }
 
-/** PCB board picker and the direct-from-PCB BOM read entry. */
-function renderPcbBoardPanel(bom) {
-  const select = el('select', {
-    class: 'pcb-select',
-    'aria-label': 'PCB 板卡',
-    disabled: bom.pcbsLoading || !bom.pcbs.length,
-  });
-  for (const pcb of bom.pcbs) {
-    select.appendChild(
-      el('option', { value: pcb.uuid, selected: pcb.uuid === bom.pcbUuid }, pcbOptionLabel(pcb)),
+/**
+ * 对比来源：原理图与 PCB 两条读数路径，用同一套控件和同一张结果表。
+ *
+ * 以前是「PCB 板卡」和「原理图库存与库位」两张卡片，用户要记住哪张卡对应
+ * 哪种数据。现在只有一个来源下拉，选 PCB BOM 时才出现板卡下拉。
+ */
+const BOM_SOURCES = [
+  {
+    value: 'selected',
+    label: '选中器件',
+    hint: '在原理图中选中器件后点「读取并对比」，即可查看这些器件的可用库存、库位路径与袋追溯码。',
+  },
+  {
+    value: 'page',
+    label: '当前图页',
+    hint: '只读取当前图页里的器件。',
+  },
+  {
+    value: 'loaded',
+    label: '已加载图页',
+    hint: '注意：原理图范围只返回已加载图页中的器件；需要完整 BOM 请用「当前工程 BOM」。',
+  },
+  {
+    value: 'project',
+    label: '当前工程 BOM',
+    hint: '当前工程 BOM 由 EDA 制造数据导出（sch_/pcb_ManufactureData.getBomFile），覆盖全部图页，不依赖图页是否已加载。若导出不可用会自动改用已加载图页。',
+  },
+  {
+    value: 'pcb',
+    label: 'PCB BOM',
+    hint: '从所选 PCB 的制造数据直接读取 BOM。切换板卡只改变选择，不会自动读取，也不会提交库存。',
+  },
+];
+
+function bomSourceHint(scope) {
+  const found = BOM_SOURCES.find((item) => item.value === scope);
+  return found ? found.hint : '';
+}
+
+/** 来源 + 板卡 + 三个动作按钮。结果表仍然由 renderBom 渲染。 */
+function renderBomControls(bom) {
+  const scope = bom.scope;
+  const source = el('select', { class: 'pcb-select', 'aria-label': '对比来源' });
+  for (const item of BOM_SOURCES) {
+    source.appendChild(
+      el('option', { value: item.value, selected: item.value === scope }, item.label),
     );
   }
-  select.addEventListener('change', () => {
-    // Selection only: never read or submit automatically. A previous read
-    // error belongs to the old board, so it is cleared; the loaded rows stay.
-    state.bom.pcbUuid = select.value;
+  source.addEventListener('change', () => {
+    // 换来源就是换一份数据：清空上一次的结果，板卡选择保留。
+    state.bom.scope = source.value;
+    state.bom.scan = null;
+    state.bom.rows = [];
+    state.bom.summary = null;
+    state.bom.unmapped = [];
+    state.bom.warnings = [];
+    state.bom.grouped = null;
     state.bom.pcbReadError = null;
+    state.bom.equivalentsToken = (state.bom.equivalentsToken || 0) + 1;
+    state.bom.equivalentsLoading = false;
+    state.bom.equivalentsError = null;
+    state.bom.equivalentsExpanded = new Set();
+    state.bom.outbound = emptyBomOutbound();
+    resetMaterialsDraft();
+    if (state.bom.scope === 'pcb') ensurePcbs();
     render();
   });
 
+  let board = null;
+  if (scope === 'pcb') {
+    if (!bom.pcbUuid && bom.pcbs.length) bom.pcbUuid = defaultPcbUuid(bom.pcbs);
+    board = el('select', {
+      class: 'pcb-select',
+      'aria-label': 'PCB 板卡',
+      disabled: bom.pcbsLoading || !bom.pcbs.length,
+    });
+    for (const pcb of bom.pcbs) {
+      board.appendChild(
+        el('option', { value: pcb.uuid, selected: pcb.uuid === bom.pcbUuid }, pcbOptionLabel(pcb)),
+      );
+    }
+    board.addEventListener('change', () => {
+      // 选板只改变选择，不自动读取；旧的读取错误属于旧板，清掉。
+      state.bom.pcbUuid = board.value;
+      state.bom.pcbReadError = null;
+      render();
+    });
+  }
+
+  const hint = bomSourceHint(scope);
+  const reading = bom.loading || bom.pcbReading;
   return el('section', { class: 'panel' }, [
-    el('h2', {}, 'PCB 板卡'),
-    el('p', { class: 'muted' }, '从当前工程的 PCB 制造数据直接读取 BOM（只读，数量按 1 块板计算）。切换板卡只改变选择，不会自动读取，也不会提交库存。'),
-    bom.pcbError ? errorBox(bom.pcbError, { retry: () => reloadPcbs() }) : null,
-    bom.pcbsLoading && !bom.pcbs.length
+    el('h2', {}, '库存对比'),
+    el('p', { class: 'muted' },
+      '从原理图或 PCB 制造数据读取器件，按立创 C 编号归并后对比实验室库存。只读：不修改原理图、BOM 或库存，数量按 1 块板计算。'),
+    el('div', { class: 'row', style: 'margin-top:10px;align-items:flex-end;flex-wrap:wrap;gap:10px' }, [
+      field('对比来源', source, hint),
+      board ? field('PCB 板卡', board, '仅列出当前工程中的 PCB；已打开的板默认选中。') : null,
+      board
+        ? el('button', {
+            class: 'btn',
+            type: 'button',
+            disabled: bom.pcbsLoading,
+            onclick: () => reloadPcbs(),
+          }, bom.pcbsLoading ? '加载中…' : '重新加载板卡')
+        : null,
+    ]),
+    scope === 'pcb' && bom.pcbError ? errorBox(bom.pcbError, { retry: () => reloadPcbs() }) : null,
+    scope === 'pcb' && bom.pcbsLoading && !bom.pcbs.length
       ? el('p', { class: 'muted', style: 'margin-top:8px' }, '正在加载 PCB 列表…')
       : null,
-    bom.pcbsLoaded && !bom.pcbError && !bom.pcbs.length
+    scope === 'pcb' && bom.pcbsLoaded && !bom.pcbError && !bom.pcbs.length
       ? el('div', { class: 'notice warn', style: 'margin-top:8px' },
           '当前工程没有可读取的 PCB。请在嘉立创 EDA 中打开包含 PCB 的工程后点击「重新加载板卡」。')
       : null,
-    el('div', { class: 'row', style: 'margin-top:10px;align-items:flex-end' }, [
-      field('PCB 板卡', select, '仅列出当前工程中的 PCB；已打开的板默认选中。'),
-      el(
-        'button',
-        {
-          class: 'btn primary',
-          type: 'button',
-          disabled: bom.pcbReading || bom.loading || !bom.pcbUuid,
-          onclick: () => readSelectedPcbBom(),
-        },
-        bom.pcbReading ? '读取中…' : '读取该 PCB BOM',
-      ),
-      el(
-        'button',
-        {
-          class: 'btn',
-          type: 'button',
-          disabled: bom.pcbsLoading,
-          onclick: () => reloadPcbs(),
-        },
-        bom.pcbsLoading ? '加载中…' : '重新加载板卡',
-      ),
+    el('div', { class: 'row', style: 'margin-top:12px;justify-content:flex-end;gap:8px' }, [
+      el('button', {
+        class: 'btn',
+        type: 'button',
+        disabled: reading,
+        onclick: () => refreshBomStock(),
+      }, bom.refreshing ? '刷新中…' : '仅刷新库存'),
+      el('button', {
+        class: 'btn primary',
+        type: 'button',
+        disabled: reading || (scope === 'pcb' && !bom.pcbUuid),
+        onclick: () => runBom(),
+      }, reading ? '读取中…' : '读取并对比'),
+      el('button', {
+        class: 'btn primary',
+        type: 'button',
+        disabled: reading || bom.outbound.computing || bom.outbound.submitting ||
+          Boolean(bom.pending) || !(bom.rows || []).length,
+        onclick: () => openBomOutbound(),
+      }, bom.pending ? '先处理未决出库' : bom.outbound.computing ? '分配中…' : '一键出库'),
     ]),
+    hint ? el('p', { class: 'notice', style: 'margin-top:10px' }, hint) : null,
     bom.pcbReadError
       ? errorBox(bom.pcbReadError, { retry: () => readSelectedPcbBom(), retryLabel: '重新读取' })
       : null,
     bom.pcbReadError
-      ? el('p', { class: 'notice warn' }, '读取失败不会清空当前对比结果；可改用「读取并对比」从原理图读取。')
+      ? el('p', { class: 'notice warn' }, '读取失败不会清空当前对比结果；可换一个来源再试。')
       : null,
     el('p', { class: 'footer-note' }, [
       '当前 BOM 来源：' + currentBomSourceText(bom.scan),
@@ -1463,46 +1546,9 @@ function renderBom() {
     return;
   }
   const bom = state.bom;
-  ensurePcbs();
+  if (bom.scope === 'pcb') ensurePcbs();
 
-  dom.view.appendChild(renderPcbBoardPanel(bom));
-
-  const scope = bom.scope;
-  const radios = el('div', { class: 'chips' }, [
-    scopeRadio('selected', '选中器件', scope),
-    scopeRadio('project', '当前工程 BOM', scope),
-    scopeRadio('page', '当前图页', scope),
-    scopeRadio('loaded', '已加载图页', scope),
-  ]);
-
-  dom.view.appendChild(
-    el('section', { class: 'panel' }, [
-      el('h2', {}, '原理图库存与库位'),
-      el('p', { class: 'muted' }, '选中器件后可直接查看库存与库位：按立创 C 编号归并器件，只读取 EDA 与 Odoo，不会修改原理图、BOM 或库存。数量按 1 块板计算。'),
-      el('div', { class: 'row', style: 'justify-content:space-between;margin-top:10px' }, [
-        radios,
-        el('div', { class: 'row' }, [
-          el('button', { class: 'btn', type: 'button', disabled: bom.loading, onclick: () => refreshBomStock() }, bom.refreshing ? '刷新中…' : '仅刷新库存'),
-          el('button', { class: 'btn primary', type: 'button', disabled: bom.loading, onclick: () => runBom() }, bom.loading ? '读取中…' : '读取并对比'),
-          el(
-            'button',
-            {
-              class: 'btn primary',
-              type: 'button',
-              disabled: bom.loading || bom.outbound.computing || bom.outbound.submitting || Boolean(bom.pending) || !(bom.rows || []).length,
-              onclick: () => openBomOutbound(),
-            },
-            bom.pending ? '先处理未决出库' : bom.outbound.computing ? '分配中…' : '一键出库',
-          ),
-        ]),
-      ]),
-      scope === 'selected'
-        ? el('p', { class: 'notice', style: 'margin-top:10px' }, '在原理图中选中器件后点击「读取并对比」，即可查看这些器件的可用库存、库位路径与袋追溯码。未选中器件时请改用「当前图页」或「当前工程 BOM」。')
-        : scope === 'project'
-          ? el('p', { class: 'notice', style: 'margin-top:10px' }, '当前工程 BOM 由 EDA 制造数据导出（sch_/pcb_ManufactureData.getBomFile），覆盖全部图页，不依赖图页是否已加载。若导出不可用会自动改用已加载图页。')
-          : el('p', { class: 'notice warn', style: 'margin-top:10px' }, '注意：原理图范围只返回已加载图页中的器件；需要完整 BOM 请用「当前工程 BOM」。'),
-    ]),
-  );
+  dom.view.appendChild(renderBomControls(bom));
 
   if (bom.pending) dom.view.appendChild(pendingOutboundBanner(bom.pending));
   if (bom.error) dom.view.appendChild(errorBox(bom.error, { retry: () => runBom() }));
@@ -3347,30 +3393,6 @@ function discardPendingOutbound() {
   render();
 }
 
-function scopeRadio(value, label, current) {
-  const input = el('input', { type: 'radio', name: 'bom-scope', value, checked: current === value });
-  input.addEventListener('change', () => {
-    if (input.checked) {
-      state.bom.scope = value;
-      state.bom.scan = null;
-      state.bom.rows = [];
-      state.bom.summary = null;
-      state.bom.unmapped = [];
-      state.bom.warnings = [];
-      state.bom.grouped = null;
-      // Invalidate any in-flight equivalents response for the old scope.
-      state.bom.equivalentsToken = (state.bom.equivalentsToken || 0) + 1;
-      state.bom.equivalentsLoading = false;
-      state.bom.equivalentsError = null;
-      state.bom.equivalentsExpanded = new Set();
-      state.bom.outbound = emptyBomOutbound();
-      resetMaterialsDraft();
-      render();
-    }
-  });
-  return el('label', { class: 'check', style: 'padding-bottom:0' }, [input, el('span', {}, label)]);
-}
-
 async function fetchDetailMap(codes) {
   const result = new Map();
   let index = 0;
@@ -3613,6 +3635,11 @@ async function readSelectedPcbBom() {
 
 async function runBom() {
   const bom = state.bom;
+  if (bom.scope === 'pcb') {
+    // PCB 读取有自己的状态（pcbReading）和失败保留规则，交给它自己处理。
+    await readSelectedPcbBom();
+    return;
+  }
   bom.loading = true;
   bom.error = null;
   render();
