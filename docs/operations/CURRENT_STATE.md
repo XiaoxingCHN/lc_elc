@@ -9,14 +9,14 @@
 |---|---|
 | 站点 | `https://team.l-creation.club`（Cloudflare Tunnel → nginx `127.0.0.1:18443` → Odoo `8069`） |
 | 数据库 | `LcHardwareHouse` |
-| Odoo | `lab_workflow 19.0.2.0.9`、`lab_team_web 19.0.1.3.8`、`lab_eda 19.0.1.0.5`（**源码已到 19.0.1.0.6，未部署**）、`lab_catalog 19.0.2.0.26`，全部 installed |
-| 网关 | `/var/lib/lc-elc-bore/releases/p3-public-20261130-v3`，147 个精确 `location =` |
+| Odoo | `lab_workflow 19.0.2.0.9`、`lab_team_web 19.0.1.3.8`、`lab_eda 19.0.1.0.6`、`lab_catalog 19.0.2.0.26`，全部 installed |
+| 网关 | `/var/lib/lc-elc-bore/releases/p3-public-20261203-v1`，148 个精确 `location =`（新增 `/lab/api/eda/plugin/latest`，仅 GET/HEAD） |
 | 客户端 stable | `1.4.4+30`（三端） |
 
-最近一次升级（2026-12-03）：`lab_team_web` 19.0.1.3.7 → 19.0.1.3.8，修器件详情页 500。
-退出码 0，0 条 ERROR/CRITICAL/Traceback，`odoo.service` active，`/web/login` 200，
-`ir_module_module` 显示 `lab_team_web 19.0.1.3.8 installed`；升级前备份见下方回滚点。
-再上一次（2026-11-30）新增表 `lab_project_asset`、`lab_project_board`、`lab_pick_order`、
+最近两次升级都在 2026-12-03，均退出码 0、0 条 ERROR/CRITICAL/Traceback、`odoo.service`
+active、`/web/login` 200：`lab_team_web` 19.0.1.3.7 → 19.0.1.3.8（修器件详情页 500），
+随后 `lab_eda` 19.0.1.0.5 → 19.0.1.0.6（新增公开只读的插件更新端点）。升级前备份见下方回滚点。
+2026-11-30 那轮新增表 `lab_project_asset`、`lab_project_board`、`lab_pick_order`、
 `lab_pick_line` 就位；定时任务「实验室拣货单过期释放」active，5 分钟。
 
 ## 客户端
@@ -39,9 +39,9 @@ Android versionCode 30 / versionName 1.4.4 / minSdk 24 / targetSdk 36，
 的四处差异（点段折叠、`%40` 凭据、非法 IPv4、控制字符）；4.4.1 修的是「保存并连接」永远报
 `serverUrl: invalid`：宿主沙箱把全局 `URL` 置为 `undefined`。
 
-**服务端那一半还没上线**：`lab_eda 19.0.1.0.6` 的端点与网关 `/lab/api/eda/plugin/latest`
-规则只在源码里。在部署之前，4.5.0 的静默检查会失败（只写日志，不影响使用），
-手动「检查更新」会提示检查失败。
+**更新端点已上线**：`/lab/api/eda/plugin/latest` 经网关返回
+`{"ok": true, "data": null}`（POST 被网关拒绝，403）。`data` 目前是 `null`，因为
+`ir.config_parameter` 的四个键还没填；填上版本与可下载地址后插件才会提示升级。
 
 **没有任何自动分发渠道**：网关 0 条 eext 路由，网页无下载入口，只能手动导入。
 
@@ -70,7 +70,8 @@ Android versionCode 30 / versionName 1.4.4 / minSdk 24 / targetSdk 36，
 
 | 对象 | 位置 |
 |---|---|
-| 服务端升级前（2026-12-03） | `/var/backups/lc-elc/20261203T021338Z-before-upgrade` |
+| 服务端升级前（2026-12-03 lab_eda） | `/var/backups/lc-elc/20261203T104735Z-before-upgrade` |
+| 服务端升级前（2026-12-03 lab_team_web） | `/var/backups/lc-elc/20261203T021338Z-before-upgrade` |
 | 网关 | 各 release 目录下的 `rollback-lc-bore-public.conf.before` |
 | 客户端通道 | `/opt/odoo/backups/client-stable-before-1.4.4-30-pod6b0iu` |
 

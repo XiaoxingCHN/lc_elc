@@ -3,6 +3,18 @@
 只记录对外可感知的变化。逐日历史与详细证据见 TOMC 记忆与
 [本轮交接](maintenance/handoffs/2026-11-30-deploy-and-client-1.4.4-30.md)。
 
+## 2026-12-03 部署 lab_eda 19.0.1.0.6 与网关更新端点
+
+- `lab_eda` 19.0.1.0.5 → 19.0.1.0.6：新增公开只读的 `GET /lab/api/eda/plugin/latest`。
+  走 `upgrade_modules.sh`，备份 `/var/backups/lc-elc/20261203T104735Z-before-upgrade`，
+  退出码 0，0 条 ERROR/CRITICAL/Traceback；`ir_module_module` 显示 19.0.1.0.6 installed。
+- 网关新增 release `p3-public-20261203-v1`（148 条精确 location），加
+  `location = /lab/api/eda/plugin/latest { limit_except GET HEAD ... }`；
+  `nginx -t` 通过后 reload，cloudflared 仍 active。旧 v3 保留可回滚。
+- 验证（本机 18443 监听）：GET 返回 `{"ok": true, "data": null}`（200），
+  POST 返回 403，`GET /team` 200，`POST /lab/api/eda/bootstrap` 仍返回 MISSING_TOKEN 信封。
+- 公告参数尚未填写，所以 `data` 为 `null`，插件暂不会提示更新。
+
 ## 2026-12-03 EDA 插件 4.5.0：自更新检查
 
 - 新增菜单「检查更新」：GET 公开端点 `/lab/api/eda/plugin/latest`，比较版本号，

@@ -16,6 +16,16 @@ TOMC 记忆（`lc-elc-open-work`），本文件只列「现在还没做到的事
 确认四类资料（整工程备份 / PCB BOM / 位号坐标 / PCB PDF）各自成功或给出可读错误。
 任一来源失败不算通过，因为设计上它们本就独立失败。
 
+## 自更新还差两步
+
+端点和网关规则已上线，但 `data` 目前是 `null`，所以插件不会提示任何更新：
+
+1. **填公告**：Odoo 系统参数里设置 `lab_eda.plugin_latest_version`（如 `4.5.0`）、
+   `lab_eda.plugin_latest_url`（可下载的 `.eext` 绝对地址）、可选
+   `lab_eda.plugin_latest_sha256` 与 `lab_eda.plugin_latest_notes`。四项不全会返回 `null`。
+2. **提供下载地址**：目前没有托管 `.eext` 的公开位置，`plugin_latest_url` 必须指向
+   一个真实可下载的地址（服务器静态目录或 GitHub Release 均可）。
+
 ## 验收缺口
 
 | 对象 | 已验 | 待验 |
