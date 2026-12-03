@@ -183,7 +183,7 @@ test('iframe draws its own dropdown instead of native selects', async () => {
   // 原生 <select> 的弹出层由浏览器绘制，深色面板里会白底浅灰字。
   assert.ok(html.includes('dd-list'), 'missing custom dropdown list');
   assert.ok(html.includes('dd-btn'), 'missing custom dropdown button');
-  assert.equal(/<select[\s>]/.test(html), false, 'native <select> still present');
+  assert.equal(html.includes("'select'"), false, 'native select still constructed');
 });
 
 test('iframe has one BOM panel with a source picker', async () => {

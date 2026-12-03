@@ -87,7 +87,7 @@ import {
   uncoveredSummaryText,
 } from '../shared/picks.js';
 
-const VERSION = '4.5.5';
+const VERSION = '4.5.6';
 
 const TABS = [
   { id: 'inventory', label: '器件库' },
@@ -1410,7 +1410,7 @@ function dropdown(options, config = {}) {
   const items = Array.isArray(options) ? options : [];
   const current = items.find((option) => option.value === config.value) ||
     items[0] || { value: '', label: '' };
-  const root = el('div', { class: 'dd' });
+  const root = el('div', { class: 'dd' + (config.className ? ' ' + config.className : '') });
   const button = el('button', {
     class: 'dd-btn',
     type: 'button',
@@ -1493,6 +1493,29 @@ function dropdown(options, config = {}) {
   });
 
   return root;
+}
+
+/**
+ * 原生下拉的自绘替代（选项形状仍是 `el('option', …)`）。
+ *
+ * 选项仍然按 `el('option', { value }, 文案)` 构造，value 从 DOM 属性读，
+ * 当前项由带 `selected` 的那个决定；`onChange` 直接写在 attrs 里。
+ */
+function selectBox(attrs = {}, optionEls = []) {
+  const nodes = (Array.isArray(optionEls) ? optionEls : [optionEls]).filter(Boolean);
+  const choices = nodes.map((node) => ({
+    value: String(node.value === undefined || node.value === null ? '' : node.value),
+    label: node.textContent || '',
+  }));
+  const chosen = nodes.find((node) => node.selected);
+  return dropdown(choices, {
+    value: chosen ? String(chosen.value === undefined || chosen.value === null ? '' : chosen.value)
+      : (choices[0] ? choices[0].value : ''),
+    ariaLabel: attrs['aria-label'] || '',
+    className: attrs.class || '',
+    disabled: Boolean(attrs.disabled),
+    onChange: attrs.onChange,
+  });
 }
 
 /**
@@ -2000,10 +2023,9 @@ function assetsBoardOf(m) {
 
 function renderAssetsPanel(m) {
   const boards = m.boards || [];
-  const boardSelect = el(
-    'select',
-    { class: 'grow', 'aria-label': '资料归属子板' },
-    [
+  const boardSelect = selectBox({ class: 'grow', 'aria-label': '资料归属子板', onChange: (value) => {m.assetsBoardId = value;
+    render();
+    if (m.projectId) void loadProjectAssets(m.projectId);}}, [
       el('option', { value: '' }, '项目级（不指定子板）'),
       ...boards.map((board) =>
         el('option', {
@@ -2011,13 +2033,7 @@ function renderAssetsPanel(m) {
           selected: String(m.assetsBoardId) === String(boardIdOf(board)),
         }, boardLabel(board)),
       ),
-    ],
-  );
-  boardSelect.addEventListener('change', () => {
-    m.assetsBoardId = boardSelect.value;
-    render();
-    if (m.projectId) void loadProjectAssets(m.projectId);
-  });
+    ]);;
 
   const pcb = (state.bom.pcbs || []).find((item) => item.uuid === state.bom.pcbUuid) || null;
   const board = assetsBoardOf(m);
@@ -2371,10 +2387,7 @@ async function uploadAsset(m, input, items) {
 
 function renderPickPanel(m, borrowers) {
   const projects = m.projects || [];
-  const projectSelect = el(
-    'select',
-    { class: 'grow', 'aria-label': '拣货项目' },
-    [
+  const projectSelect = selectBox({ class: 'grow', 'aria-label': '拣货项目', onChange: (value) => {onMaterialsProjectChange(value);}}, [
       el('option', { value: '' }, projects.length ? '请选择项目（必选）' : '暂无可选项目'),
       ...projects.map((project) =>
         el('option', {
@@ -2382,14 +2395,9 @@ function renderPickPanel(m, borrowers) {
           selected: String(m.projectId) === String(project.id),
         }, project.name || ('项目 #' + project.id)),
       ),
-    ],
-  );
-  projectSelect.addEventListener('change', () => onMaterialsProjectChange(projectSelect.value));
+    ]);;
 
-  const boardSelect = el(
-    'select',
-    { class: 'grow', 'aria-label': '子板' },
-    [
+  const boardSelect = selectBox({ class: 'grow', 'aria-label': '子板', onChange: (value) => {m.pickBoardId = value;}}, [
       el('option', { value: '' }, m.boardsLoading ? '子板读取中…' : '项目级 / 不指定'),
       ...(m.boards || []).map((board) =>
         el('option', {
@@ -2397,16 +2405,9 @@ function renderPickPanel(m, borrowers) {
           selected: String(m.pickBoardId) === String(boardIdOf(board)),
         }, boardLabel(board)),
       ),
-    ],
-  );
-  boardSelect.addEventListener('change', () => {
-    m.pickBoardId = boardSelect.value;
-  });
+    ]);;
 
-  const borrowerSelect = el(
-    'select',
-    { class: 'grow', 'aria-label': '拣货领用人' },
-    [
+  const borrowerSelect = selectBox({ class: 'grow', 'aria-label': '拣货领用人', onChange: (value) => {m.pickBorrowerId = value;}}, [
       el('option', { value: '' }, '本人（按提交账号记录）'),
       ...(borrowers || []).map((borrower) =>
         el('option', {
@@ -2414,11 +2415,7 @@ function renderPickPanel(m, borrowers) {
           selected: String(m.pickBorrowerId) === String(borrower.id),
         }, (borrower.name || borrower.login || String(borrower.id)) + (borrower.is_self ? '（本人）' : '')),
       ),
-    ],
-  );
-  borrowerSelect.addEventListener('change', () => {
-    m.pickBorrowerId = borrowerSelect.value;
-  });
+    ]);;
 
   let boardHint = '先选择项目，再读取子板。';
   if (m.boardsLoading) boardHint = '正在读取子板…';
@@ -2848,10 +2845,7 @@ function renderMaterials() {
 
   /* --- 提交用料单（旧入口，保留为回退） ------------------------------- */
   const projects = m.projects || [];
-  const projectSelect = el(
-    'select',
-    { class: 'grow', 'aria-label': '选择项目' },
-    [
+  const projectSelect = selectBox({ class: 'grow', 'aria-label': '选择项目', onChange: (value) => {onMaterialsProjectChange(value);}}, [
       el('option', { value: '' }, projects.length ? '请选择项目（不会自动选择）' : '暂无可选项目'),
       ...projects.map((project) =>
         el(
@@ -2860,9 +2854,7 @@ function renderMaterials() {
           (project.name || ('项目 #' + project.id)) + (project.owner_name ? '（' + project.owner_name + '）' : ''),
         ),
       ),
-    ],
-  );
-  projectSelect.addEventListener('change', () => onMaterialsProjectChange(projectSelect.value));
+    ]);;
 
   const projectNameInput = el('input', {
     type: 'text',
@@ -2888,10 +2880,7 @@ function renderMaterials() {
     m.note = noteInput.value;
   });
 
-  const borrowerSelect = el(
-    'select',
-    { class: 'grow', 'aria-label': '领用人' },
-    [
+  const borrowerSelect = selectBox({ class: 'grow', 'aria-label': '领用人', onChange: (value) => {m.borrowerId = value;}}, [
       el('option', { value: '' }, '本人（服务器按提交账号记录）'),
       ...borrowers.map((borrower) =>
         el(
@@ -2900,11 +2889,7 @@ function renderMaterials() {
           (borrower.name || borrower.login || String(borrower.id)) + (borrower.is_self ? '（本人）' : ''),
         ),
       ),
-    ],
-  );
-  borrowerSelect.addEventListener('change', () => {
-    m.borrowerId = borrowerSelect.value;
-  });
+    ]);;
 
   const form = el('section', { class: 'panel' }, [
     el('div', { class: 'row', style: 'justify-content:space-between' }, [
@@ -3319,20 +3304,13 @@ async function confirmBomOutbound() {
   const self = borrowers.find((borrower) => borrower.is_self);
   let borrowerId = String((self && self.id) || (borrowers[0] && borrowers[0].id) || '');
   let project = '';
-  const borrowerSelect = el(
-    'select',
-    { class: 'grow' },
-    borrowers.map((borrower) =>
+  const borrowerSelect = selectBox({ class: 'grow', onChange: (value) => {borrowerId = value;}}, borrowers.map((borrower) =>
       el(
         'option',
         { value: String(borrower.id), selected: String(borrower.id) === borrowerId },
         (borrower.name || borrower.login || String(borrower.id)) + (borrower.is_self ? '（本人）' : ''),
       ),
-    ),
-  );
-  borrowerSelect.addEventListener('change', () => {
-    borrowerId = borrowerSelect.value;
-  });
+    ));;
   const projectInput = el('input', { type: 'text', value: project, placeholder: '例如：2026 春季电源板' });
   projectInput.addEventListener('input', () => {
     project = projectInput.value;

@@ -1340,3 +1340,7 @@ tr:hover td {
 }
 .dd-item:hover, .dd-item:focus-visible { background: var(--accent-soft); outline: none; }
 .dd-item.is-selected { background: var(--accent-soft); font-weight: 600; }
+
+/* 放在 .row 里需要占满剩余宽度时用 .dd.grow。 */
+.dd.grow { flex: 1 1 auto; min-width: 0; }
+.dd.grow .dd-btn { width: 100%; max-width: none; }
