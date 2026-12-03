@@ -3,6 +3,14 @@
 只记录对外可感知的变化。逐日历史与详细证据见 TOMC 记忆与
 [本轮交接](maintenance/handoffs/2026-11-30-deploy-and-client-1.4.4-30.md)。
 
+## 2026-12-03 EDA 插件 4.5.5：下拉补玻璃质感
+
+- 4.5.4 的 `.dd-list` 引用了 `--dd-bg` 但没定义，背景声明被浏览器丢弃，列表整块透明，
+  下面的文字直接透出来。
+- 浅色/深色各定义 `--dd-bg`（约 90% 不透明），加 `backdrop-filter: blur(20px) saturate(150%)`
+  和高光内边，变成玻璃质感而不是全透。
+- 成品 `releases/4.5.5/lab-inventory-odoo_v4.5.5.eext` 140,220 B / `20cb45bf…c9fb`。
+
 ## 2026-12-03 EDA 插件 4.5.4：下拉改成自绘
 
 - 原生下拉的弹出层由浏览器绘制，EDA 内嵌 Chromium 里是白底 + 未选中项浅灰字，

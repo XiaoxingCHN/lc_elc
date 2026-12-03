@@ -8,6 +8,7 @@
   --panel: rgba(255, 255, 255, 0.66);
   --panel-2: rgba(255, 255, 255, 0.44);
   --glass: rgba(255, 255, 255, 0.58);
+  --dd-bg: rgba(255, 255, 255, 0.9);
   --glass-strong: rgba(255, 255, 255, 0.78);
   --glass-edge: rgba(255, 255, 255, 0.85);
   --text: #16181d;
@@ -45,6 +46,7 @@
     --panel: rgba(32, 36, 46, 0.62);
     --panel-2: rgba(28, 32, 42, 0.46);
     --glass: rgba(28, 32, 42, 0.58);
+    --dd-bg: rgba(26, 30, 40, 0.9);
     --glass-strong: rgba(24, 28, 36, 0.82);
     --glass-edge: rgba(255, 255, 255, 0.14);
     --text: #f2f4f8;
@@ -1316,9 +1318,12 @@ tr:hover td {
   overflow: auto;
   padding: 6px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
+  /* 玻璃质感：底色留一点透明度 + 背景模糊，下面内容透出轮廓但不影响读字。 */
   background: var(--dd-bg);
-  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 .dd-item {
   display: block;
