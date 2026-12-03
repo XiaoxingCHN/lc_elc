@@ -87,7 +87,7 @@ import {
   uncoveredSummaryText,
 } from '../shared/picks.js';
 
-const VERSION = '4.5.2';
+const VERSION = '4.5.3';
 
 const TABS = [
   { id: 'inventory', label: '器件库' },
@@ -1580,12 +1580,18 @@ function renderBom() {
         el('div', { class: 'grid-3' }, [
           stat('BOM 行数', fmtQty(bom.summary.lineCount)),
           stat('无 C 编号', fmtQty(noCodeQty)),
-          stat('需求总数', fmtQty(bom.summary.need)),
+          // 需求总数包含无 C 编号的器件：立创编号只是匹配库存的一条路径，
+          // 没有编号的器件按「值 + 封装」比较，需求照样存在于这张板上。
+          stat('需求总数', fmtQty(bom.summary.need + noCodeQty)),
           stat('缺口总数', fmtQty(bom.summary.gap)),
           stat('缺料行', fmtQty(bom.summary.shortLines)),
           stat('库存未知行', fmtQty(bom.summary.unknownLines)),
           stat('资料库无器件', fmtQty(bom.summary.notInCatalogLines)),
         ]),
+        noCodeQty
+          ? el('p', { class: 'muted', style: 'margin-top:8px' },
+              '无 C 编号的器件按「值 + 封装」列出：需求已计入总数，但不计入可用量与缺口。')
+          : null,
       ]),
     );
     if (!(bom.rows || []).length && !(bom.unmappedGroups || []).length) {

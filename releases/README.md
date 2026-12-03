@@ -1,7 +1,7 @@
 # 当前发布入口
 
 **发布状态（客户端 2026-11-30，EDA 2026-12-02）**：三端应用内 stable 为 `1.4.4+30`，三份签名清单已从正式域名
-独立验签。EDA 插件 `4.5.2` 为手动导入包；插件能检查并打开下载地址，但没有自动安装。
+独立验签。EDA 插件 `4.5.3` 为手动导入包；插件能检查并打开下载地址，但没有自动安装。
 
 桌面手动包顶层直接是程序文件；应用内通道包以 `bundle/` 为顶层。两种包哈希独立登记，不可混用。
 
@@ -10,7 +10,7 @@
 | Windows 客户端 | 1.4.4+30 | `clients/windows/releases/1.4.4+30/` | `clients/app/` |
 | Android 客户端 | 1.4.4+30（仅 ARM） | `clients/android/releases/1.4.4+30/` | `clients/app/` |
 | Linux 客户端 | 1.4.4+30（无精臣 Linux SDK） | `clients/linux/releases/1.4.4+30/` | `clients/app/` |
-| 嘉立创 EDA 专业版 | 4.5.2 | `plugins/jlc-eda/releases/4.5.2/` | `plugins/jlc-eda/` |
+| 嘉立创 EDA 专业版 | 4.5.3 | `plugins/jlc-eda/releases/4.5.3/` | `plugins/jlc-eda/` |
 
 ## 1.4.4+30
 
@@ -24,12 +24,12 @@
 发布登记见 [client-update-1.4.4-30.json](../maintenance/registry/client-update-1.4.4-30.json)，
 备份 `/opt/odoo/backups/client-stable-before-1.4.4-30-pod6b0iu`。
 
-## EDA 插件 4.5.2
+## EDA 插件 4.5.3
 
-`.eext` 137,853 B / `97258915…4059`；bundle 144,568 B / `db2d7d76…1a5a`。
+`.eext` 138,308 B / `7d23e556…e41e`；bundle 145,161 B / `43c34b1e…78ad`。
 扩展 UUID 沿用旧版，可在扩展管理器中按同一扩展升级。登记见
-[artifact-eda-4.5.2-20261203.json](../maintenance/registry/artifact-eda-4.5.2-20261203.json)。
-4.4.x 与 4.5.0/4.5.1 的包和登记保持原样，不覆盖。
+[artifact-eda-4.5.3-20261203.json](../maintenance/registry/artifact-eda-4.5.3-20261203.json)。
+4.4.x 与 4.5.0–4.5.2 的包和登记保持原样，不覆盖。
 
 ## 获取成品
 

@@ -1,5 +1,5 @@
 {
   "client": "maintenance/registry/source-client-1.4.4-30-docsync2-20261130.json",
   "server": "maintenance/registry/source-server-19.0.1.3.8-20261203-r6.json",
-  "eda": "maintenance/registry/source-eda-4.5.2-20261203-r12.json"
+  "eda": "maintenance/registry/source-eda-4.5.3-20261203-r14.json"
 }
