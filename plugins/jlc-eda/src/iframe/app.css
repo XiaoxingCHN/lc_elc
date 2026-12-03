@@ -39,8 +39,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    /* 原生 <select> 的弹出层由浏览器绘制，只有 color-scheme 能影响它；
-       不写这一条，深色面板上会弹出一块白底列表。 */
+    /* 固定深色，原生表单控件（复选框等）也按深色绘制。 */
     color-scheme: dark;
     --bg: #0b0d12;
     --panel: rgba(32, 36, 46, 0.62);
@@ -1289,3 +1288,50 @@ tr:hover td {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* 自绘下拉：原生下拉控件的弹出层在 EDA 内嵌 Chromium 里是白底浅灰字。 */
+.dd { position: relative; display: inline-flex; }
+.dd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 160px;
+  max-width: 320px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--glass);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.dd-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.dd-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-caret { opacity: 0.6; font-size: 11px; }
+.dd-list {
+  position: fixed;
+  z-index: 80;
+  max-height: 320px;
+  overflow: auto;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--dd-bg);
+  box-shadow: var(--shadow);
+}
+.dd-item {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dd-item:hover, .dd-item:focus-visible { background: var(--accent-soft); outline: none; }
+.dd-item.is-selected { background: var(--accent-soft); font-weight: 600; }

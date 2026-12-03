@@ -87,7 +87,7 @@ import {
   uncoveredSummaryText,
 } from '../shared/picks.js';
 
-const VERSION = '4.5.3';
+const VERSION = '4.5.4';
 
 const TABS = [
   { id: 'inventory', label: '器件库' },
@@ -884,16 +884,22 @@ function renderInventory() {
     }
   });
 
-  const categorySelect = el('select', { 'aria-label': '分类' }, [
-    el('option', { value: '' }, '全部分类'),
-    ...inv.categories.map((category) =>
-      el('option', { value: String(category.id), selected: String(inv.categoryId) === String(category.id) }, category.name || String(category.id)),
+  const categorySelect = dropdown(
+    [{ value: '', label: '全部分类' }].concat(
+      inv.categories.map((category) => ({
+        value: String(category.id),
+        label: category.name || String(category.id),
+      })),
     ),
-  ]);
-  categorySelect.addEventListener('change', () => {
-    inv.categoryId = categorySelect.value;
-    void searchInventory(true);
-  });
+    {
+      value: String(inv.categoryId || ''),
+      ariaLabel: '分类',
+      onChange: (next) => {
+        inv.categoryId = next;
+        void searchInventory(true);
+      },
+    },
+  );
 
   const stockOnly = el('input', { type: 'checkbox', checked: inv.stockOnly });
   stockOnly.addEventListener('change', () => {
@@ -1391,6 +1397,105 @@ function currentBomSourceText(scan) {
 }
 
 /**
+ * 自绘下拉。
+ *
+ * 原生 `<select>` 的弹出层是浏览器画的，CSS 改不动；EDA 内嵌的 Chromium 里
+ * 深色面板会弹出白底、未选中项是浅灰字（几乎看不清），连 `color-scheme: dark`
+ * 也不生效。这里用按钮 + 固定定位的列表自己画，颜色完全受控。
+ *
+ * 关闭时机：选一项、点外面、Esc、滚动、窗口缩放。列表挂到 body 上，
+ * 避免被面板的 overflow 裁掉。
+ */
+function dropdown(options, config = {}) {
+  const items = Array.isArray(options) ? options : [];
+  const current = items.find((option) => option.value === config.value) ||
+    items[0] || { value: '', label: '' };
+  const root = el('div', { class: 'dd' });
+  const button = el('button', {
+    class: 'dd-btn',
+    type: 'button',
+    'aria-haspopup': 'listbox',
+    'aria-expanded': 'false',
+    'aria-label': config.ariaLabel || '',
+    disabled: Boolean(config.disabled),
+  }, [
+    el('span', { class: 'dd-label' }, current.label),
+    el('span', { class: 'dd-caret', 'aria-hidden': 'true' }, '▾'),
+  ]);
+  root.appendChild(button);
+  if (config.disabled) return root;
+
+  let menu = null;
+
+  function onDocDown(event) {
+    if (menu && !menu.contains(event.target) && !root.contains(event.target)) close();
+  }
+  function onKey(event) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      close();
+      button.focus();
+    }
+  }
+  function close() {
+    if (!menu) return;
+    menu.remove();
+    menu = null;
+    button.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('mousedown', onDocDown, true);
+    document.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('scroll', close, true);
+    window.removeEventListener('resize', close);
+  }
+  function choose(next) {
+    close();
+    if (next !== config.value && typeof config.onChange === 'function') config.onChange(next);
+  }
+
+  button.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (menu) {
+      close();
+      return;
+    }
+    menu = el('div', { class: 'dd-list', role: 'listbox' });
+    for (const option of items) {
+      const selected = option.value === config.value;
+      const item = el('button', {
+        class: 'dd-item' + (selected ? ' is-selected' : ''),
+        type: 'button',
+        role: 'option',
+        'aria-selected': selected ? 'true' : 'false',
+      }, option.label);
+      item.addEventListener('click', (clickEvent) => {
+        clickEvent.stopPropagation();
+        choose(option.value);
+      });
+      menu.appendChild(item);
+    }
+    document.body.appendChild(menu);
+    // 列表用 fixed 定位：面板有 overflow，absolute 会被裁掉。
+    const rect = button.getBoundingClientRect();
+    const height = menu.offsetHeight;
+    const below = window.innerHeight - rect.bottom;
+    menu.style.minWidth = Math.max(rect.width, 160) + 'px';
+    menu.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - menu.offsetWidth - 8)) + 'px';
+    menu.style.top = (below < height + 12
+      ? Math.max(8, rect.top - height - 4)
+      : rect.bottom + 4) + 'px';
+    button.setAttribute('aria-expanded', 'true');
+    document.addEventListener('mousedown', onDocDown, true);
+    document.addEventListener('keydown', onKey, true);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    const focused = menu.querySelector('.is-selected') || menu.querySelector('.dd-item');
+    if (focused) focused.focus();
+  });
+
+  return root;
+}
+
+/**
  * 对比来源：原理图与 PCB 两条读数路径，用同一套控件和同一张结果表。
  *
  * 以前是「PCB 板卡」和「原理图库存与库位」两张卡片，用户要记住哪张卡对应
@@ -1432,51 +1537,50 @@ function bomSourceHint(scope) {
 /** 来源 + 板卡 + 三个动作按钮。结果表仍然由 renderBom 渲染。 */
 function renderBomControls(bom) {
   const scope = bom.scope;
-  const source = el('select', { class: 'pcb-select', 'aria-label': '对比来源' });
-  for (const item of BOM_SOURCES) {
-    source.appendChild(
-      el('option', { value: item.value, selected: item.value === scope }, item.label),
-    );
-  }
-  source.addEventListener('change', () => {
-    // 换来源就是换一份数据：清空上一次的结果，板卡选择保留。
-    state.bom.scope = source.value;
-    state.bom.scan = null;
-    state.bom.rows = [];
-    state.bom.summary = null;
-    state.bom.unmapped = [];
-    state.bom.warnings = [];
-    state.bom.grouped = null;
-    state.bom.pcbReadError = null;
-    state.bom.equivalentsToken = (state.bom.equivalentsToken || 0) + 1;
-    state.bom.equivalentsLoading = false;
-    state.bom.equivalentsError = null;
-    state.bom.equivalentsExpanded = new Set();
-    state.bom.outbound = emptyBomOutbound();
-    resetMaterialsDraft();
-    if (state.bom.scope === 'pcb') ensurePcbs();
-    render();
-  });
+  const source = dropdown(
+    BOM_SOURCES.map((item) => ({ value: item.value, label: item.label })),
+    {
+      value: scope,
+      ariaLabel: '对比来源',
+      onChange: (next) => {
+        // 换来源就是换一份数据：清空上一次的结果，板卡选择保留。
+        state.bom.scope = next;
+        state.bom.scan = null;
+        state.bom.rows = [];
+        state.bom.summary = null;
+        state.bom.unmapped = [];
+        state.bom.warnings = [];
+        state.bom.grouped = null;
+        state.bom.pcbReadError = null;
+        state.bom.equivalentsToken = (state.bom.equivalentsToken || 0) + 1;
+        state.bom.equivalentsLoading = false;
+        state.bom.equivalentsError = null;
+        state.bom.equivalentsExpanded = new Set();
+        state.bom.outbound = emptyBomOutbound();
+        resetMaterialsDraft();
+        if (state.bom.scope === 'pcb') ensurePcbs();
+        render();
+      },
+    },
+  );
 
   let board = null;
   if (scope === 'pcb') {
     if (!bom.pcbUuid && bom.pcbs.length) bom.pcbUuid = defaultPcbUuid(bom.pcbs);
-    board = el('select', {
-      class: 'pcb-select',
-      'aria-label': 'PCB 板卡',
-      disabled: bom.pcbsLoading || !bom.pcbs.length,
-    });
-    for (const pcb of bom.pcbs) {
-      board.appendChild(
-        el('option', { value: pcb.uuid, selected: pcb.uuid === bom.pcbUuid }, pcbOptionLabel(pcb)),
-      );
-    }
-    board.addEventListener('change', () => {
-      // 选板只改变选择，不自动读取；旧的读取错误属于旧板，清掉。
-      state.bom.pcbUuid = board.value;
-      state.bom.pcbReadError = null;
-      render();
-    });
+    board = dropdown(
+      bom.pcbs.map((pcb) => ({ value: pcb.uuid, label: pcbOptionLabel(pcb) })),
+      {
+        value: bom.pcbUuid,
+        ariaLabel: 'PCB 板卡',
+        disabled: bom.pcbsLoading || !bom.pcbs.length,
+        onChange: (next) => {
+          // 选板只改变选择，不自动读取；旧的读取错误属于旧板，清掉。
+          state.bom.pcbUuid = next;
+          state.bom.pcbReadError = null;
+          render();
+        },
+      },
+    );
   }
 
   const hint = bomSourceHint(scope);

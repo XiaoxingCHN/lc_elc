@@ -33,7 +33,7 @@ import { installBridge, makeNonce, openExternalUrl, openOdooAction, openPanel } 
 import { createUpdateChecker } from './update.js';
 import { evaluateUpdate } from '../shared/update.js';
 
-export const VERSION = '4.5.3';
+export const VERSION = '4.5.4';
 
 /**
  * 宿主每次点菜单都会重新执行整个 bundle，模块级状态会丢。把运行时挂在

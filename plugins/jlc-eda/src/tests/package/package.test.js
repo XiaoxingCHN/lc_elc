@@ -177,6 +177,15 @@ test('iframe bundle no longer renders receipt/issue/return/trace tabs', async ()
   assert.ok(html.includes('一键出库'));
 });
 
+test('iframe draws its own dropdown instead of native selects', async () => {
+  const { zip } = await loadPackage();
+  const html = await zip.file('iframe/app.html').async('string');
+  // 原生 <select> 的弹出层由浏览器绘制，深色面板里会白底浅灰字。
+  assert.ok(html.includes('dd-list'), 'missing custom dropdown list');
+  assert.ok(html.includes('dd-btn'), 'missing custom dropdown button');
+  assert.equal(/<select[\s>]/.test(html), false, 'native <select> still present');
+});
+
 test('iframe has one BOM panel with a source picker', async () => {
   const { zip } = await loadPackage();
   const html = await zip.file('iframe/app.html').async('string');
