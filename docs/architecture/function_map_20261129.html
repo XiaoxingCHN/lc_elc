@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>力创实验室库存系统 · 功能地图 2026-11-29</title>
+<title>力创实验室库存系统 · 功能地图 2026-12-04</title>
 <style>
   :root{
     --bg:#0d0d0d; --ink:#f2f2f2; --muted:#a6a6a6; --line:#ececec;
@@ -128,8 +128,8 @@
   <header class="hero">
     <div>
       <h1 contenteditable="true">力创实验室库存系统 · <span class="accent">功能地图</span></h1>
-      <p class="sub" contenteditable="true">当前已实现 × 用户新需求 · 2026-11-29 · 源码基线：Flutter 客户端 1.4.3+29 / 网页 lab_team_web 19.0.1.3.6 / lab_workflow 19.0.2.0.8 / lab_eda 19.0.1.0.4 / EDA 插件 4.3.1</p>
-      <p class="tip">点击任意框内文字可直接编辑；连线会随内容自动重排。改完可点
+      <p class="sub" contenteditable="true">当前已实现 × 用户新需求 · 2026-12-04 · 源码基线：Flutter 客户端 1.4.4+30 / 网页 lab_team_web 19.0.1.3.8 / lab_workflow 19.0.2.0.9 / lab_eda 19.0.1.0.6 / lab_catalog 19.0.2.0.26 / EDA 插件 4.5.6</p>
+      <p class="tip">2026-11-29 的原图把同一提交（<code>3158e54</code>）带进来的项目页、工程资料同步、BOM 版本化与拣货单都标成了「未实现」，因此本图整体上移了一档；第 0 段列出本轮改动的节点。点击任意框内文字可直接编辑；连线会随内容自动重排。改完可点
         <button type="button" id="save-html" class="save-btn">保存改动为 HTML</button>
         或用
         <button type="button" id="add-note" class="save-btn">添加备注框</button>
@@ -157,33 +157,33 @@
     <div class="band-head">
       <span class="band-num">1</span>
       <h2 contenteditable="true">新增项目管理功能 · 服务器端 · 新增项目管理界面</h2>
-      <span class="band-note" contenteditable="true">对应需求图右上主线</span>
+      <span class="band-note" contenteditable="true">对应需求图右上主线 · 多数节点已随 3158e54 落地</span>
     </div>
 
     <div class="chain">
       <div class="node main" contenteditable="true" id="n-newfeature"><div class="t editable">新增项目管理功能</div></div>
       <div class="node main" contenteditable="true" id="n-server"><div class="t editable">服务器端</div><div class="sub">Odoo 19 · lab_workflow / lab_eda</div></div>
-      <div class="node main" contenteditable="true" id="n-projui"><div class="t editable">新增项目管理界面</div><div class="sub">项目列表 / 项目详情 / BOM / 占用 / 缺料<span class="chip todo">未实现</span></div></div>
+      <div class="node main" contenteditable="true" id="n-projui"><div class="t editable">新增项目管理界面</div><div class="sub">项目列表 / 项目详情 / BOM / 占用 / 缺料<span class="chip ok">已实现</span></div></div>
     </div>
 
     <div class="branch-area">
       <div class="branch-col">
         <div class="node side" contenteditable="true" id="n-plugin-request">
           <div class="t editable">接收来自插件端的项目建立申请</div>
-          <div class="sub">插件「项目用料」可填新项目名，随用料单提交时自动建档；无独立“申请”单据<span class="chip partial">部分</span></div>
+          <div class="sub">插件「项目用料」页有显式「建立项目」按钮（<code>createProjectFromName</code> → <code>projects.create</code>），不必靠提交用料单隐式建档；无独立“申请”单据<span class="chip ok">已实现</span></div>
         </div>
         <div class="node big" contenteditable="true" id="n-project-establish">
           <div class="t editable">项目建立</div>
-          <div class="sub">已有 <code>lab.project</code> 与会话 API；Web 无创建表单，插件可隐式新建<span class="chip partial">部分</span></div>
+          <div class="sub">已有 <code>lab.project</code> 与会话 API；Web 无创建表单；<b>建档后计划套数与成员无法修改</b>（没有项目更新接口或表单）<span class="chip partial">部分</span></div>
         </div>
         <div class="node big" contenteditable="true" id="n-sync">
           <div class="t editable">同步内容（对标 PartLab）</div>
-          <div class="sub">当前只有 BOM 行快照；工程文件、交互式 BOM、缩略图均无<span class="chip todo">未实现</span></div>
+          <div class="sub">整工程备份 / PCB BOM / 位号坐标 / PCB PDF 四类已由插件上传；交互式 BOM 与缩略图仍无<span class="chip partial">部分</span></div>
         </div>
         <div class="leaf-grid">
           <div class="node leaf" contenteditable="true" id="n-backup">
             <div class="t editable">项目整体备份至服务器</div>
-            <div class="sub">工程文件 / 设计存档<span class="chip todo">未实现</span></div>
+            <div class="sub">插件读 .epro2/.epro 整包上传；>32 MB 不内联，需手动导出<span class="chip ok">已实现</span><span class="chip verify">宿主权限待验收</span></div>
           </div>
           <div class="node leaf" contenteditable="true" id="n-bom">
             <div class="t editable">BOM 表</div>
@@ -195,7 +195,7 @@
           </div>
           <div class="node leaf" contenteditable="true" id="n-thumb">
             <div class="t editable">PCB 缩略图</div>
-            <div class="sub">EDA 导出与服务器存储<span class="chip todo">未实现</span><span class="chip verify">数据源待验证</span></div>
+            <div class="sub">服务端枚举有 <code>thumbnail</code>，插件端不产生<span class="chip todo">未实现</span><span class="chip verify">数据源待验证</span></div>
           </div>
         </div>
       </div>
@@ -203,18 +203,90 @@
       <div class="branch-col">
         <div class="node big" contenteditable="true" id="n-project-manage">
           <div class="t editable">项目管理</div>
-          <div class="sub">现有网页只有「我的用料单 / 用料单处理」，没有独立项目页<span class="chip partial">部分</span></div>
+          <div class="sub">网页已有 <code>/team/lab/projects</code> 项目页：子板、占用、缺料、工程资料、拣货单<span class="chip ok">已实现</span></div>
         </div>
         <div class="leaf-grid two">
           <div class="node overlap" contenteditable="true" id="n-occupancy">
             <div class="t editable">当前项目物料占用</div>
-            <div class="sub">所有来源领用都计入；整袋按实际出库量计入；项目结束归还料袋并填写实际剩余<span class="chip partial">后端已实现</span><span class="chip todo">界面未实现</span></div>
+            <div class="sub">所有来源领用都计入；整袋按实际出库量计入；项目结束归还料袋并填写实际剩余。<b>但「用料单处理」发料漏传 project_id，这条路径的料不会出现在这里</b><span class="chip overlap">有缺口</span></div>
           </div>
           <div class="node" contenteditable="true" id="n-shortage">
             <div class="t editable">项目缺料列表</div>
-            <div class="sub">计划套数 × BOM 单套用量 − 未归还占用；整袋余料先算占用，缺料不为负<span class="chip partial">后端已实现</span><span class="chip todo">界面未实现</span></div>
+            <div class="sub">计划套数 × BOM 单套用量 × 子板倍率 − 未归还占用；整袋余料先算占用，缺料不为负。两个已知偏差：<b>「用料单处理」发料漏传 project_id，这条路径的占用不会扣掉</b>；<b>自备件未排除</b>，结构件会被算成永远缺料<span class="chip overlap">有缺口</span><span class="chip verify">自备件未排除</span></div>
           </div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 0. 本轮变化 ===================== -->
+  <section class="band" id="band-delta">
+    <div class="band-head">
+      <span class="band-num">0</span>
+      <h2 contenteditable="true">本轮变化 · 2026-11-29 → 2026-12-04</h2>
+      <span class="band-note" contenteditable="true">原图基线比源码低一档，这里只列真正新增的</span>
+    </div>
+
+    <div class="overlap-grid">
+      <div class="node" contenteditable="true" id="n-d-update">
+        <div class="t editable">插件自更新检查<span class="chip ok">已实现</span><span class="chip verify">公告未填</span></div>
+        <div class="sub">4.5.0 起：菜单「检查更新」+ 打开面板时静默检查一次，读公开端点
+          <code>GET /lab/api/eda/plugin/latest</code>（不带密钥，密钥失效也能查）。
+          服务端 <code>lab_eda 19.0.1.0.6</code> 与网关规则已上线，但四个
+          <code>lab_eda.plugin_latest_*</code> 参数未填，端点返回 <code>data: null</code>，
+          且 <code>.eext</code> 还没有可下载的托管位置。</div>
+      </div>
+
+      <div class="node" contenteditable="true" id="n-d-assets">
+        <div class="t editable">同步工程资料<span class="chip ok">已实现</span><span class="chip verify">宿主权限待验收</span></div>
+        <div class="sub">4.4.0 起：项目用料页内的面板，上传整工程备份（.epro2/.epro）、PCB BOM、
+          位号坐标、PCB PDF 到 <code>lab.project.asset</code>（sha256 去重、128 MB 上限）。
+          超过 32 MB 的整包不内联，需手动导出。网页端可列表与下载；Flutter 客户端没有。</div>
+      </div>
+
+      <div class="node" contenteditable="true" id="n-d-merged">
+        <div class="t editable">库存对比合并为一张卡<span class="chip ok">已实现</span></div>
+        <div class="sub">4.5.2：原「PCB 板卡」与「原理图库存与库位」两张卡合并为一个来源下拉。
+          4.5.4–4.5.6：十处原生下拉全部改成自绘（原生弹层在 EDA 内嵌 Chromium 里白底浅灰字）。
+          4.5.1：PCB BOM 导出为空时自动不带过滤重试。4.5.3：需求总数计入无 C 编号器件。</div>
+      </div>
+
+      <div class="node" contenteditable="true" id="n-d-hostfix">
+        <div class="t editable">宿主沙箱 URL 修复<span class="chip ok">已实现</span></div>
+        <div class="sub">4.4.1：EDA 宿主把全局 <code>URL</code> 置为 <code>undefined</code>，
+          旧代码的 <code>new URL()</code> 必然抛错，「保存并连接」永远报地址无效。改为自包含解析。
+          4.4.2 补齐点段折叠、<code>%40</code> 凭据、非法 IPv4、控制字符四处 WHATWG 差异。
+          包测试沙箱同步补到宿主实际的 116 个被屏蔽全局。</div>
+      </div>
+
+      <div class="node" contenteditable="true" id="n-d-deploy">
+        <div class="t editable">生产部署与仓库对齐<span class="chip ok">已实现</span></div>
+        <div class="sub">2026-12-03 两次升级：<code>lab_team_web</code> 19.0.1.3.7 → 19.0.1.3.8（器件详情页 500）、
+          <code>lab_eda</code> 19.0.1.0.5 → 19.0.1.0.6（更新端点）。核对生产时发现
+          <code>lab_catalog</code> 生产是 19.0.2.0.26 而仓库是 .25，且生产多一处
+          <code>SerializationFailure</code> 处理，已按生产实物同步回仓库。</div>
+      </div>
+
+      <div class="node" contenteditable="true" id="n-d-pick">
+        <div class="t editable">货架拣货（Flutter）<span class="chip ok">已实现</span></div>
+        <div class="sub">1.4.4+30 新增 <code>/pick</code> 页：拣货单列表、扫袋匹配、确认、取消；
+          未知结果不自动重试。同时领料的项目字段改成台账下拉 + 显式「临时/个人消耗」兜底。
+          入口副标题仍写「服务端接口待接入」，待下个客户端版本改文案。</div>
+      </div>
+
+      <div class="node" contenteditable="true" id="n-d-catalog">
+        <div class="t editable">lab_catalog 并发修复<span class="chip ok">已实现</span><span class="chip verify">ORM 测试未跑</span></div>
+        <div class="sub">生产 <code>models/lab_lcsc_key.py</code> 的 <code>mark_used</code> 用 savepoint
+          包住时间戳写入，遇到 <code>SerializationFailure</code> 不再让整个 SMT 查询失败。
+          已同步回仓库，但本机无 Odoo 模块，对应 ORM 用例未重跑。</div>
+      </div>
+
+      <div class="node" contenteditable="true" id="n-d-partlab">
+        <div class="t editable">PartLab 扫描结论<span class="chip todo">待决策</span></div>
+        <div class="sub">2026-12-03 扫描（<code>partlab-survey.md</code>）。核对后：值得做的是
+          <b>器件清单 CSV 导出</b>（现在只能整库备份）与 <b>自备件标记</b>（现在结构件会被算成永远缺料
+          并自动生成缺料用料单）。扫描里「我们已有工作台」的前提不成立——本项目没有工作台，
+          低库存阈值不是加一个字段而是要先定义口径。</div>
       </div>
     </div>
   </section>
@@ -223,29 +295,29 @@
   <section class="band" id="band-eda">
     <div class="band-head">
       <span class="band-num">2</span>
-      <h2 contenteditable="true">插件端 · 取料界面优化（EDA 4.3.1 现状对照）</h2>
-      <span class="band-note" contenteditable="true">对应需求图右下主线</span>
+      <h2 contenteditable="true">插件端 · 取料界面优化（EDA 4.5.6 现状对照）</h2>
+      <span class="band-note" contenteditable="true">对应需求图右下主线 · PCB 下拉与布局已改</span>
     </div>
 
     <div class="split-2">
       <div>
-        <h3 class="panel-title">当前 EDA 插件页签 <span class="muted">plugins/jlc-eda/src/iframe/app.js · TABS</span></h3>
+        <h3 class="panel-title">当前 EDA 插件页签 <span class="muted">plugins/jlc-eda/src/iframe/app.js · TABS（5 个未变）</span></h3>
         <div class="current-tabs">
           <div class="node" contenteditable="true" id="n-tab-inventory">
             <div class="t editable">器件库<span class="chip ok">已实现</span></div>
             <div class="sub">C 号 / 型号 / 名称 / 品牌检索；分类、仅看有库存；卡片显示在库与可用；详情含库位、袋、参数；分页</div>
           </div>
           <div class="node overlap" contenteditable="true" id="n-tab-bom">
-            <div class="t editable">原理图库存<span class="chip ok">已实现</span><span class="chip overlap">与新 BOM 优化重叠</span></div>
-            <div class="sub">范围：选中器件 / 当前工程 BOM / 当前图页 / 已加载图页；BOM 导出优先、失败回退原理图；逐行库存、缺口、库位、袋；替代候选；一键出库</div>
+            <div class="t editable">原理图库存<span class="chip ok">已实现</span><span class="chip ok">已合并</span></div>
+            <div class="sub">单张「库存对比」卡：来源下拉 选中器件 / 当前图页 / 已加载图页 / 当前工程 BOM / PCB BOM，选 PCB BOM 才出现板卡下拉；逐行库存、缺口、库位、袋；替代候选；一键出库</div>
           </div>
           <div class="node overlap" contenteditable="true" id="n-tab-materials">
             <div class="t editable">项目用料<span class="chip ok">已实现</span><span class="chip overlap">与项目管理重叠</span></div>
-            <div class="sub">读取当前 BOM 后选项目 / 套数 / 领用人，提交用料单；不扣库存；未决结果保留请求号重试</div>
+            <div class="sub">读取当前 BOM 后选项目 / 套数 / 领用人，提交用料单；不扣库存；未决结果保留请求号重试；页内另有「同步工程资料」与「拣货方向」面板（4.4.0 起）。<b>注意：菜单里没有这一项</b>（<code>extension.json</code> 只有 器件库 / 原理图库存 / 连接与账户 / 诊断日志 / 检查更新），只能从面板内点进来；PCB 编辑器下连「原理图库存」也没有</div>
           </div>
           <div class="node" contenteditable="true" id="n-tab-settings">
             <div class="t editable">连接设置<span class="chip ok">已实现</span></div>
-            <div class="sub">服务器地址 + EDA 密钥（bearer）；显示当前绑定账号与会话状态</div>
+            <div class="sub">服务器地址 + EDA 密钥（bearer）；显示当前绑定账号与会话状态；地址解析不依赖宿主全局 <code>URL</code>（4.4.1/4.4.2）</div>
           </div>
           <div class="node" contenteditable="true" id="n-tab-diag">
             <div class="t editable">诊断<span class="chip ok">已实现</span></div>
@@ -261,11 +333,11 @@
         </div>
         <div class="opt-grid">
           <div class="branch-card">
-            <div class="node big" contenteditable="true" id="n-bom-read"><div class="t editable">BOM 读取</div><div class="sub">自动识别当前 PCB</div></div>
+            <div class="node big" contenteditable="true" id="n-bom-read"><div class="t editable">BOM 读取<span class="chip partial">部分</span></div><div class="sub">板卡默认选中当前板已实现，自动读取未做</div></div>
             <div class="stack">
               <div class="node" contenteditable="true" id="n-auto-bom">
                 <div class="t editable">自动读取当前 PCB BOM 表</div>
-                <div class="sub">当前需手动「读取并对比」；无 PCB 级自动选择<span class="chip todo">未实现</span></div>
+                <div class="sub">4.4.0 起有 PCB BOM 直读路径，但仍需手动点「读取并对比」<span class="chip partial">部分</span></div>
               </div>
               <div class="node" contenteditable="true" id="n-fix-bug">
                 <div class="t editable">修复“必须点开原理图才能扫描到”</div>
@@ -273,7 +345,7 @@
               </div>
               <div class="node" contenteditable="true" id="n-pcb-select">
                 <div class="t editable">下拉选择当前工程指定 PCB</div>
-                <div class="sub">多板 / 多 PCB 工程只能靠当前编辑器上下文<span class="chip todo">未实现</span></div>
+                <div class="sub">来源选 PCB BOM 时列出工程内全部板卡，已打开的默认选中<span class="chip ok">已实现</span></div>
               </div>
             </div>
           </div>
@@ -297,34 +369,34 @@
           </div>
 
           <div class="branch-card">
-            <div class="node big" contenteditable="true" id="n-directions"><div class="t editable">两个领取方向</div><div class="sub">二选一（单选）：需求补领 / 整项目出库</div></div>
+            <div class="node big" contenteditable="true" id="n-directions"><div class="t editable">两个领取方向<span class="chip ok">已实现</span></div><div class="sub">4.4.0 起的「拣货方向（生成拣货单）」面板：方向 × 方式</div></div>
             <div class="stack">
               <div class="node" contenteditable="true" id="n-refill">
                 <div class="t editable">需求补领</div>
-                <div class="sub">只补差额：计划套数 × 单套用量 − 未归还占用；直接出库<span class="chip partial">后端已实现</span><span class="chip todo">界面未实现</span></div>
+                <div class="sub">只补差额：计划套数 × 单套用量 − 未归还占用；<b>生成软预占拣货单</b>，不是直接出库<span class="chip ok">已实现</span></div>
               </div>
               <div class="leaf-grid two" style="gap:9px">
                 <div class="node leaf" contenteditable="true" id="n-refill-bag">
                   <div class="t editable">按袋</div>
-                  <div class="sub">勾选整袋补领<span class="chip todo">未实现</span></div>
+                  <div class="sub"><code>mode=bag</code> 分支已落地；没有人工勾选袋的界面<span class="chip ok">已实现</span></div>
                 </div>
                 <div class="node leaf" contenteditable="true" id="n-refill-qty">
                   <div class="t editable">按实际数量</div>
-                  <div class="sub">行级部分领用已存在<span class="chip partial">部分</span></div>
+                  <div class="sub"><code>mode=exact</code>，按需求数量自动分袋<span class="chip ok">已实现</span></div>
                 </div>
               </div>
               <div class="node" contenteditable="true" id="n-whole">
                 <div class="t editable">整项目出库</div>
-                <div class="sub">整项目出库 + 库存缺口提交缺料单<span class="chip todo">未实现</span></div>
+                <div class="sub">整项目出库 + 库存缺口自动生成缺料单<span class="chip ok">已实现</span></div>
               </div>
               <div class="leaf-grid two" style="gap:9px">
                 <div class="node leaf" contenteditable="true" id="n-whole-bag">
                   <div class="t editable">按袋</div>
-                  <div class="sub">由人选择每行用哪袋<span class="chip todo">未实现</span></div>
+                  <div class="sub"><code>mode=bag</code> 分支已落地；<b>「由人选择每行用哪袋」仍无界面</b><span class="chip partial">部分</span></div>
                 </div>
                 <div class="node leaf" contenteditable="true" id="n-whole-qty">
                   <div class="t editable">按实际数量</div>
-                  <div class="sub">一键出库按需求数量自动分袋<span class="chip partial">部分</span></div>
+                  <div class="sub"><code>mode=exact</code>；原有「一键出库」自动分袋路径未变<span class="chip ok">已实现</span></div>
                 </div>
               </div>
             </div>
@@ -346,8 +418,8 @@
       <!-- Flutter -->
       <div class="current-col">
         <div class="node big" contenteditable="true" id="n-client">
-          <div class="t editable col-title">Flutter 客户端 · 1.4.3+29<span class="chip ok">已实现</span></div>
-          <div class="sub">三端共享 clients/app；Windows / Android / Linux stable</div>
+          <div class="t editable col-title">Flutter 客户端 · 1.4.4+30<span class="chip ok">已实现</span></div>
+          <div class="sub">三端共享 clients/app；Windows / Android / Linux stable；1.4.4+30 新增货架拣货页与项目下拉</div>
         </div>
         <div class="mini-list">
           <div class="node" contenteditable="true" id="n-client-login">
@@ -360,11 +432,11 @@
           </div>
           <div class="node" contenteditable="true" id="n-client-shell">
             <div class="t editable">四个分区</div>
-            <div class="sub">库存速览（器件种类/有库存/仓位/实物袋/在库量）· 仓位速览（库位树、搜索、管理员建库位/改上级）· 器件库（本地+立创双源、同 C 合卡、本地优先）· 库存管理（五入口）</div>
+            <div class="sub">库存速览（器件种类/有库存/仓位/实物袋/在库数量）· 仓位速览（库位树、搜索、管理员建库位/改上级）· 器件库（本地+立创双源、同 C 合卡、本地优先）· 库存管理（<b>六入口</b>，1.4.4+30 加入货架拣货）</div>
           </div>
           <div class="node" contenteditable="true" id="n-client-ops">
             <div class="t editable">作业</div>
-            <div class="sub">采购入库（待入库制袋 → 标签 → 扫码上架，确认前不加库存）· 领料（扫袋码整袋领用 / 选袋 / 整袋 / 实际数量 / 领用人 / 项目文字）· 归还（关联原领用行）· 标签打印（A4 / 毫米）· 历史追溯（人 / 项目 / 袋 / 库位）</div>
+            <div class="sub">采购入库（待入库制袋 → 标签 → 扫码上架，确认前不加库存）· 领料（扫袋码整袋领用 / 选袋 / 整袋 / 实际数量 / 领用人 / <b>项目台账下拉</b>）· 归还（关联原领用行）· 标签打印（A4 / 毫米）· 历史追溯（人 / 项目 / 袋 / 库位）· <b>货架拣货</b>（拣货单列表、扫袋匹配、确认、取消）</div>
           </div>
           <div class="node" contenteditable="true" id="n-client-update">
             <div class="t editable">应用内更新</div>
@@ -377,7 +449,7 @@
       <div class="current-col">
         <div class="node big" contenteditable="true" id="n-server-current">
           <div class="t editable col-title">服务端 Odoo 19<span class="chip ok">已实现</span></div>
-          <div class="sub">lab_workflow 19.0.2.0.8 · lab_eda 19.0.1.0.4 · lab_team_web 19.0.1.3.6</div>
+          <div class="sub">lab_workflow 19.0.2.0.9 · lab_eda 19.0.1.0.6 · lab_catalog 19.0.2.0.26 · lab_team_web 19.0.1.3.8</div>
         </div>
         <div class="node" contenteditable="true" id="n-stock-authority">
           <div class="t editable">库存权威：stock.quant / stock.move</div>
@@ -386,15 +458,15 @@
         <div class="mini-list">
           <div class="node" contenteditable="true" id="n-server-models">
             <div class="t editable">项目与用料模型</div>
-            <div class="sub">lab.project · lab.project.bom / bom.line（快照哈希、版本、只读历史）· lab.material.requisition / line（需求快照、进度、缺料）</div>
+            <div class="sub">lab.project · lab.project.board · lab.project.bom / bom.line（快照哈希、版本、只读历史）· lab.material.requisition / line（需求快照、进度、缺料）· lab.pick.order / line（软预占，2 小时 TTL）· lab.project.asset（sha256 去重，128 MB）</div>
           </div>
           <div class="node" contenteditable="true" id="n-server-api">
             <div class="t editable">接口</div>
-            <div class="sub">/lab/api/projects/{list,create,detail} · /requisitions/{preview,submit,mine,list,detail,issue,cancel} · EDA bearer /lab/api/eda/{projects/list,requisitions/submit,inventory/issue} · 幂等 request_key</div>
+            <div class="sub">/lab/api/projects/{list,create,detail,boards,board_create,occupancy,shortage} · /requisitions/{…} · /picks/{dispatch,list,detail,cancel} · /projects/assets/{upload,list,detail} · EDA bearer /lab/api/eda/{…,projects/assets,plugin/latest} · 幂等 request_key</div>
           </div>
           <div class="node" contenteditable="true" id="n-server-perm">
             <div class="t editable">权限</div>
-            <div class="sub">库存角色 user / operator / manager；项目仅负责人、成员、管理员可见；用料单仅提交人、领用人、管理员；领用人必须是系统账号；代领与发料需管理员</div>
+            <div class="sub">库存角色 user / operator / manager；项目仅负责人、成员、管理员可见；用料单可见范围已放宽到<b>项目负责人与成员</b>（不再只是提交人/领用人/管理员）；<code>lab.project.asset</code> 与 <code>lab.pick.order</code> 各有 record rule；领用人必须是系统账号；代领与发料需管理员</div>
           </div>
           <div class="node" contenteditable="true" id="n-server-issue">
             <div class="t editable">按用料单发料</div>
@@ -406,8 +478,8 @@
       <!-- Web -->
       <div class="current-col">
         <div class="node big" contenteditable="true" id="n-web">
-          <div class="t editable col-title">网页端 lab_team_web · 19.0.1.3.6<span class="chip ok">已实现</span></div>
-          <div class="sub">页面路由 /team/lab/* 与根级别名；页面级权限在服务端判定</div>
+          <div class="t editable col-title">网页端 lab_team_web · 19.0.1.3.8<span class="chip ok">已实现</span></div>
+          <div class="sub">页面路由 /team/lab/* 与根级别名（生产 <code>root_aliases=0</code>）；页面级权限在服务端判定；19.0.1.3.8 修器件详情页 500</div>
         </div>
         <div class="mini-list">
           <div class="node" contenteditable="true" id="n-web-receipt">
@@ -416,11 +488,11 @@
           </div>
           <div class="node" contenteditable="true" id="n-web-issue">
             <div class="t editable">领用线</div>
-            <div class="sub">领用（扫码/选袋，整袋加入）· 领用记录（按原行归还）· 作业流水</div>
+            <div class="sub">领用（扫码/选袋，整袋加入；<b>项目仍是自由文本</b>）· 领用记录（按原行归还）· 作业流水</div>
           </div>
           <div class="node overlap" contenteditable="true" id="n-web-project">
             <div class="t editable">项目线<span class="chip overlap">与项目管理重叠</span></div>
-            <div class="sub">我的用料单（提交不扣库存、逐行缺料）· 用料单处理（管理员队列、按实际袋发料、整袋、取消未发）</div>
+            <div class="sub">我的用料单（提交不扣库存、逐行缺料）· 用料单处理（管理员队列、按实际袋发料、整袋、取消未发）· <b>项目页</b>（子板、占用、缺料、工程资料列表与下载、拣货单——拣货单面板<b>只读</b>，派单入口只在 EDA 插件；项目页也不展示 BOM 行明细）</div>
           </div>
           <div class="node" contenteditable="true" id="n-web-stock">
             <div class="t editable">库存线</div>
@@ -444,20 +516,20 @@
     </div>
     <div class="overlap-grid">
       <div class="node overlap" contenteditable="true">
-        <div class="t editable">原理图库存（EDA）↔ 取料界面优化<span class="chip overlap">同一 BOM</span></div>
-        <div class="sub">两边都以工程 BOM + 库存对比为输入。当前范围是“选中器件 / 当前工程 BOM / 当前图页 / 已加载图页”，没有 PCB 下拉；替代料是行下展开复选，不是 C 编号与名称之间的独立列。</div>
+        <div class="t editable">原理图库存（EDA）↔ 取料界面优化<span class="chip ok">已解决</span></div>
+        <div class="sub">4.5.2 起两者合并为一张「库存对比」卡：单一来源下拉（选中器件 / 当前图页 / 已加载图页 / 当前工程 BOM / PCB BOM），选 PCB BOM 才出现板卡下拉。替代料仍是行下展开复选，不是独立列——那一条需求（<code>n-sub-column</code>）还没做。</div>
       </div>
       <div class="node overlap" contenteditable="true">
-        <div class="t editable">项目用料（EDA）/ 用料单处理（Web）↔ 项目管理占用<span class="chip overlap">界面待合并</span></div>
-        <div class="sub">用料单和发料进度已经能按项目单号查看；但没有“项目物料占用”汇总。现有领用只写 <code>project</code> 文本，未写 <code>project_id</code>，无法可靠统计“通过 EDA 插件整袋出库”的占用。</div>
+        <div class="t editable">项目用料（EDA）/ 用料单处理（Web）↔ 项目管理占用<span class="chip overlap">界面已合并，数据有缺口</span></div>
+        <div class="sub">界面重叠已消失：网页项目页已渲染占用表（<code>renderOccupancy</code>）与缺料表（<code>renderShortage</code>）。<b>但「用料单处理」这条发料路径漏传 <code>project_id</code></b>：<code>lab_project_api.py:988</code> 调 <code>_lab_issue_once</code> 时只传 <code>project</code> 文本（<code>requisition.name</code>），而占用查询按 <code>project_id</code> 过滤——所以这条路径发出的料<b>不进项目占用，也不从项目缺料里扣掉</b>。只有 Flutter 整袋领用与拣货单确认会写入。</div>
       </div>
       <div class="node overlap" contenteditable="true">
-        <div class="t editable">整袋领取（Flutter / Web / 用料单）↔ 两个领取方向<span class="chip overlap">能力已有，组织未做</span></div>
-        <div class="sub">服务端 <code>whole_bag</code> 与客户端/网页“整袋”已上线，行级实际数量也存在；但还没有按“需求补领 / 整项目出库 × 按袋 / 按实际数量”组织成两个入口。</div>
+        <div class="t editable">整袋领取（Flutter / Web / 用料单）↔ 两个领取方向<span class="chip ok">已解决</span></div>
+        <div class="sub">4.4.0 起的「拣货方向（生成拣货单）」面板就是那两个入口：方向（需求补领 / 整项目出库）× 方式（按袋 / 按实际数量）。只有「整项目出库 · 按袋由人指定每行用哪袋」仍无界面。</div>
       </div>
       <div class="node overlap" contenteditable="true">
-        <div class="t editable">项目字段：文本 vs 项目台账<span class="chip overlap">待统一</span></div>
-        <div class="sub">现有领用/流水使用自由文本项目名；新项目管理使用 <code>lab.project</code> 的 ID 与成员权限。两者需要合并口径，否则历史领用无法归入项目占用，项目成员也看不到自己的占用。</div>
+        <div class="t editable">项目字段：文本 vs 项目台账<span class="chip overlap">三处缺口</span></div>
+        <div class="sub">服务端已就绪：<code>lab.issue.line</code> 与 <code>lab.operation</code> 都有 <code>project_id</code>，发料时按台账行写入。但调用方有三处没跟上：<b>① Flutter 领料</b>已改成台账下拉 + 显式「临时/个人消耗」兜底（这一处是好的）；<b>② 网页端领用仍是自由文本</b>（<code>issue_new.js</code> 只校验「请填写领用项目」）；<b>③ 插件「一键出库」也只传 <code>project</code> 文本</b>（<code>api.js#issue</code>、<code>shared/outbound.js</code> 都没有 <code>project_id</code>）。历史自由文本记录同样无法归入台账。</div>
       </div>
     </div>
   </section>
@@ -465,25 +537,28 @@
   <footer class="footer">
     <div class="boundary" contenteditable="true">
       <strong>当前数据 / 权限边界：</strong>
-      提交用料单不扣库存、不预留、不生成袋；实物发料与归还只通过 Odoo <code>stock.move</code> / <code>stock.quant</code> 库存事务。项目占用统计所有来源的未归还领用，整袋按实际出库量计入；项目结束归还料袋并填写实际剩余。缺料 = 计划套数 × BOM 单套用量 − 未归还占用，不足为 0。后端 <code>project_id</code>、占用与缺料接口已实现（32/32 隔离测试），界面与插件两个领取方向尚未实现。
+      提交用料单不扣库存、不预留、不生成袋；实物发料与归还只通过 Odoo <code>stock.move</code> / <code>stock.quant</code> 库存事务。项目占用统计所有来源的未归还领用，整袋按实际出库量计入；项目结束归还料袋并填写实际剩余。缺料 = 计划套数 × BOM 单套用量 − 未归还占用，不足为 0。<b>注意：缺料口径里没有“自备件”概念</b>，结构件与外部模块会被算成永远缺料并自动生成缺料用料单。插件两个领取方向仍未实现。
     </div>
 
     <div class="verify">
       <h3>待验证 / 已知缺口（不画成已实现）</h3>
       <ul>
-        <li contenteditable="true">真实嘉立创 EDA 宿主安装 4.3.1、bearer 提交与工程 BOM 导出：只有浏览器模拟宿主记录，真实宿主未验收。</li>
-        <li contenteditable="true">Web 项目创建 / 提交表单、项目详情、项目级占用与缺料汇总页：源码中不存在；EDA 是当前提交入口。</li>
+        <li contenteditable="true">真实嘉立创 EDA 宿主验收：4.5.6 的 <code>.eext</code> 尚未导入真实 EDA。4.4.1 的「保存并连接」与 4.5.x 的下拉、合并面板只在假宿主沙箱里测过。<code>getProjectFile</code> 的工程名参数与「工程管理 &gt; 下载工程」权限仍待确认。</li>
+        <li contenteditable="true">Web 项目页（<code>/team/lab/projects</code>）已有子板、占用、缺料、工程资料与拣货单；但没有项目创建 / 提交表单，EDA 插件仍是唯一提交入口。</li>
         <li contenteditable="true">Flutter 原生项目 / 用料单页面：当前没有；项目按单查询只在网页端。</li>
-        <li contenteditable="true">项目整体备份、交互式 BOM、PCB 缩略图：未实现，EDA 侧数据源与存储方式待验证。</li>
-        <li contenteditable="true">生产真实账号整袋领用 / 项目流程未复测；真机覆盖安装与首帧未验收。库位改名/停用仍只在网页端。</li>
+        <li contenteditable="true">交互式 BOM、PCB 缩略图：未实现。服务端 <code>ASSET_KINDS</code> 里有 <code>ibom_html</code> 与 <code>thumbnail</code>，但插件端只产生四种，这两类没有数据源。</li>
+        <li contenteditable="true">生产真实账号整袋领用 / 项目流程未复测；真机覆盖安装与首帧未验收。库位改名/停用仍只在网页端。器件图片 403（服务器 DNS 解析到 Clash fake-ip）未修。</li>
+        <li contenteditable="true"><b>「用料单处理」发料漏传 <code>project_id</code></b>（<code>lab_project_api.py:988</code> 只传 <code>project</code> 文本）：这条路径发出的料不进项目占用、也不从项目缺料里扣掉。修法是在那次 <code>_lab_issue_once</code> 调用里补 <code>'project_id': requisition.project_id.id</code>。</li>
+        <li contenteditable="true"><b>缺料口径没有「自备件」概念</b>：结构件与外部模块会被算成永远缺料，并自动生成缺料用料单。需要在 BOM 行加标记并改缺料公式，属业务口径变更。</li>
+        <li contenteditable="true"><b>网页端领用仍是自由文本项目名</b>（<code>issue_new.js</code>），插件「一键出库」也只传 <code>project</code> 文本（<code>api.js#issue</code>、<code>shared/outbound.js</code>）；只有 Flutter 领料改成了台账下拉。</li>
       </ul>
     </div>
 
     <div class="sources">
-      <div class="source" contenteditable="true"><b>EDA 插件</b><code>plugins/jlc-eda/src/iframe/app.js</code>（TABS / 原理图库存 / 项目用料）· <code>src/main/eda.js</code>（工程 BOM 导出与回退）</div>
+      <div class="source" contenteditable="true"><b>EDA 插件</b><code>plugins/jlc-eda/src/iframe/app.js</code>（TABS / BOM_SOURCES / 库存对比 / 项目用料）· <code>src/main/eda.js</code>（工程 BOM 导出与回退）· <code>src/main/eda_assets.js</code>（PCB BOM / 坐标 / PDF / 整包）</div>
       <div class="source" contenteditable="true"><b>网页端</b><code>lab_team_web/controllers/workflow_pages.py</code>（PAGE_SPECS）· <code>views/workflow_*.xml</code></div>
       <div class="source" contenteditable="true"><b>服务端</b><code>lab_workflow/models/lab_project.py</code> · <code>lab_project_api.py</code> · <code>lab_requisition.py</code> · <code>lab_eda/controllers/lab_eda_api.py</code></div>
-      <div class="source" contenteditable="true"><b>客户端 / 状态</b><code>clients/app/lib/features/{unified,warehouse}</code> · <code>docs/operations/CURRENT_STATE.md</code> · 计划 <code>docs/requirements/NEXT_RELEASE_PROJECT_MATERIALS_PLAN.md</code></div>
+      <div class="source" contenteditable="true"><b>客户端 / 状态</b><code>clients/app/lib/features/{unified,warehouse}</code> · <code>docs/operations/CURRENT_STATE.md</code> · <code>docs/operations/KNOWN_GAPS.md</code> · PartLab 扫描 <code>partlab-survey.md</code>（2026-12-03）</div>
     </div>
   </footer>
 </div>
@@ -494,38 +569,47 @@
   var svg = document.getElementById('wires');
 
   var wires = [
+    { a: 'n-d-update', b: 'n-tab-settings', style: 'solid', label: '更新公告' },
+    { a: 'n-d-assets', b: 'n-tab-materials', style: 'solid', label: '页内面板' },
+    { a: 'n-d-assets', b: 'n-sync', style: 'solid' },
+    { a: 'n-d-merged', b: 'n-tab-bom', style: 'solid' },
+    { a: 'n-d-hostfix', b: 'n-tab-settings', style: 'solid' },
+    { a: 'n-d-deploy', b: 'n-server-current', style: 'solid' },
+    { a: 'n-d-pick', b: 'n-client', style: 'solid' },
+    { a: 'n-d-catalog', b: 'n-server-current', style: 'solid' },
+    { a: 'n-d-partlab', b: 'n-sync', style: 'dashed', label: '对标来源' },
     { a: 'n-newfeature', b: 'n-server', style: 'dashed' },
-    { a: 'n-server', b: 'n-projui', style: 'dashed' },
-    { a: 'n-plugin-request', b: 'n-project-establish', style: 'dashed' },
+    { a: 'n-server', b: 'n-projui', style: 'solid' },
+    { a: 'n-plugin-request', b: 'n-project-establish', style: 'solid' },
     { a: 'n-project-establish', b: 'n-sync', style: 'dashed' },
     { a: 'n-server', b: 'n-project-establish', style: 'dashed' },
-    { a: 'n-server', b: 'n-project-manage', style: 'dashed' },
-    { a: 'n-sync', b: 'n-backup', style: 'dashed' },
-    { a: 'n-sync', b: 'n-bom', style: 'dashed' },
+    { a: 'n-server', b: 'n-project-manage', style: 'solid' },
+    { a: 'n-sync', b: 'n-backup', style: 'solid' },
+    { a: 'n-sync', b: 'n-bom', style: 'solid' },
     { a: 'n-sync', b: 'n-ibom', style: 'dashed' },
     { a: 'n-sync', b: 'n-thumb', style: 'dashed' },
-    { a: 'n-project-manage', b: 'n-occupancy', style: 'dashed' },
-    { a: 'n-project-manage', b: 'n-shortage', style: 'dashed' },
-    { a: 'n-project-establish', b: 'n-projui', style: 'dashed', label: '界面展示' },
-    { a: 'n-project-manage', b: 'n-projui', style: 'dashed' },
-    { a: 'n-tab-bom', b: 'n-bom-read', style: 'red', label: '同一 BOM' },
-    { a: 'n-tab-materials', b: 'n-directions', style: 'red', label: '项目用料' },
-    { a: 'n-tab-materials', b: 'n-plugin-request', style: 'dashed', label: '项目建立来源' },
+    { a: 'n-project-manage', b: 'n-occupancy', style: 'solid' },
+    { a: 'n-project-manage', b: 'n-shortage', style: 'solid' },
+    { a: 'n-project-establish', b: 'n-projui', style: 'solid', label: '界面展示' },
+    { a: 'n-project-manage', b: 'n-projui', style: 'solid' },
+    { a: 'n-tab-bom', b: 'n-bom-read', style: 'solid', label: '已合并为一张卡' },
+    { a: 'n-tab-materials', b: 'n-directions', style: 'solid', label: '同一面板' },
+    { a: 'n-tab-materials', b: 'n-plugin-request', style: 'solid', label: '项目建立来源' },
     { a: 'n-retrieval', b: 'n-bom-read', style: 'dashed' },
     { a: 'n-retrieval', b: 'n-layout', style: 'dashed' },
     { a: 'n-retrieval', b: 'n-directions', style: 'dashed' },
     { a: 'n-bom-read', b: 'n-auto-bom', style: 'dashed' },
     { a: 'n-bom-read', b: 'n-fix-bug', style: 'dashed' },
-    { a: 'n-bom-read', b: 'n-pcb-select', style: 'dashed' },
+    { a: 'n-bom-read', b: 'n-pcb-select', style: 'solid' },
     { a: 'n-layout', b: 'n-sub-column', style: 'dashed' },
     { a: 'n-layout', b: 'n-sub-dropdown', style: 'dashed' },
     { a: 'n-sub-current', b: 'n-sub-column', style: 'red', label: '待合并' },
-    { a: 'n-directions', b: 'n-refill', style: 'dashed' },
-    { a: 'n-directions', b: 'n-whole', style: 'dashed' },
-    { a: 'n-refill', b: 'n-refill-bag', style: 'dashed' },
-    { a: 'n-refill', b: 'n-refill-qty', style: 'dashed' },
-    { a: 'n-whole', b: 'n-whole-bag', style: 'dashed' },
-    { a: 'n-whole', b: 'n-whole-qty', style: 'dashed' },
+    { a: 'n-directions', b: 'n-refill', style: 'solid' },
+    { a: 'n-directions', b: 'n-whole', style: 'solid' },
+    { a: 'n-refill', b: 'n-refill-bag', style: 'solid' },
+    { a: 'n-refill', b: 'n-refill-qty', style: 'solid' },
+    { a: 'n-whole', b: 'n-whole-bag', style: 'solid' },
+    { a: 'n-whole', b: 'n-whole-qty', style: 'solid' },
     { a: 'n-client', b: 'n-server-current', style: 'solid', label: 'HTTP 会话' },
     { a: 'n-web', b: 'n-server-current', style: 'solid', label: 'Odoo 会话' },
     { a: 'n-server-current', b: 'n-stock-authority', style: 'solid', label: '唯一库存权威' }
