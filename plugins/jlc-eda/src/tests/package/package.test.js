@@ -209,9 +209,15 @@ test('iframe carries the unresolved-outbound lock and paired primary tokens', as
   ]) {
     assert.ok(html.includes(marker), 'iframe missing unresolved-outbound marker ' + marker);
   }
-  for (const token of ['--primary: #c9ff3f', '--on-primary: #0a0d06', '--primary: #3d7a00', '--on-primary: #ffffff']) {
+  // 主色三端统一为荧光绿（docs/design/tokens.json 的 accent-fill），两个主题都必须
+  // 配深色字 #0a0d06。白字在荧光绿上只有 1.18:1，所以任何 --on-primary: #ffffff 都算错。
+  for (const token of ['--primary: #c9ff3f', '--on-primary: #0a0d06']) {
     assert.ok(html.includes(token), 'iframe missing primary contrast token ' + token);
   }
+  const primaryCount = (html.match(/--primary: #c9ff3f/g) || []).length;
+  assert.equal(primaryCount, 2, '浅色与深色分支都必须用荧光绿主色，实际出现 ' + primaryCount + ' 次');
+  assert.equal(html.includes('--on-primary: #ffffff'), false,
+    '白字压在荧光绿上只有 1.18:1，不可达标');
   assert.equal(html.includes('#3d9bff, var(--accent)'), false,
     'primary button still paints white text on the old blue gradient');
 });

@@ -9,20 +9,24 @@
   --panel-2: rgba(255, 255, 255, 0.44);
   --glass: rgba(255, 255, 255, 0.58);
   --dd-bg: rgba(255, 255, 255, 0.9);
+  --text-soft: rgba(16, 21, 28, 0.85);
+  --line-strong: rgba(11, 18, 32, 0.24);
   --glass-strong: rgba(255, 255, 255, 0.78);
   --glass-edge: rgba(255, 255, 255, 0.85);
   --text: #16181d;
   --muted: #5c6370;
   --line: rgba(15, 23, 42, 0.1);
-  --accent: #0a84ff;
-  --accent-2: #0060df;
-  /* Primary actions use their own paired tokens: filled background + its own
-     foreground. White on the blue gradient above measured 1.83:1 in dark mode,
-     below the 4.5:1 the label needs. */
-  --primary: #3d7a00;
-  --primary-hover: #2f6100;
-  --on-primary: #ffffff;
-  --accent-soft: rgba(10, 132, 255, 0.14);
+  /* accent-ink：用在背景上的强调文字/图标。浅色主题下荧光绿不可读（1.05:1），
+     用同色相深绿 #517000（5.14:1）。 */
+  --accent: #517000;
+  --accent-2: #3f5a00;
+  /* 主色三端统一为荧光绿 #c9ff3f（见 docs/design/tokens.json 的 accent-fill）。
+     压在荧光绿上的文字必须是深色 #0a0d06（16.64:1）；白字只有 1.18:1，不可用。
+     浅色主题下荧光绿不能当文字用（1.05:1），所以 --accent 用同色相深绿 #517000。 */
+  --primary: #c9ff3f;
+  --primary-hover: #d9ff6b;
+  --on-primary: #0a0d06;
+  --accent-soft: rgba(81, 112, 0, 0.1);
   --ok: #0f8a3c;
   --warn: #b25000;
   --danger: #d12b1f;
@@ -47,17 +51,20 @@
     --panel-2: rgba(28, 32, 42, 0.46);
     --glass: rgba(28, 32, 42, 0.58);
     --dd-bg: rgba(26, 30, 40, 0.9);
+    --text-soft: rgba(242, 244, 238, 0.82);
+    --line-strong: rgba(242, 244, 238, 0.26);
     --glass-strong: rgba(24, 28, 36, 0.82);
     --glass-edge: rgba(255, 255, 255, 0.14);
     --text: #f2f4f8;
     --muted: #a2abba;
     --line: rgba(255, 255, 255, 0.12);
-    --accent: #5ea9ff;
-    --accent-2: #8cc4ff;
+    /* 深色主题下荧光绿当文字可达 17.05:1，与另两端一致。 */
+    --accent: #c9ff3f;
+    --accent-2: #d9ff6b;
     --primary: #c9ff3f;
     --primary-hover: #d9ff6b;
     --on-primary: #0a0d06;
-    --accent-soft: rgba(94, 169, 255, 0.2);
+    --accent-soft: rgba(201, 255, 63, 0.14);
     --ok: #59d68f;
     --warn: #ffb454;
     --danger: #ff7d72;

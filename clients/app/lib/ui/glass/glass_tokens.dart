@@ -22,6 +22,7 @@ class GlassPalette {
     required this.textSoft,
     required this.muted,
     required this.accent,
+    required this.accentInk,
     required this.accentSoft,
     required this.onAccent,
     required this.danger,
@@ -51,7 +52,18 @@ class GlassPalette {
   final Color textSoft;
   final Color muted;
 
+  /// Fill colour: primary button backgrounds, selected-state fills, progress
+  /// bars, badges. Always pair it with [onAccent] — white on the fluorescent
+  /// lime measures 1.18:1, dark [onAccent] measures 16.64:1.
   final Color accent;
+
+  /// Accent colour for TEXT, icons and borders sitting on bg/panel.
+  ///
+  /// Dark themes use the same lime (17.05:1 on bg). Light themes cannot:
+  /// lime on #EFF3F7 measures 1.05:1, so light uses a same-hue dark green
+  /// that reaches 5.14:1. Never use [accent] for text in a light theme.
+  final Color accentInk;
+
   final Color accentSoft;
   final Color onAccent;
 
@@ -87,6 +99,7 @@ class GlassPalette {
     textSoft: Color(0xD1F2F4EE),
     muted: Color(0xFF9AA199),
     accent: Color(0xFFC9FF3F),
+    accentInk: Color(0xFFC9FF3F),
     accentSoft: Color(0x24C9FF3F),
     onAccent: Color(0xFF0A0D06),
     danger: Color(0xFFFF4B3E),
@@ -113,9 +126,10 @@ class GlassPalette {
     text: Color(0xFF10151C),
     textSoft: Color(0xD910151C),
     muted: Color(0xFF5B6472),
-    accent: Color(0xFF3D7A00),
-    accentSoft: Color(0x1A3D7A00),
-    onAccent: Color(0xFFFFFFFF),
+    accent: Color(0xFFC9FF3F),
+    accentInk: Color(0xFF517000),
+    accentSoft: Color(0x1A517000),
+    onAccent: Color(0xFF0A0D06),
     danger: Color(0xFFC0261B),
     warning: Color(0xFF8A5A00),
     success: Color(0xFF1F7A4D),
@@ -277,6 +291,7 @@ class GlassTokens extends ThemeExtension<GlassTokens> {
         textSoft: Color.lerp(a.textSoft, b.textSoft, t)!,
         muted: Color.lerp(a.muted, b.muted, t)!,
         accent: Color.lerp(a.accent, b.accent, t)!,
+        accentInk: Color.lerp(a.accentInk, b.accentInk, t)!,
         accentSoft: Color.lerp(a.accentSoft, b.accentSoft, t)!,
         onAccent: Color.lerp(a.onAccent, b.onAccent, t)!,
         danger: Color.lerp(a.danger, b.danger, t)!,

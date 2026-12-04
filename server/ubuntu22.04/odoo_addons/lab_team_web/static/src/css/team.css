@@ -22,10 +22,18 @@ body.lc-body {
   --text: #f2f4ee;
   --text-soft: rgba(242, 244, 238, 0.82);
   --muted: #9aa199;
+  /* 三端共用 docs/design/tokens.json。这里是它在网页端的落地：
+     --lime = accent-fill（填充专用），--lime-ink = accent-ink（文字/描边专用）。
+     浅色主题下荧光绿不能当文字用（1.05:1），所以两个 token 必须分开；
+     网页端目前只有深色主题，两者取值相同，但语义不能混。 */
   --lime: #c9ff3f;
+  --lime-ink: #c9ff3f;
   --lime-soft: rgba(201, 255, 63, 0.14);
+  /* 压在 --lime 上的文字必须是深色：白字只有 1.18:1，深色 16.64:1。 */
+  --on-lime: #0a0d06;
   --red: #ff4b3e;
   --gold: #d9b46a;
+  --success: #7fe7b0;
 
   /* 字体与节奏 */
   --font-body: "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -118,12 +126,12 @@ body.lc-body [hidden] {
 
 body.lc-body ::selection {
   background: var(--lime);
-  color: #070809;
+  color: var(--on-lime);
 }
 
 /* 键盘焦点：任何可交互元素都有荧光绿描边 */
 body.lc-body :focus-visible {
-  outline: 2px solid var(--lime);
+  outline: 2px solid var(--lime-ink);
   outline-offset: 3px;
 }
 
@@ -141,7 +149,7 @@ body.lc-body .lc-skip {
   padding: 0 18px;
   border-radius: 8px;
   background: var(--lime);
-  color: #070809;
+  color: var(--on-lime);
   font-size: 14px;
   font-weight: 700;
   transform: translateY(-220%);
@@ -236,12 +244,12 @@ body.lc-body .lc-nav-link {
 }
 
 body.lc-body .lc-nav-link:hover {
-  color: var(--lime);
+  color: var(--lime-ink);
   background: var(--lime-soft);
 }
 
 body.lc-body .lc-nav-link.is-active {
-  color: var(--lime);
+  color: var(--lime-ink);
   border-color: rgba(201, 255, 63, 0.4);
   background: var(--lime-soft);
 }
@@ -293,8 +301,8 @@ body.lc-body .lc-btn {
 }
 
 body.lc-body .lc-btn:hover {
-  border-color: var(--lime);
-  color: var(--lime);
+  border-color: var(--lime-ink);
+  color: var(--lime-ink);
 }
 
 body.lc-body .lc-btn:active {
@@ -309,9 +317,9 @@ body.lc-body .lc-btn[aria-disabled="true"] {
 }
 
 body.lc-body .lc-btn-primary {
-  border-color: var(--lime);
+  border-color: var(--lime-ink);
   background: var(--lime);
-  color: #070809;
+  color: var(--on-lime);
 }
 
 body.lc-body .lc-btn-primary:hover {
@@ -327,9 +335,9 @@ body.lc-body .lc-btn-outline {
 }
 
 body.lc-body .lc-btn-outline:hover {
-  border-color: var(--lime);
+  border-color: var(--lime-ink);
   background: var(--lime-soft);
-  color: var(--lime);
+  color: var(--lime-ink);
 }
 
 body.lc-body .lc-btn-ghost {
@@ -342,9 +350,9 @@ body.lc-body .lc-btn-ghost {
 }
 
 body.lc-body .lc-btn-ghost:hover {
-  border-color: var(--lime);
+  border-color: var(--lime-ink);
   background: var(--lime-soft);
-  color: var(--lime);
+  color: var(--lime-ink);
 }
 
 /* --------------------------------------------------------------------------
@@ -363,7 +371,7 @@ body.lc-body .lc-main:focus {
 }
 
 body.lc-body .lc-main:focus-visible {
-  outline: 2px solid var(--lime);
+  outline: 2px solid var(--lime-ink);
   outline-offset: 8px;
 }
 
@@ -371,7 +379,7 @@ body.lc-body .lc-main:focus-visible {
 body.lc-body .lc-note {
   margin-top: 24px;
   padding: 14px 18px;
-  border-left: 3px solid var(--lime);
+  border-left: 3px solid var(--lime-ink);
   border-radius: 0 8px 8px 0;
   background: var(--lime-soft);
   color: var(--text-soft);
@@ -384,7 +392,7 @@ body.lc-body .lc-note strong {
 
 /* 欢迎页标题里的强调词 */
 body.lc-body .lc-accent {
-  color: var(--lime);
+  color: var(--lime-ink);
 }
 
 /* --------------------------------------------------------------------------
@@ -399,7 +407,7 @@ body.lc-body .lc-kicker {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: var(--lime);
+  color: var(--lime-ink);
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
@@ -504,7 +512,7 @@ body.lc-body .lc-card-link {
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  color: var(--lime);
+  color: var(--lime-ink);
   font-size: 14px;
   font-weight: 600;
 }
@@ -592,8 +600,8 @@ body.lc-body #lc-q:hover {
 
 body.lc-body .lc-input:focus,
 body.lc-body #lc-q:focus {
-  border-color: var(--lime);
-  outline: 2px solid var(--lime);
+  border-color: var(--lime-ink);
+  outline: 2px solid var(--lime-ink);
   outline-offset: 1px;
 }
 
@@ -780,7 +788,7 @@ body.lc-body .lc-cat:hover {
 body.lc-body .lc-cat.is-active {
   border-color: rgba(201, 255, 63, 0.35);
   background: var(--lime-soft);
-  color: var(--lime);
+  color: var(--lime-ink);
 }
 
 body.lc-body .lc-cat-name {
@@ -796,7 +804,7 @@ body.lc-body .lc-cat-count {
 }
 
 body.lc-body .lc-cat.is-active .lc-cat-count {
-  color: var(--lime);
+  color: var(--lime-ink);
 }
 
 body.lc-body .lc-results {
@@ -818,7 +826,7 @@ body.lc-body .lc-results-meta b {
 /* Supplier state is separate from local counts: never imply lab stock. */
 body.lc-body .lc-supplier-status {
   margin: -4px 0 12px;
-  color: var(--accent);
+  color: var(--lime-ink);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -909,7 +917,7 @@ body.lc-body .lc-item-body {
 }
 
 body.lc-body .lc-item-code {
-  color: var(--lime);
+  color: var(--lime-ink);
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.08em;
@@ -948,7 +956,7 @@ body.lc-body .lc-item-meta .lc-source-badge {
   padding: 0 6px;
   border: 1px solid rgba(201, 255, 63, 0.4);
   border-radius: 4px;
-  color: var(--accent);
+  color: var(--lime-ink);
   font-size: 11px;
   line-height: 18px;
   white-space: nowrap;
@@ -995,7 +1003,7 @@ body.lc-body .lc-stock::before {
 }
 
 body.lc-body .lc-in-stock {
-  color: var(--lime);
+  color: var(--lime-ink);
 }
 
 body.lc-body .lc-no-stock {
@@ -1020,7 +1028,7 @@ body.lc-body .lc-loading {
   align-items: center;
   gap: 10px;
   margin-bottom: 14px;
-  color: var(--lime);
+  color: var(--lime-ink);
   font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 0.08em;
@@ -1104,12 +1112,12 @@ body.lc-body .lc-back {
 }
 
 body.lc-body .lc-back:hover {
-  border-color: var(--lime);
-  color: var(--lime);
+  border-color: var(--lime-ink);
+  color: var(--lime-ink);
 }
 
 body.lc-body .lc-detail-code {
-  color: var(--lime);
+  color: var(--lime-ink);
   font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 0.1em;
@@ -1174,7 +1182,7 @@ body.lc-body .lc-stock-badge {
   border: 1px solid rgba(201, 255, 63, 0.45);
   border-radius: 999px;
   background: var(--lime-soft);
-  color: var(--lime);
+  color: var(--lime-ink);
   font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 0.05em;
@@ -1302,11 +1310,11 @@ body.lc-body .lc-files li::before {
   content: "•";
   position: absolute;
   left: 0;
-  color: var(--lime);
+  color: var(--lime-ink);
 }
 
 body.lc-body .lc-files a {
-  color: var(--lime);
+  color: var(--lime-ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -1337,9 +1345,9 @@ body.lc-body .lc-chip {
 }
 
 body.lc-body .lc-chip:hover {
-  border-color: var(--lime);
+  border-color: var(--lime-ink);
   background: var(--lime-soft);
-  color: var(--lime);
+  color: var(--lime-ink);
 }
 
 /* 详情加载失败 / 无权限页（模板中的 .lc-error-page，未在初始契约里单列） */
@@ -1385,7 +1393,7 @@ body.lc-body .lc-footer a {
 }
 
 body.lc-body .lc-footer a:hover {
-  color: var(--lime);
+  color: var(--lime-ink);
 }
 
 /* --------------------------------------------------------------------------
@@ -1924,7 +1932,7 @@ body.lc-body .lc-status[data-kind="success"] {
 
 body.lc-body .lc-status[data-kind="success"] .lc-status-mark {
   background: var(--lime);
-  color: #070809;
+  color: var(--on-lime);
 }
 
 /* 页面级提交中：只降透明与禁用指针，不隐藏内容（用户要能看到自己在等什么） */
@@ -2032,7 +2040,7 @@ body.lc-body .lc-tab {
 }
 
 body.lc-body .lc-tab:hover {
-  color: var(--lime);
+  color: var(--lime-ink);
   background: var(--lime-soft);
 }
 
@@ -2040,7 +2048,7 @@ body.lc-body .lc-tab.is-active,
 body.lc-body .lc-tab[aria-selected="true"] {
   border-color: rgba(201, 255, 63, 0.4);
   background: var(--lime-soft);
-  color: var(--lime);
+  color: var(--lime-ink);
 }
 
 /* --------------------------------------------------------------------------
@@ -2076,7 +2084,7 @@ body.lc-body .lc-badge {
 body.lc-body .lc-badge[data-tone="ok"] {
   border-color: rgba(201, 255, 63, 0.4);
   background: var(--lime-soft);
-  color: var(--lime);
+  color: var(--lime-ink);
 }
 
 body.lc-body .lc-badge[data-tone="warn"] {
@@ -2294,7 +2302,7 @@ body.lc-body .lc-combobox-note[data-kind="error"] {
 }
 
 body.lc-body .lc-combobox-note[data-kind="loading"] {
-  color: var(--lime);
+  color: var(--lime-ink);
 }
 
 /* 空结果里的下一步（"立即从立创商城抓取"/"重试检索"）：真按钮，键盘可达 */
@@ -2315,8 +2323,8 @@ body.lc-body .lc-combobox-note[data-kind="empty"] .lc-combobox-retry:hover,
 body.lc-body .lc-combobox-note[data-kind="empty"] .lc-combobox-retry:focus-visible,
 body.lc-body .lc-combobox-note[data-kind="error"] .lc-combobox-retry:hover,
 body.lc-body .lc-combobox-note[data-kind="error"] .lc-combobox-retry:focus-visible {
-  border-color: var(--lime);
-  color: var(--lime);
+  border-color: var(--lime-ink);
+  color: var(--lime-ink);
 }
 
 /* 立创候选面板（关键词抓取返回多行时）：面板在表单里，失焦不会把它关掉 */
@@ -2355,7 +2363,7 @@ body.lc-body .lc-fetch-candidate:last-child {
 
 body.lc-body .lc-fetch-candidate:hover,
 body.lc-body .lc-fetch-candidate:focus-visible {
-  border-color: var(--lime);
+  border-color: var(--lime-ink);
 }
 
 body.lc-body .lc-fetch-primary {
@@ -2515,8 +2523,8 @@ body.lc-body .lc-nav-head {
   }
 
   body.lc-body .lc-nav-toggle:hover {
-    border-color: var(--lime);
-    color: var(--lime);
+    border-color: var(--lime-ink);
+    color: var(--lime-ink);
   }
 
   body.lc-body .lc-nav-toggle-bars {
@@ -2601,8 +2609,8 @@ body.lc-body .lc-nav-head {
   }
 
   body.lc-body .lc-nav-close:hover {
-    border-color: var(--lime);
-    color: var(--lime);
+    border-color: var(--lime-ink);
+    color: var(--lime-ink);
   }
 
   body.lc-body .lc-rail .lc-nav {
@@ -2647,7 +2655,7 @@ body.lc-body .lc-nav-head {
   body.lc-body .lc-rail .lc-nav-link:focus-visible,
   body.lc-body .lc-nav-toggle:focus-visible,
   body.lc-body .lc-nav-close:focus-visible {
-    outline: 2px solid var(--lime);
+    outline: 2px solid var(--lime-ink);
     outline-offset: 2px;
   }
 }
@@ -2686,7 +2694,7 @@ body.lc-body .lc-help > summary::-webkit-details-marker {
 
 body.lc-body .lc-help > summary::before {
   content: "＋";
-  color: var(--lime);
+  color: var(--lime-ink);
   font-size: 11px;
 }
 
@@ -2699,7 +2707,7 @@ body.lc-body .lc-help > summary:hover {
 }
 
 body.lc-body .lc-help > summary:focus-visible {
-  outline: 2px solid var(--lime);
+  outline: 2px solid var(--lime-ink);
   outline-offset: 2px;
   border-radius: 4px;
 }

@@ -1,8 +1,16 @@
 # 实验室库存联动（嘉立创 EDA 专业版 × Odoo 19）
 
-成品版本 **4.5.6**：`lab-inventory-odoo_v4.5.6.eext`（哈希与大小见 `releases/4.5.6/release-manifest.json` 和 `SHA256.txt`），扩展 UUID 沿用旧版 `1329a87d576b4b8cbb8592b1c1012b8b`，可在扩展管理器中按同一扩展升级。
+成品版本 **4.6.0**：`lab-inventory-odoo_v4.6.0.eext`（哈希与大小见 `releases/4.6.0/release-manifest.json` 和 `SHA256.txt`），扩展 UUID 沿用旧版 `1329a87d576b4b8cbb8592b1c1012b8b`，可在扩展管理器中按同一扩展升级。
 
 **定位：画图助手，不是第二个库存系统。** 插件只在画原理图/PCB 时提供四件事：这个器件有没有库存、有的话在哪个库位和袋、整张 BOM 一键出库、把当前 BOM 提交为项目用料单。入库、归还、扫码追溯和单件领用在网页端与 Flutter 客户端办理。
+
+## 4.6.0 变更
+
+- **主色与另两端统一为荧光绿**（`docs/design/tokens.json` 的 `accent-fill`）。浅色主题原先是墨绿
+  `#3d7a00` + 白字，现在两个主题都是荧光绿 `#c9ff3f` + 深色字 `#0a0d06`（16.64:1）。
+- **强调色拆成两个 token**：`--primary`（填充）与 `--accent`（文字/图标）。荧光绿当文字放在浅底上
+  只有 1.05:1，所以浅色主题的 `--accent` 用同色相深绿 `#517000`（5.14:1）；深色主题两者相同。
+- 补齐 `tokens.json` 要求但此前缺失的 `--text-soft` 与 `--line-strong`。
 
 ## 4.5.6 变更
 

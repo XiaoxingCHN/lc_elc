@@ -1,0 +1,1348 @@
+{
+ "platform": "app",
+ "note": "由 three-platform-ui-inventory 工作流生成；verify 阶段的争议与遗漏列在 review 里。",
+ "surfaces": [
+  {
+   "actions": [
+    "refresh the inventory aggregate (app-bar 刷新)",
+    "open 器件库 from the empty state or the 有库存器件 header link",
+    "open 全部仓位 from the 仓位分布 panel",
+    "open a part's detail from an ItemListTile row",
+    "入库 / 领料 directly from an ItemListTile row"
+   ],
+   "entry": "route /stock — branch 0 of the StatefulShellRoute.indexedStack in lib/routes/app_router.dart:92-96, defined in lib/features/warehouse/warehouse_routes.dart:60-68. This is the signed-in landing: app_router.dart:63 redirects any authenticated session arriving on /login or /splash here.",
+   "evidence": "F:/lc_elc/clients/app/lib/features/warehouse/screens/stock_overview_screen.dart:22",
+   "id": "app-stock-overview",
+   "purpose": "库存速览 — the signed-in home: how many distinct parts, how many locations, how much stock, plus shortcuts to find a part or go to a location.",
+   "sections": [
+    "LabAppBar titled 库存速览 with a 刷新 IconButton",
+    "GlassPanel 当前库存 containing a StatRow of 5 StatTiles: 器件种类 / 有库存器件 (highlighted when >0) / 仓位 / 实物袋 / 在库数量 (subtitle 按 stock.quant 合计)",
+    "GlassPanel 仓位分布 — up to 5 location rows (icon + display name + 'N 袋 · qty') with a 全部仓位 TextButton",
+    "有库存器件 header with an 打开器件库 TextButton",
+    "ItemListTile rows for data.topItems, each with 入库 / 领料 actions",
+    "footnote '数字来自服务器：器件数按卡片计，在库数量按 stock.quant 合计。'"
+   ],
+   "states": [
+    "loading — LoadingView('正在汇总库存…')",
+    "error — ErrorView('库存速览加载失败：$error') with retry",
+    "empty — EmptyView('库里还没有器件') with a FilledButton.tonalIcon 打开器件库",
+    "partial-empty — '服务器报告有库存器件 N 种，但这一页没有返回卡片。' when inStockItemCount>0 but topItems is empty",
+    "no-locations — the 仓位分布 panel is omitted entirely when data.locations is empty"
+   ],
+   "title": "库存速览"
+  },
+  {
+   "actions": [
+    "search by 库码 / 名称 / 路径 (filters the visible tree; matching descendants keep their ancestor chain)",
+    "expand / collapse a branch",
+    "open a real location's contents (not a view folder)",
+    "新建库位 (permission-gated) — opens _CreateLocationDialog with a name field and a parent dropdown",
+    "更改上级 (permission-gated) — via the row's IconButton or a long-press; opens _MoveLocationDialog",
+    "refresh the tree"
+   ],
+   "entry": "route /stock/locations — branch 1 of the shell, lib/features/warehouse/warehouse_routes.dart:69-87. Also reachable from 库存速览's 全部仓位 link (stock_overview_screen.dart:119).",
+   "evidence": "F:/lc_elc/clients/app/lib/features/warehouse/screens/location_overview_screen.dart:28",
+   "id": "app-location-overview",
+   "purpose": "仓位速览 — the real location hierarchy with what is physically in each node, so the operator can ask WHERE something is without first knowing WHAT it is.",
+   "sections": [
+    "LabAppBar 仓位速览 with 新建库位 (only when permissions.canCreateLocation) and 刷新 IconButtons",
+    "search TextField '按库码、名称或路径搜索' (key location-search)",
+    "totals line 'N 个库位 · X 袋 · 在库 Y'",
+    "tree list of _TreeRow GlassPanels, indented depth*16px, each with an expand/collapse toggle or a folder/location icon, display name + path, bag count + quantity, an optional 更改上级 IconButton and a chevron",
+    "footnote '袋数只算本库位（不含子库位）；在库数量按 stock.quant 合计。目录节点只用于分组，不参与库存统计。'"
+   ],
+   "states": [
+    "loading — LoadingView('正在读取仓位…')",
+    "error — ErrorView('仓位加载失败：$error') with retry",
+    "empty — EmptyView('还没有仓位'), subtitle and 新建库位 action depend on canManage",
+    "read-only / permission-unknown — write actions absent while permissions are null, unknown, signed out or offline",
+    "never-counted location — shows '— 袋' / '—' instead of 0",
+    "flat fallback — an older host answering without parent_id renders the flat list",
+    "searching — every matching subtree is force-expanded",
+    "create: submitting ('创建中…') / validation error / unknown-outcome (submit disabled, tree invalidated, operator told to verify)",
+    "move: submitting ('移动中…') / error / unresolved attempt (offers 原样重试 and 核对后放弃)"
+   ],
+   "title": "仓位速览"
+  },
+  {
+   "actions": [
+    "打印仓位标签 (app bar) → /labels?kind=location&ids=<id>",
+    "refresh (app bar + pull-to-refresh)",
+    "录入库存 FAB and empty-state button → /receipt?location_id=<id>",
+    "infinite scroll — loadMore when extentAfter < 400"
+   ],
+   "entry": "route /stock/locations/:id — child route of branch 1, lib/features/warehouse/warehouse_routes.dart:77-84. Pushed from a 仓位速览 row (location_overview_screen.dart:163).",
+   "evidence": "F:/lc_elc/clients/app/lib/features/warehouse/screens/location_contents_screen.dart:23",
+   "id": "app-location-contents",
+   "purpose": "仓位内容 — the bags physically sitting in one location; the 'not receiving' branch of the scan flow, and the only place in the client that lists bags directly.",
+   "sections": [
+    "LabAppBar titled with location.display (or 仓位内容) with 打印仓位标签 and 刷新 IconButtons",
+    "header: '库码 X · path' + 'N 袋 · 已载入合计 Y'",
+    "ListView.separated of _BagRow GlassPanels (icon, item name or trace code, 'traceCode · SN · uom', quantity)",
+    "load-more footer (20px spinner) or an inline StatusBannerInline on paging error",
+    "FloatingActionButton.extended 录入库存"
+   ],
+   "states": [
+    "loading — LoadingView('正在读取仓位内容…') when loading and bags empty",
+    "error — ErrorView('仓位内容加载失败：…') with code + retry, wrapped in a ListView so pull-to-refresh still works",
+    "empty — EmptyView('这个仓位还没有实物袋') with 录入库存 action",
+    "loadingMore — footer spinner",
+    "paging error — StatusBannerInline in the footer (list stays visible)",
+    "quantity unknown — renders '—'"
+   ],
+   "title": "仓位内容 (location display name)"
+  },
+  {
+   "actions": [
+    "open any of the six operation routes",
+    "刷新权限 (invalidate inventoryBootstrapProvider)"
+   ],
+   "entry": "route /stock/manage — branch 3 of the shell, lib/features/warehouse/warehouse_routes.dart:103-112.",
+   "evidence": "F:/lc_elc/clients/app/lib/features/warehouse/screens/inventory_manage_screen.dart:18",
+   "id": "app-inventory-manage",
+   "purpose": "库存管理 — a launcher for the six stock operations; each card opens the SAME top-level route as before and is disabled with a reason when the session's permissions do not cover it.",
+   "sections": [
+    "LabAppBar 库存管理 with 刷新权限 IconButton",
+    "optional permission-read-failure note ('权限读取失败，按钮按\"未限制\"显示；提交时仍由服务器校验。')",
+    "six NavCards: 入库 / 领料 / 货架拣货 / 归还 / 标签打印 / 历史追溯",
+    "footnote '入库与领料会改变真实库存；取消或失败不会产生任何库存变动。'"
+   ],
+   "states": [
+    "permission-denied per card — NavCard renders but disabled, subtitle replaced by disabledReason (e.g. '当前账号没有入库权限，请联系库存管理员。')",
+    "permission-unknown — cards stay ENABLED (allowed() treats unknown as not-denied); the server decides on submit",
+    "bootstrap error — inline note, cards enabled",
+    "no loading state of its own (a plain ListView is always rendered)"
+   ],
+   "title": "库存管理"
+  },
+  {
+   "actions": [
+    "search via the FilterPanel (debounced 450ms) / CategorySidebar",
+    "toggle grid ↔ list",
+    "open the filter drawer (end drawer when wide, left drawer when narrow) — the button carries a Badge with the active filter count",
+    "refresh the list",
+    "open a card's detail",
+    "入库 / 领料 straight from a card or list row",
+    "load more (auto on scroll within 600px, or the 加载更多 button)",
+    "立即从立创商城抓取 / 重新抓取 on the empty state when the query is one exact C code or MPN",
+    "清空筛选 on the empty state",
+    "choose a fetch candidate / 重新查询 a background fetch task",
+    "采购入库 FAB → /receipt/prepare",
+    "open 服务器与内网加速 sheet and 关于与更新 sheet from the app bar"
+   ],
+   "entry": "route /catalog — branch 2 of the shell, lib/features/warehouse/warehouse_routes.dart:88-102. Also the target of the /home, /products and /products/:id compatibility redirects (app_router.dart:108-119) and of the login screen's post-auth navigation. Accepts ?query=, ?category_id= and ?offline=1.",
+   "evidence": "F:/lc_elc/clients/app/lib/features/unified/screens/unified_catalog_screen.dart:37 (screen), :244 (_CatalogBody), :405 (_buildGrid), :431 (_buildList), :484 (_buildEmpty)",
+   "id": "app-catalog",
+   "purpose": "仓库 / 器件库 — THE unified component library and the app's single entry point for materials: one server query merges captured LCSC catalog data with local materials, one card per canonical identity, in-stock first.",
+   "sections": [
+    "LabAppBar 仓库 with LanAccelerationButton, ClientUpdateButton, grid/list toggle, 刷新, and a _FilterButton with a Badge count",
+    "wide (>=900): CategorySidebar (250px) + VerticalDivider + body; narrow: body only, filters folded into the left drawer",
+    "header: '已加载 N 条 / 共 M 条' + query.description + an inline 16px spinner while loading",
+    "independent supplier StatusBanners (loading / unavailable / notFound / skippedNonElectronic / invalid)",
+    "a '抓取任务仍在后台处理，可重新查询结果。' banner with 重新查询, and a '加载下一页失败' banner with 重试",
+    "grid of ItemCards (maxCrossAxisExtent 240 wide / 200 narrow, mainAxisExtent 292 / 268) or list of ItemListTiles",
+    "footer: '已到最后一条（共 N 条）' or a 加载更多 OutlinedButton / 22px spinner",
+    "FloatingActionButton.extended 采购入库"
+   ],
+   "states": [
+    "loading — LoadingView('正在检索已采集资料…')",
+    "local-empty-while-supplier-pending — LoadingView('本地暂无结果，正在查询立创商城…')",
+    "error — ErrorView with code + retry",
+    "empty — EmptyView('未找到器件' when both sources empty, else '没有匹配的器件') with a parameter-notation hint (10R=10Ω, 4R7=4.7Ω, 100nF=0.1uF), supplier note, and a CatalogFetchPanel when a fetch task exists",
+    "loadingMore / hasMore footer",
+    "offline=1 — the whole body is replaced by OfflineCatalogView with a different app bar (仓库（离线缓存）) and no FAB/drawer"
+   ],
+   "title": "仓库 (live) / 仓库（离线缓存） (offline)"
+  },
+  {
+   "actions": [
+    "刷新 (invalidate catalogDetailProvider)",
+    "制袋贴标 → /receipt/prepare?item_key=",
+    "入库 → /receipt?item_key=&name=",
+    "领料 → /issue?item_key=&name=",
+    "归还 → /return",
+    "打印标签 → /labels?kind=bag&ids=<first bag id> (disabled when there are no bags)",
+    "历史追溯 → /history?item_key=",
+    "刷新资料 — re-fetches LCSC data for THIS ONE card only",
+    "创建本地物料（生成 SN） / 绑定已有档案 (catalog-only cards with no local archive)",
+    "整袋领用 on a bag row → /issue?item_key=&bag_id=&whole=1",
+    "tap a bag row → /labels?kind=bag&ids=",
+    "tap a location row → snack bar showing the 库位码",
+    "open a manual in ManualViewerDialog"
+   ],
+   "entry": "route /catalog/item?item_key=lcsc:C123 or lab:42 — top-level GoRoute (parentNavigatorKey: rootNavigatorKey, name 'unifiedItemDetail') in lib/features/unified/unified_routes.dart:161-174, wrapped in LabPageFrame. Pushed from the catalog, from 库存速览 rows and from a receipt result.",
+   "evidence": "F:/lc_elc/clients/app/lib/features/unified/screens/unified_item_detail_screen.dart:30 (screen), :134 (_DetailBody), :824 (_CatalogRefreshSection), :596 (_CatalogOnlyActions)",
+   "id": "app-item-detail",
+   "purpose": "器件详情 — one card's parameters, manual files, local archives, per-location stock, the physical bags behind it and its own operation history.",
+   "sections": [
+    "LabAppBar titled with the row title (or 器件详情) + 刷新",
+    "optional offline-cache StatusBanner (tone notice) with a 重连 action",
+    "header Card: 110px CachedMediaImage + title + subtitle + a Chip Wrap (catalog code, 本地物料, up to 3 SNs)",
+    "库存 Card: three _Metric blocks — 实验室内部库存 (highlighted when >0) / 可用（可领用） / 立创商城现货 (muted, '未采集' when absent, subtitle 仅供参考)",
+    "action Wrap of six buttons: 制袋贴标 / 入库 / 领料 / 归还 / 打印标签 / 历史追溯",
+    "_CatalogRefreshSection: 刷新资料 button + explanation + CatalogFetchRunning/CatalogFetchPanel",
+    "本地档案与 SN _Section (only when item.hasLocalArchives)",
+    "本地建档 _Section (only for a catalog card with no local archive)",
+    "库位分布 _Section — ListTiles with location display/path/quantity",
+    "追溯袋 / 批次 _Section with a 打标签 trailing action — Card+ListTile per bag (monospace trace code, SN/库位/来料, quantity, 整袋领用)",
+    "参数 _Section — 120px label column + value",
+    "手册 / 数据表 _Section — ManualList",
+    "最近操作 _Section with 查看全部 — up to 5 OperationTiles"
+   ],
+   "states": [
+    "missing item_key — ErrorView('缺少器件标识，无法打开详情。')",
+    "loading — LoadingView('正在读取器件详情…')",
+    "error — ErrorView with retry",
+    "offline=1 — OfflineItemDetailView body with title 器件详情（离线缓存） and fallbackLocation offlineCatalog",
+    "served-from-cache — _OfflineBanner warning that stock figures are stale, with 重连",
+    "no bags — '该器件还没有已入库的实物袋。' and 打印标签 disabled",
+    "no locations — '服务器没有返回库位分布。'",
+    "no parameters — '已采集资料中没有参数记录。'",
+    "no history — '没有操作记录。'",
+    "multiple local archives — '同一编号下有 N 个本地档案：卡片只有一张，历史档案不合并也不删除。'",
+    "material action running / created (shows the new SN) / error",
+    "fetch busy / running / candidates / queryable"
+   ],
+   "title": "器件详情 (or the part's title) / 器件详情（离线缓存）"
+  },
+  {
+   "actions": [
+    "refresh the queue (app bar)",
+    "switch step via GlassSegmentedControl (or a DropdownButtonFormField at large text)",
+    "step 1: search+select a component inline (CatalogSuggestField), 从器件库选择 (ItemPickerDialog), 资料库没有？新建器件 (_NewMaterialSheet), pick an internal archive/SN, set 每袋初始数量 / 实物袋数 / 备注, 清除选择, create pending bags",
+    "step 1: filter the queue by keyword (debounced 350ms) and by 记录状态 (待入库/已入库/已取消/全部), 勾选 加入待打印 per record, 取消此袋 (confirm dialog), 预览并打印（N 袋）, 完成贴标，进入「扫码上架」",
+    "step 2: scan a location QR once (sticky putaway), 换库位, scan bag trace codes repeatedly, edit 实际入库数量, pick a recommended location or from the dropdown, 确认入库 / 重试确认入库",
+    "未制袋标签？直接入库 → /receipt"
+   ],
+   "entry": "route /receipt/prepare — top-level GoRoute in lib/features/unified/unified_routes.dart:146-156 (accepts ?step=scan and ?item_key=). Reached from 库存管理's 入库 card, the catalog FAB, the item detail's 制袋贴标, and the labels screen's 在制袋列表管理打印选择.",
+   "evidence": "F:/lc_elc/clients/app/lib/features/unified/screens/pending_receipt_screen.dart:27 (PendingReceiptScreen), :69 (_ReceiptWorkspace), :631 (build), :1207 (_NewMaterialSheet)",
+   "id": "app-pending-receipt",
+   "purpose": "采购入库 — a two-step workspace: step 1 制袋贴标 creates pending-receipt bag codes and prints their labels without touching stock; step 2 扫码上架 scans a shelf location once, then scans bag codes into it and confirms each.",
+   "sections": [
+    "LabAppBar 采购入库 with LabBackButton and 刷新待入库记录",
+    "headline '先贴码，再上架' / '逐袋核对入库' + a one-line explanation",
+    "GlassSegmentedControl<int> with segments '1  制袋贴标' and '2  扫码上架'",
+    "LinearProgressIndicator while busy; StatusBanner for _error (tone error) and _notice (tone notice), both in Semantics liveRegion; a plain-text '上次提交结果待确认…' line when an attempt is unresolved",
+    "step 1: _section Card with CatalogSuggestField, selected-item tile with 清除选择, 从器件库选择 / 资料库没有？新建器件 buttons, 内部档案/SN dropdown, 每袋初始数量, 实物袋数, 备注, and '此步骤仅创建待入库记录，不增加库存。'",
+    "step 1: 待入库与打印 _section with 筛选队列 search, 记录状态 dropdown, and per-record rows with a 加入待打印 checkbox and 取消此袋",
+    "step 1 close-out _section: 第 1 步 · 制袋贴标 + 预览并打印（N 袋） + 完成贴标，进入「扫码上架」",
+    "step 2: 第 1 步 · 扫描库位码 OR the sticky '入库库位：X' row with 换库位; ScanInputField; the resolved bag card (name, trace code, status, package, SN, parameters); 实际入库数量; recommended-location ListTiles; an 入库库位 dropdown; 确认入库",
+    "未制袋标签？直接入库 TextButton"
+   ],
+   "states": [
+    "busy — LinearProgressIndicator, all inputs disabled",
+    "error — StatusBanner tone error; certain codes (VALIDATION_ERROR, PRECONDITION_FAILED, FORBIDDEN, NOT_FOUND, AMBIGUOUS_MATERIAL) clear the stored attempt",
+    "notice — StatusBanner tone notice (e.g. archive read failed after a suggestion pick)",
+    "unresolved attempt — '上次提交结果待确认。请重试以取回结果；使用相同请求不会重复生成或入库。' and the submit label becomes 重试确认入库",
+    "ambiguous archive — create is blocked until the operator picks one",
+    "loadingArchives — create blocked while the picked card's archives are re-read",
+    "no location chosen — '还没有选定库位：请在上方扫描库位码，或从上面的列表里选一个。' in error colour",
+    "locations loading (LinearProgressIndicator) / failed ('库位加载失败，点击重试') / loaded",
+    "print disabled when 0 selected or >200 selected ('一次最多打印 200 袋，请分批选择。')",
+    "queue empty — '队列里还没有勾选要打印的袋。…'",
+    "session scope change — the workspace is re-keyed and pops back to the page route"
+   ],
+   "title": "采购入库"
+  },
+  {
+   "actions": [
+    "scan or type a code (ScanInputField) → resolve",
+    "从器件库选择 (ItemPickerDialog)",
+    "pick a suggestion from CatalogSuggestField, or start an on-demand LCSC fetch from it",
+    "choose the internal archive / SN when several exist",
+    "pick a 库位 from the dropdown, or 新建库位 (AlertDialog)",
+    "enter 入库数量 and 备注",
+    "确认入库 → confirm AlertDialog → submit; label becomes 再入库一袋（同一器件） after success",
+    "重新开始 (reset)",
+    "after success: 继续入库 / 打印该袋标签 / 查看器件"
+   ],
+   "entry": "route /receipt — top-level GoRoute (name 'unifiedReceipt') in lib/features/unified/unified_routes.dart:175-192; accepts ?item_key=, ?name=, ?code=, ?location_id=. Reached from 库存速览/器件库 card actions, the item detail's 入库 button, 仓位内容's 录入库存 FAB, and 采购入库's 未制袋标签？直接入库.",
+   "evidence": "F:/lc_elc/clients/app/lib/features/unified/screens/receipt_screen.dart:289 (build), :733 (_ResultCard), :689 (_ResolvedCard), :519 (_ArchiveSelector)",
+   "id": "app-receipt",
+   "purpose": "入库 — direct receipt of stock for one component into one location, without a pre-printed pending bag label.",
+   "sections": [
+    "LabAppBar 入库 with 重新开始",
+    "_ResultCard (primaryContainer Card) when succeeded: '本次入库已完成', notice, 追溯袋 line, 继续入库 / 打印该袋标签 / 查看器件",
+    "scan Card: ScanInputField 扫描 / 输入编码, resolving LinearProgressIndicator, _ResolvedCard (类型/原始编码/器件/袋/SN/库位/来料信息), current-item line with 从器件库选择, CatalogSuggestField, CatalogFetchRunning/CatalogFetchPanel, '正在读取本地档案…' spinner row, _ArchiveSelector",
+    "location Card: _LocationField (dropdown + 新建库位 IconButton), 入库数量, 备注",
+    "_MessageCard StatusBanners for error and notice",
+    "'提交前请确认：<missingHint>' hint when canSubmit is false",
+    "确认入库 FilledButton.icon"
+   ],
+   "states": [
+    "resolving — LinearProgressIndicator under the scan field",
+    "archivesLoading — 12px spinner + '正在读取本地档案…', submit disabled",
+    "bootstrap loading (LinearProgressIndicator) / error (ErrorView compact '库位加载失败') / data",
+    "no local archive — '该器件还没有本地物料档案：首次入库时由服务器自动创建并生成 SN。'",
+    "several archives — the operator MUST choose; the client never falls back to the first row",
+    "cannot submit — '提交前请确认：…' hint",
+    "submitting — 16px spinner in the button",
+    "error / notice — StatusBanner",
+    "succeeded — _ResultCard",
+    "confirm dialog before the write"
+   ],
+   "title": "入库"
+  },
+  {
+   "actions": [
+    "scan a bag trace code → whole-bag issue (pushReplacement to /issue?whole=1) or select the component",
+    "选择器件 (ItemPickerDialog)",
+    "add / remove source bags and set a quantity per bag",
+    "choose the 领用人 (must be a system account)",
+    "choose the 项目 or 临时/个人消耗",
+    "enter 备注",
+    "确认领料（共 N 件） → confirm AlertDialog → submit",
+    "重新开始 (reset)",
+    "after success: 继续领料 / 归还 / 历史追溯"
+   ],
+   "entry": "route /issue — top-level GoRoute (name 'unifiedIssue') in lib/features/unified/unified_routes.dart:193-208; accepts ?item_key=, ?name=, ?bag_id=, ?whole=1. Reached from 库存管理, card actions, the item detail, and a bag row's 整袋领用.",
+   "evidence": "F:/lc_elc/clients/app/lib/features/unified/screens/issue_screen.dart:190 (build), :382 (_BagSelector), :596 (_ProjectSelector), :735 (_IssueResultCard)",
+   "id": "app-issue",
+   "purpose": "领料 — hand stock out: pick the component, choose source bags and quantities, name the borrower and the project, then confirm.",
+   "sections": [
+    "LabAppBar 领料 with 重新开始",
+    "_IssueResultCard (primaryContainer Card) when succeeded: '领料已完成', notice, 继续领料 / 归还 / 历史追溯",
+    "scan Card: ScanInputField '扫描袋码，整袋领用' with helper text",
+    "component Card: '请选择要领用的器件' or '器件：X' with a 选择器件 TextButton",
+    "来源袋（追溯码）Card — _BagSelector over catalogDetailProvider, only when an item is chosen",
+    "borrower Card — _BorrowerSelector over inventoryBootstrapProvider",
+    "_ProjectSelector Card: 项目（项目台账）* with a refresh IconButton and a dropdown including 临时/个人消耗（不归集到项目台账）",
+    "备注 Card",
+    "_Banner StatusBanners for error (tone error) and notice (tone notice)",
+    "确认领料（共 N 件） FilledButton.icon"
+   ],
+   "states": [
+    "detail loading — LinearProgressIndicator in the 来源袋 card",
+    "detail error — ErrorView compact '读取袋明细失败：…' with retry",
+    "bootstrap loading — LinearProgressIndicator in the borrower card",
+    "bootstrap error — ErrorView compact '领用人列表加载失败：…' with retry",
+    "no bags — '该器件当前没有可领用的实物袋（内部库存为 0 或尚未入库）。'",
+    "projects loading (LinearProgressIndicator) / failure ('项目列表加载失败：…') / dangling selection shown as not-selected",
+    "validation problems — submit() is called directly so the controller's own text shows",
+    "submitting — 16px spinner in the button",
+    "error / notice — _Banner",
+    "succeeded — _IssueResultCard",
+    "scan not recognised — snack bar '没有识别出袋码或器件：<kind>' / '扫码解析失败：…'",
+    "confirm dialog before the write"
+   ],
+   "title": "领料"
+  },
+  {
+   "actions": [
+    "刷新领料记录 (app bar)",
+    "toggle 只看未归还",
+    "expand an issue and select a line (auto-fills the quantity with the outstanding amount)",
+    "enter 归还数量 and 备注",
+    "确认归还 → confirm AlertDialog → submit",
+    "after success: 继续归还"
+   ],
+   "entry": "route /return — top-level GoRoute (name 'unifiedReturn') in lib/features/unified/unified_routes.dart:209-223; accepts ?issue_id=. Reached from 库存管理, the item detail's 归还 button, and the issue result card.",
+   "evidence": "F:/lc_elc/clients/app/lib/features/unified/screens/return_screen.dart:97 (build), :330 (_ReturnResultCard)",
+   "id": "app-return",
+   "purpose": "归还 — return stock against the ORIGINAL issue record, defaulting back to the original location and bag.",
+   "sections": [
+    "LabAppBar 归还 with 刷新领料记录",
+    "_ReturnResultCard (primaryContainer Card) when succeeded: '归还已完成', notice, 继续归还",
+    "issue-picker Card: '选择原领料记录' with a 只看未归还 Switch, then one ExpansionTile per issue (title, 领用人/操作人/未归还) containing per-line ListTiles (monospace bag trace, item name, 库位, 已领/已还, 未还 trailing)",
+    "quantity Card: '请选择要归还的领料明细行' or '未归还数量：X（默认回到原库位/原袋）', 归还数量, 备注, and an over-quantity warning",
+    "_Banner StatusBanners for error and notice",
+    "确认归还 FilledButton.icon"
+   ],
+   "states": [
+    "loadingIssues — LinearProgressIndicator",
+    "issuesError — ErrorView compact with retry",
+    "no issues — EmptyView('没有可归还的领料记录', subtitle '未归还数量为 0，或该账号没有可见的领料单。')",
+    "selected issue highlighted via primaryContainer Card colour",
+    "selected line highlighted via ListTile.selected",
+    "quantity > outstanding — '归还数量不能超过尚未归还数量 X。' in error colour",
+    "submitting — 16px spinner",
+    "error / notice — _Banner",
+    "succeeded — _ReturnResultCard",
+    "confirm dialog before the write"
+   ],
+   "title": "归还"
+  },
+  {
+   "actions": [
+    "filter 待拣 / 全部 via ChoiceChips",
+    "open / collapse an order's detail",
+    "scan or type a bag trace code to locate a line (ScanInputField)",
+    "确认拣货 on the matched line (idempotent request key; replays are reported)",
+    "取消拣货单 (releases the soft reservation only)"
+   ],
+   "entry": "route /pick — top-level GoRoute (name 'unifiedPicking') in lib/features/unified/unified_routes.dart:224-232; accepts ?code=. Reached from 库存管理's 货架拣货 card. NOTE: inventory_manage_screen.dart:52 labels it '按拣货单 / 袋码定位（服务端接口待接入）' but the screen does call /lab/api/picks/*.",
+   "evidence": "F:/lc_elc/clients/app/lib/features/unified/screens/picking_screen.dart:395 (build), :435 (_buildFilter), :464 (_buildOrderSection), :511 (_buildDetailSection), :645 (_OrderCard)",
+   "id": "app-picking",
+   "purpose": "货架拣货 — work a pick order: see the reserved lines, scan a bag code to locate one, then confirm the pick (the only step that deducts stock) or cancel the order.",
+   "sections": [
+    "LabAppBar 货架拣货 (no actions)",
+    "a permanent StatusBanner (tone notice) explaining that only 确认拣货 deducts stock and 取消拣货单 only releases the soft reservation",
+    "_actionNotice StatusBanner (tone success) and _actionError StatusBanner (tone error)",
+    "_buildFilter: 待拣 / 全部 ChoiceChips plus a '我的拣货单' label",
+    "order list: _OrderCard per order (Card+ListTile, monospace name, project/行数/channel/过期 subtitle, a state Chip, chevron)",
+    "detail Card when an order is open: '拣货明细 · <name>' with 收起明细, _PickLineTile rows, a Divider, ScanInputField '扫描袋码', a matched-line StatusBanner (tone info, icon check_circle), 确认拣货 FilledButton.icon, and 取消拣货单 OutlinedButton.icon"
+   ],
+   "states": [
+    "loading orders — LoadingView('正在加载拣货单…') in a 180px box",
+    "orders error — ErrorView in a 260px box with retry",
+    "no orders — EmptyView('暂无拣货单') with filter-dependent subtitle",
+    "reloading orders — LinearProgressIndicator(minHeight 2) above the list",
+    "detail loading — LoadingView('正在加载拣货明细…') in a 160px Card",
+    "detail error — ErrorView compact in a 220px Card",
+    "detail empty — EmptyView('该拣货单没有明细')",
+    "scan error — StatusBanner tone error",
+    "matched line — StatusBanner tone info + 确认拣货 enabled",
+    "confirming / cancelling — 16px spinner in the button",
+    "unknown outcome — '确认结果未知：… 请使用同一请求键重试；系统不会自动重试。'",
+    "order expired by time — schedule icon in error colour and an 已过期 Chip",
+    "confirm dialog before the write"
+   ],
+   "title": "货架拣货"
+  },
+  {
+   "actions": [
+    "choose 标签类型 (待入库袋标签 / 已入库袋标签 / 库位标签)",
+    "按器件选择 bags (a CheckboxListTile AlertDialog), toggle 库位 checkboxes, 清空 the selection, or jump to 在制袋列表管理打印选择",
+    "edit 标签宽 / 标签高 / 页边距 / 标签间距 in mm and the 份数 stepper",
+    "toggle which 文字字段 print (FilterChips)",
+    "生成 A4 PDF 并预览 → LabelPdfDialog",
+    "精臣打印机直打 (only when the NIIMBOT component is detected)",
+    "Android only: 搜索打印机 / 停止搜索, connect a device, 断开, 蓝牙打印当前标签",
+    "重新开始 (reset)"
+   ],
+   "entry": "route /labels — top-level GoRoute (name 'unifiedLabels') in lib/features/unified/unified_routes.dart:233-246; accepts ?kind= and ?ids=. Reached from 库存管理, the item detail's 打印标签 / 打标签, a bag row tap, 仓位内容's 打印仓位标签, and a receipt result.",
+   "evidence": "F:/lc_elc/clients/app/lib/features/unified/screens/labels_screen.dart:190 (build), :627 (_AndroidBluetoothPrinterCard), :364 (mm design section)",
+   "id": "app-labels",
+   "purpose": "标签设计与打印 — design a label in millimetres, choose which bags or locations to print, preview the A4 PDF, and output it via the system print dialog, a NIIMBOT thermal printer, or an Android Bluetooth printer.",
+   "sections": [
+    "LabAppBar 标签设计与打印 with 重新开始",
+    "标签类型 Card: DropdownButtonFormField over LabelKind + a one-line explanation of 器件标签 vs 库位标签",
+    "object-choice Card: '要打印的追溯袋' / '要打印的库位' with 按器件选择 and 清空; per-kind body (pending count + 在制袋列表管理打印选择, bag summary, or a 库位 CheckboxListTile list)",
+    "尺寸（毫米）Card: 标签宽 / 标签高 / 页边距 / 标签间距 fields, a 份数 stepper, '共 N 张', and an A4 usable-area line",
+    "文字字段（二维码始终只有一个）Card: FilterChips over kLabelFields",
+    "A4 排版预览 Card: LabelLayoutPreview + layout.summary + '✕ error' lines + '! warning' lines",
+    "StatusBanners for state.error (tone error) and state.notice (tone notice)",
+    "生成 A4 PDF 并预览 FilledButton.icon; 精臣打印机直打 OutlinedButton.icon when available",
+    "_AndroidBluetoothPrinterCard (Android only): 蓝牙打印机（精臣 B1 Pro）header with 断开, connected/未连接 line, 搜索打印机/停止搜索, discovered-device ListTiles, 蓝牙打印当前标签, and error/notice StatusBanners",
+    "footnote about printing not changing stock"
+   ],
+   "states": [
+    "locations loading (LinearProgressIndicator) / error (ErrorView compact) / empty ('还没有内部库位，请先在入库页新建库位。') / data",
+    "no bags selected — '尚未选择追溯袋。可从器件库选择；扫描入库后也可在入库结果中直接打标签。'",
+    "layout invalid — '布局不可用' in the preview plus per-error lines; print buttons disabled",
+    "submitting / printingDirect — 16px spinner in the button",
+    "printer checking or unavailable — the Android card is hidden entirely (not a dead button)",
+    "printer scanning / connected / printing / error / notice",
+    "canPreview false — 生成 A4 PDF 并预览 disabled",
+    "bag picker: '该器件没有已入库的实物袋，无法打印追溯标签。' snack bar"
+   ],
+   "title": "标签设计与打印"
+  },
+  {
+   "actions": [
+    "选择器件 (ItemPickerDialog) to scope the trace",
+    "scan or type an SN / bag trace code / C code to scope it (server resolves which material and bag)",
+    "查看全部记录 to clear the scope",
+    "refresh",
+    "load more (auto within 400px, or the 加载更多 button)"
+   ],
+   "entry": "route /history — top-level GoRoute (name 'unifiedHistory') in lib/features/unified/unified_routes.dart:247-260; accepts ?item_key= and ?bag_id=. Reached from 库存管理, the item detail's 历史追溯 / 查看全部, and the issue result card.",
+   "evidence": "F:/lc_elc/clients/app/lib/features/unified/screens/history_screen.dart:111 (build), :190 (_buildList), :274 (_ScanFilterField)",
+   "id": "app-history",
+   "purpose": "历史追溯 — the immutable operation ledger, scoped to one component, one bag, or the whole library.",
+   "sections": [
+    "LabAppBar 历史追溯 with 刷新",
+    "filter header: 选择器件 OutlinedButton.icon, 查看全部记录 TextButton.icon (only when scoped), a 16px spinner while resolving, a _ScanFilterField ('扫描 / 输入 SN、追溯袋码或 C 编号'), '当前查看：…' line, and '历史流水不可改写；每条记录显示人、项目、袋、库位与时间。'",
+    "a Divider(height 1)",
+    "list of grouped rows: an item-name label above each OperationTile",
+    "footer: '已到最后一条（N 条）' or a 加载更多 OutlinedButton / 20px spinner"
+   ],
+   "states": [
+    "loading — LoadingView('正在读取历史流水…')",
+    "error — ErrorView with code + retry",
+    "empty — EmptyView('没有操作记录', subtitle '换一个器件或扫一个 SN / 追溯袋码，或先做一笔入库 / 领料。')",
+    "scanning/resolving — 16px spinner, scan field disabled",
+    "loadingMore / hasMore footer"
+   ],
+   "title": "历史追溯"
+  },
+  {
+   "actions": [
+    "type or scan a code to filter the local cache (debounced 300ms)",
+    "toggle brand / package FilterChips",
+    "clear the search",
+    "open a cached card's offline detail",
+    "重新读取本机缓存 (app bar)",
+    "back to the login form"
+   ],
+   "entry": "route /catalog?offline=1 — the SAME /catalog branch, but UnifiedCatalogScreen.offline=true renders OfflineCatalogView instead (unified_catalog_screen.dart:130-147). The only route the router lets an unauthenticated visitor open (routes/offline_access.dart:38, app_router.dart:72-75). Reached from the login screen's 查看本机缓存资料 button (login_screen.dart:676).",
+   "evidence": "F:/lc_elc/clients/app/lib/features/unified/screens/offline_views.dart:62 (OfflineCatalogView), :268 (OfflineItemDetailView), :19 (OfflineBanner)",
+   "id": "app-offline-catalog",
+   "purpose": "仓库（离线缓存） — the same unified library in read-only form with no session: only public catalog facts that were cached while online. No stock, no SN, no bags, no history, no writes.",
+   "sections": [
+    "LabAppBar 仓库（离线缓存） with a LabBackButton whose fallbackLocation is '/login', plus 重新读取本机缓存",
+    "OfflineBanner (tertiary 14% strip, cloud_off icon) stating this is not a signed-in session and naming the cached entry count",
+    "search TextField '在本机缓存资料中搜索' with a 清空 suffix",
+    "a 40px horizontal ListView of brand and package FilterChips (up to 12 each)",
+    "'缓存命中 N 条 / 本机共 M 条' line",
+    "a GridView of ItemCards with offline:true (maxCrossAxisExtent 240, mainAxisExtent 236, imageHeight 72) — no stock figures, no action buttons"
+   ],
+   "states": [
+    "loading — LoadingView('正在读取本机缓存资料…')",
+    "error — ErrorView('读取本机缓存失败：…') with retry",
+    "nothing cached — EmptyView('本机还没有缓存资料') with an explanation of how caching happens",
+    "no match — EmptyView('缓存里没有匹配的器件') with a 清空搜索 action",
+    "no facets — the chip row is omitted"
+   ],
+   "title": "仓库（离线缓存）"
+  },
+  {
+   "actions": [
+    "open a cached manual (ManualViewerDialog)",
+    "重新读取本机缓存",
+    "back to the offline catalog"
+   ],
+   "entry": "route /catalog/item?offline=1&item_key=… — the same top-level item-detail route, but UnifiedItemDetailScreen.offline=true renders OfflineItemDetailView (unified_item_detail_screen.dart:83-95). Pushed from an offline catalog card.",
+   "evidence": "F:/lc_elc/clients/app/lib/features/unified/screens/offline_views.dart:268; F:/lc_elc/clients/app/lib/features/unified/screens/unified_item_detail_screen.dart:83",
+   "id": "app-offline-item-detail",
+   "purpose": "器件详情（离线缓存） — public parameters, images and cached manuals for one identity, with no stock, SN, bags or history (the cache does not contain them).",
+   "sections": [
+    "LabAppBar 器件详情（离线缓存） with fallbackLocation offlineCatalog",
+    "OfflineBanner(detail: true) — '离线只读缓存资料：未登录服务器，不含库存、SN、库位与追溯记录。'",
+    "header Card: 110px CachedMediaImage + title + subtitle + Chips (catalog code, 离线缓存)",
+    "参数 Card: 110px label column + value, or '缓存中没有参数记录。'",
+    "手册 / 数据表 Card: ManualList"
+   ],
+   "states": [
+    "loading — LoadingView('正在读取本机缓存资料…')",
+    "error — ErrorView('读取本机缓存失败：…') with retry",
+    "not cached — EmptyView('本机没有该器件的缓存资料', subtitle '联网登录并打开过该器件后，才能离线查看。')"
+   ],
+   "title": "器件详情（离线缓存）"
+  },
+  {
+   "actions": [
+    "nothing (it is a pure loading screen; the router redirects away as soon as auth resolves)"
+   ],
+   "entry": "route /splash — initialLocation of the GoRouter (app_router.dart:46, :80-83). The router keeps the operator here while auth.isInitializing (app_router.dart:54-56).",
+   "evidence": "F:/lc_elc/clients/app/lib/screens/splash_screen.dart:12",
+   "id": "app-splash",
+   "purpose": "Startup screen shown while the remembered account is read and, when allowed, the single automatic sign-in attempt runs — so the login form never flashes before the app knows whether the operator is already signed in.",
+   "sections": [
+    "centred 64px inventory_2 icon in primary colour",
+    "'实验室元器件库存系统' at 22px bold",
+    "28px CircularProgressIndicator(strokeWidth 3)",
+    "status line: '正在自动登录…' or '正在读取本机保存的登录信息…'"
+   ],
+   "states": [
+    "initializing — '正在读取本机保存的登录信息…'",
+    "authenticating — '正在自动登录…'"
+   ],
+   "title": "实验室元器件库存系统 (splash)"
+  },
+  {
+   "actions": [
+    "edit the server address / database / user name / password (server and database are hidden when the build bakes them in)",
+    "切换服务器 / 切换数据库 to reveal a hidden field",
+    "toggle 记住登录 (turning it off erases the stored password immediately)",
+    "show/hide the password",
+    "登录 (also on Enter in the password field)",
+    "查看本机缓存资料 → /catalog?offline=1",
+    "open 服务器与内网加速 sheet",
+    "登录记录 popup: 清除本机保存的密码 / 清除记住的全部账号 (each behind a confirm AlertDialog)"
+   ],
+   "entry": "route /login — app_router.dart:84-87. The router sends every unauthenticated location here unless OfflineAccess.allows() permits it (app_router.dart:72-77).",
+   "evidence": "F:/lc_elc/clients/app/lib/screens/login_screen.dart:26 (screen), :357 (build), :699 (_Banner), :738 (_FixedIdentity)",
+   "id": "app-login",
+   "purpose": "实验室库存系统 - 登录 — sign in to an Odoo server; the only operator-facing switch is 记住登录 (10-day auto-login). Also the entry point to the read-only offline browser.",
+   "sections": [
+    "LabAppBar '实验室库存系统 - 登录' (centerTitle) with a 服务器与内网加速 IconButton and a 登录记录 PopupMenuButton",
+    "GlassPanel (maxWidth 480, padding 24): 64px inventory_2 icon, '实验室元器件库存系统' at 24px bold",
+    "up to four _Banner strips: noticeMessage (tertiary), errorMessage (error), scope-changed notice (secondary), and the LAN-cleartext notice (primary)",
+    "server address field (or a _FixedIdentity row with 切换服务器)",
+    "database field (or _FixedIdentity with 切换数据库)",
+    "username field, password field with a visibility toggle",
+    "记住登录 SwitchListTile inside a tinted Material (primary when available, error when the OS key store is missing)",
+    "_Banner for _formError (warning_amber, error colour)",
+    "full-width 48px 登录 FilledButton (20px spinner while busy)",
+    "'账号始终记住。连续 10 天未成功登录时，需要重新输入一次密码。'",
+    "查看本机缓存资料 TextButton.icon + '离线只读，不显示库存数量，不能入库/领料/打印。'"
+   ],
+   "states": [
+    "initializing — a bare Scaffold with a centred spinner (safety net; the router normally keeps /splash)",
+    "busy — all fields and the button disabled, spinner in the button",
+    "errorMessage — _Banner + an 8-second error-coloured SnackBar",
+    "noticeMessage — _Banner (startup / auto-login outcome)",
+    "form validation error — _Banner: empty URL, non-http(s) URL, https-on-intranet-port hint, empty database/user/password",
+    "cleartext refused — OdooValidationException message in _Banner",
+    "scope changed — password dropped, '服务器、数据库或用户名已修改，请重新输入该账号的密码。'",
+    "LAN cleartext address — informational banner about HTTP transport",
+    "key store unavailable — the 记住登录 switch is disabled and its subtitle becomes '当前系统无法安全保存密码，仍可直接登录。'",
+    "fixed-server / fixed-database build — fields replaced by _FixedIdentity rows"
+   ],
+   "title": "实验室库存系统 - 登录"
+  },
+  {
+   "actions": [
+    "fill 内网服务器地址 / WiFi 名称（可选）/ 用户名 / 密码（切换时重新验证）",
+    "测试连接",
+    "切换到内网 (re-authenticates; session-only)",
+    "切回公网",
+    "关闭"
+   ],
+   "entry": "showLanAcceleration(context) — showModalBottomSheet from the login screen's 服务器与内网加速 IconButton (login_screen.dart:397), from the catalog app bar's LanAccelerationButton (unified_catalog_screen.dart:166), from the LAN hint's 切换 button (lan_acceleration_hint.dart:185), and from the unreachable HomeScreen. Opened on the ROOT navigator (lan_acceleration_sheet.dart:18).",
+   "evidence": "F:/lc_elc/clients/app/lib/screens/lan_acceleration_sheet.dart:37 (LanAccelerationSheet), :16 (showLanAcceleration)",
+   "id": "app-lan-acceleration-sheet",
+   "purpose": "服务器与内网加速 — switch the running session between the public server and a plain-HTTP intranet address; the address and Wi-Fi name live in memory only and are cleared on exit.",
+   "sections": [
+    "header row '服务器与内网加速' (headlineSmall) with a 关闭 IconButton",
+    "'当前服务器：<baseUrl or 未登录>'",
+    "up to three _Notice strips: memory-only warning, cleartext-HTTP warning, and an Android-only notice that the OS only allows the legacy LAN host over cleartext",
+    "fields: 内网服务器地址, WiFi 名称（可选）, 用户名, 密码（切换时重新验证）",
+    "actions: 测试连接 (OutlinedButton.icon), 切换到内网 (FilledButton.icon), 切回公网 (OutlinedButton.icon)",
+    "a Divider and a closing explanatory text"
+   ],
+   "states": [
+    "busy — fields and buttons disabled",
+    "validation error — empty URL, non-http(s), non-private host ('内网加速只支持局域网地址（例如 192.168.x.x）。'), missing credentials",
+    "not signed in — '请先登录公网服务器，再切换到内网。' / '当前没有可切换的登录会话，请重新登录。'",
+    "test success / failure — _notice vs _error",
+    "switch success — '已切换到内网加速（仅本次运行有效，退出即清除）。' and the password is cleared",
+    "switch failure — '切换失败：当前仍连接原服务器，会话保持不变。'"
+   ],
+   "title": "服务器与内网加速"
+  },
+  {
+   "actions": [
+    "检查更新",
+    "下载更新（可能产生流量） — disabled with the label 请先登录后下载 when unauthenticated",
+    "取消下载",
+    "安装更新 → confirm AlertDialog → install",
+    "关闭"
+   ],
+   "entry": "showClientUpdates(context)（update_ui.dart:150）—— 经 ClientUpdateButton 或 UpdateHost 的常驻横幅触发；函数名不是 showUpdateSheet",
+   "evidence": "F:/lc_elc/clients/app/lib/updates/update_ui.dart:161 (UpdateSheet), :140 (ClientUpdateButton), :69 (UpdateHost)",
+   "id": "app-update-sheet",
+   "purpose": "关于与更新 — show the installed version and the update server, check for a new desktop release, download it in the background and install it.",
+   "sections": [
+    "header row '关于与更新' (headlineSmall) with a 关闭 IconButton",
+    "'当前版本 X（build）'",
+    "'更新服务器：<origin>' when the transport is the server one",
+    "status message or '联网后自动检查，非计费网络后台下载。'",
+    "release block: '新版本 X · N MB' (titleMedium) and release notes",
+    "download LinearProgressIndicator + 取消下载 when downloading",
+    "error text in error colour",
+    "primary action: 安装更新 / 下载更新 / 检查更新",
+    "footnote '更新不会中断当前库存操作。'"
+   ],
+   "states": [
+    "checking / downloading / installing — busy, buttons disabled",
+    "available — 下载更新（可能产生流量）, or 请先登录后下载 when signed out",
+    "downloading — progress bar + 取消下载",
+    "ready — 安装更新",
+    "error — inline error text",
+    "installing — PopScope canPop:false, '正在准备安装，请稍候。'",
+    "native.build <= 0 — 检查更新 disabled"
+   ],
+   "title": "关于与更新"
+  },
+  {
+   "actions": [
+    "重试 (restart the camera)",
+    "手电筒 toggle",
+    "切换摄像头",
+    "手动输入 (pops with null, keeping the caller's input)"
+   ],
+   "entry": "NOT a GoRouter route — pushed as a plain MaterialPageRoute<String> from ScanInputField's camera button (lib/features/unified/widgets/scan_input.dart:84-90), and only rendered where scannerCapabilitiesProvider reports camera support (Android/iOS). Windows/Linux never show the button.",
+   "evidence": "F:/lc_elc/clients/app/lib/features/unified/screens/camera_scan_screen.dart:14",
+   "id": "app-camera-scan",
+   "purpose": "摄像头扫码 — the phone camera scanner; returns the raw scanned string via Navigator.pop, or null when cancelled.",
+   "sections": [
+    "LabAppBar with the title (default 摄像头扫码)",
+    "MobileScanner (QR, Code128, Code39, DataMatrix; noDuplicates) with a placeholderBuilder spinner and an errorBuilder (no_photography icon + reason + 重试 FilledButton.tonal)",
+    "a 240x240 white70 scan frame with a 12px radius, IgnorePointer",
+    "a black54 bottom hint strip: '把二维码放进框内。单位：追溯袋码、库位码、立创来料码。'",
+    "an errorContainer strip when _errorText is set",
+    "a bottom row: 手电筒, 切换摄像头, Spacer, 手动输入"
+   ],
+   "states": [
+    "starting — placeholderBuilder spinner",
+    "permission denied — '没有摄像头权限。请在系统设置里允许本应用使用摄像头，然后点\"重试\"。'",
+    "unsupported — '该设备的摄像头不支持扫码，请改用手动输入或扫码枪。'",
+    "other start failure — '摄像头启动失败：…。可点\"重试\"，或改用手动输入。'",
+    "detected — pops immediately with the value (guarded by _handled so only the first barcode counts)",
+    "cancelled — pops with null"
+   ],
+   "title": "摄像头扫码"
+  },
+  {
+   "actions": [
+    "reload the bytes (重新加载)",
+    "关闭",
+    "PdfPreview's own print and share (allowPrinting/allowSharing true)"
+   ],
+   "entry": "showDialog from ManualList's row tap (lib/features/unified/widgets/media_view.dart:269-272) — a Dialog.fullscreen, not a route. Reached from the item detail's 手册 / 数据表 section and the offline detail's.",
+   "evidence": "F:/lc_elc/clients/app/lib/features/unified/widgets/media_view.dart:283",
+   "id": "app-manual-viewer",
+   "purpose": "Full-screen preview of one manual/datasheet; bytes come from the file cache so a viewed manual opens with no network at all.",
+   "sections": [
+    "LabAppBar with the file display name, 重新加载 and 关闭",
+    "LoadingView('正在读取手册…') while fetching",
+    "ErrorView with the specific reason plus '（首次查看需要联网，之后本机会缓存该文件，可离线打开。）' and a retry",
+    "non-PDF: an insert_drive_file icon, the cached size in KB, and '可通过\"保存\"按钮导出后在系统中打开。'",
+    "PDF: PdfPreview with printing and sharing enabled"
+   ],
+   "states": [
+    "waiting — LoadingView",
+    "error / empty bytes — ErrorView with retry",
+    "non-PDF cached — informational panel",
+    "PDF — PdfPreview"
+   ],
+   "title": "Manual file name"
+  },
+  {
+   "actions": [
+    "保存 PDF",
+    "保存并打开",
+    "精臣打印机直打 (only when the NIIMBOT component is detected)",
+    "系统打印 (hidden when the platform cannot print)",
+    "分享 (hidden when the platform cannot share)",
+    "关闭"
+   ],
+   "entry": "showDialog from LabelsScreen._preview (lib/features/unified/screens/labels_screen.dart:170-176) — a Dialog.fullscreen.",
+   "evidence": "F:/lc_elc/clients/app/lib/features/unified/widgets/label_preview.dart:22",
+   "id": "app-label-pdf-dialog",
+   "purpose": "Preview and output a generated label PDF: in-app render, save, save-and-open, system print, share, or direct thermal print. Printing or reprinting never changes stock.",
+   "sections": [
+    "LabAppBar with the PDF filename and 关闭",
+    "a surfaceContainerHighest summary strip: '<summary> · 重新打印不会改变库存'",
+    "PdfPreview with page-format/orientation change, printing and sharing all disabled (the dialog owns those actions)",
+    "a bottom Wrap of output buttons"
+   ],
+   "states": [
+    "capabilities loading — only 保存 PDF / 保存并打开 / 精臣打印机直打 render; 系统打印 renders while capabilities are null",
+    "busy — all buttons disabled",
+    "result feedback — a SnackBar per action (including 'opened after save')"
+   ],
+   "title": "PDF filename"
+  },
+  {
+   "actions": [
+    "type a query (debounced 400ms)",
+    "pick a row",
+    "scroll to load more",
+    "create a new material (pending receipt only)",
+    "关闭"
+   ],
+   "entry": "ItemPickerDialog.show(context, …) — a showDialog from lib/features/unified/widgets/item_picker.dart:38-59. Called by the receipt screen (从器件库选择), the issue screen (选择器件 / 选择要领用的器件), the history screen (选择器件), the pending receipt screen (从器件库选择, with an onCreate callback) and the labels screen (按器件选择 → a separate bag CheckboxListTile dialog).",
+   "evidence": "F:/lc_elc/clients/app/lib/features/unified/widgets/item_picker.dart:20",
+   "id": "app-item-picker-dialog",
+   "purpose": "选择器件 — a server-searched component picker with its OWN paging state, so it never disturbs the main library list.",
+   "sections": [
+    "a transparent Dialog containing a blurOverlay GlassSurface (max 560x680)",
+    "a content-sized header row: title (titleLarge) + 关闭 IconButton",
+    "a search TextField with a 400ms debounce",
+    "the paged result list with its own loading / loadingMore / error handling",
+    "an optional create-new-material affordance when onCreate is supplied"
+   ],
+   "states": [
+    "loading first page",
+    "loadingMore",
+    "error",
+    "no results",
+    "create requested — the dialog pops first, then onCreate runs"
+   ],
+   "title": "选择器件 / 选择要领用的器件"
+  },
+  {
+   "actions": [
+    "enter the material name / fields",
+    "使用此器件",
+    "取消"
+   ],
+   "entry": "showModalBottomSheet from PendingReceiptScreen._newItem (lib/features/unified/screens/pending_receipt_screen.dart:284-291), isScrollControlled + useSafeArea, built by the private _NewMaterialSheet (line 1207). Reached from 采购入库's 资料库没有？新建器件 button, which is reached via ItemPickerDialog's onCreate.",
+   "evidence": "F:/lc_elc/clients/app/lib/features/unified/screens/pending_receipt_screen.dart:1207",
+   "id": "app-new-material-sheet",
+   "purpose": "新建器件 — create a new material record inline so the operator can bag a component the library does not have yet.",
+   "sections": [
+    "'新建器件' title (headlineSmall)",
+    "a column of fields, each with its own InputDecoration(labelText: field.value)",
+    "使用此器件 and 取消 actions"
+   ],
+   "states": [
+    "editing",
+    "submitted — pops the material map back to the workspace, which sets _newMaterial and clears _item",
+    "cancelled — pops null"
+   ],
+   "title": "新建器件"
+  },
+  {
+   "actions": [
+    "open any of the five operations",
+    "open the unified library",
+    "open 服务器与内网加速",
+    "退出登录"
+   ],
+   "entry": "NO ROUTE — HomeScreen is not registered in lib/routes/app_router.dart; /home is a redirect to /catalog (app_router.dart:108-111). Its only references are its own file. Dead code.",
+   "evidence": "F:/lc_elc/clients/app/lib/screens/home_screen.dart:16",
+   "id": "app-home-unreachable",
+   "purpose": "实验室库存 — the pre-shell signed-in launcher, superseded by the four-section warehouse shell. UNREACHABLE: nothing routes to it, so it renders for nobody.",
+   "sections": [
+    "LabAppBar 实验室库存 with LanAccelerationButton and 退出登录",
+    "'欢迎，用户 ID: N' + '数据库 X · baseUrl'",
+    "a primaryContainer Card for 统一器件库",
+    "a GridView.count (4 columns when wide >=720, else 2) of five _ActionCards: 采购入库 / 领料 / 归还 / 标签打印 / 历史追溯"
+   ],
+   "states": [
+    "none of its own (no loading/error/empty handling; it reads authState synchronously)"
+   ],
+   "title": "实验室库存"
+  },
+  {
+   "actions": [
+    "none — both are pure redirects"
+   ],
+   "entry": "ProductListScreen is defined at lib/screens/product_list_screen.dart:13 but is NOT registered as a route (app_router.dart:112-115 redirects /products to /catalog). ProductDetailScreen is defined at lib/screens/product_detail_screen.dart:11 and is likewise not registered (/products/:id redirects to /catalog, app_router.dart:116-119). Both are dead code kept only so a stale deep link cannot land on a second, incomplete library.",
+   "evidence": "F:/lc_elc/clients/app/lib/screens/product_list_screen.dart:13; F:/lc_elc/clients/app/lib/screens/product_detail_screen.dart:11",
+   "id": "app-product-compat-unreachable",
+   "purpose": "Compatibility wrappers for the retired second library: ProductListScreen renders UnifiedCatalogScreen, ProductDetailScreen renders UnifiedItemDetailScreen(itemKey: 'lab:<id>'). UNREACHABLE: the router redirects their paths away before these widgets are ever built.",
+   "sections": [
+    "ProductListScreen: the whole build is `const UnifiedCatalogScreen()`",
+    "ProductDetailScreen: the whole build is `UnifiedItemDetailScreen(itemKey: 'lab:$productId')`"
+   ],
+   "states": [
+    "n/a — they delegate entirely"
+   ],
+   "title": "(no UI of their own)"
+  }
+ ],
+ "components": [
+  {
+   "name": "GlassTokens / GlassPalette",
+   "notes": "Two complete palettes. Dark is the shipped look (near-black 0xFF070809 backdrop, fluorescent-lime 0xFFC9FF3F accent) and is documented as matching the web UI tokens in lab_team_web/static/src/css/team.css. glassFill is a double alpha (0.10 dark / 0.62 light). glassFillProminent is 0.94 in BOTH palettes. ofContext falls back to of(theme.brightness) when the extension is absent, so widget tests under a bare ThemeData still render.",
+   "role": "The whole design system: 24-colour GlassPalette (backdrop, backdropSoft, panel, panelStrong, text, textSoft, muted, accent, accentSoft, onAccent, danger, warning, success, hairline, hairlineStrong, glassEdge, glassFill, glassFillProminent, glassShadow, glowPrimary, glowSecondary) plus radii (radiusCard 22, radiusField 16, radiusPanel 24, radiusSheet 28), blurs (blurChrome 24, blurOverlay 20, blurCard 0), paddings (padCard 16, padScreen 16/12), timings (fast 120ms, normal 180ms), pressScale 0.97, minTapTarget 44. Installed as a ThemeExtension on the app ThemeData.",
+   "variants": [
+    "dark",
+    "light"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/ui/glass/glass_tokens.dart:14 (GlassPalette), :138 (GlassTokens), :80 (dark palette), :107 (light palette), :182 (dark tokens), :199 (light tokens), :222 (ofContext fallback)"
+  },
+  {
+   "name": "buildGlassTheme / LabTheme",
+   "notes": "buildGlassTheme is NOT registered as a theme builder on a single ThemeData; LabTheme.light/.dark are two separate ThemeData objects and main.dart pins themeMode: ThemeMode.dark. primaryContainer (0xFF243309 dark / 0xFFE8F6CE light) and onPrimaryContainer are hard-coded here, not in the palette — several screens use them for success/selected cards.",
+   "role": "Builds the Material 3 ThemeData the glass widgets sit in: ColorScheme.fromSeed(accent) overridden with the palette, plus per-component themes for appBar, card, input, filled/elevated/outlined/text button, FAB, divider, drawer, dialog, bottomSheet, snackBar, chip, switch, checkbox, radio, progressIndicator, scrollbar, textSelection, tooltip, listTile, popupMenu, and the GlassTokens extension. Deliberately uses NO BackdropFilter — the glass look without the cost.",
+   "variants": [
+    "light",
+    "dark"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/ui/glass/glass_theme.dart:16 (buildGlassTheme); F:/lc_elc/clients/app/lib/widgets/lab_ui.dart:107 (LabTheme.light / .dark, LabTheme.background)"
+  },
+  {
+   "name": "GlassSurface",
+   "notes": "Documented as the ONE place allowed to create a BackdropFilter. Rules: one blur layer per visual group, never per list row; blur<=0 = plain translucent panel; sigma stays in 12..24; high-contrast mode raises the fill (0.72 / 1.0) and drops the blur to 0. GlassAppBarSurface, GlassPanel, GlassSheetSurface, GlassButton, GlassIconButton, GlassSegmentedControl, FilterDrawer, ItemPickerDialog and the CatalogSuggestField panel all compose this.",
+   "role": "The single primitive that renders the glass material: a topLeft→bottomRight white (or accent when prominent) gradient at glassFill alpha, a 0.5px glassEdge border, a 28px/offset-10 glassShadow painted outside the clip, and an optional BackdropFilter blur. Honours MediaQuery.highContrast (raises fill to 0.72/1.0 and drops blur to 0).",
+   "variants": [
+    "shape: capsule (999 radius)",
+    "shape: rounded (radius or tokens.radiusCard)",
+    "shape: circle (999)",
+    "explicit borderRadius override (e.g. top-only for sheets)",
+    "prominent (accent tint, glassFillProminent, brighter edge)",
+    "blur: null→blurOverlay / 0 (no BackdropFilter, for scrolling content) / explicit",
+    "showEdge on/off",
+    "showShadow on/off",
+    "custom tint"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/ui/glass/glass_surface.dart:22"
+  },
+  {
+   "name": "GlassBackdrop",
+   "notes": "Static and non-interactive; the glows are wrapped in RepaintBoundary + IgnorePointer so they never get a new layer. Comment states a moving full-screen glow would repaint every glass surface every frame.",
+   "role": "The app-wide page background: a 3-stop backdrop→backdropSoft→backdrop diagonal gradient plus two static radial glows (glowPrimary 420px top-left at -140/-100, glowSecondary 520px bottom-right at -180/-120) at 0.18/0.06/0 alpha.",
+   "variants": [
+    "dark",
+    "light"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/ui/glass/glass_chrome.dart:11 (GlassBackdrop), :63 (_Glow)"
+  },
+  {
+   "name": "GlassAppBarSurface / LabGlassSurface",
+   "notes": "LabGlassSurface exists as its own type only so the navigation tests can assert on it. showEdge:false + showShadow:false are what make it read as a bar rather than a floating card.",
+   "role": "Toolbar glass: full-bleed, square corners (radius 0), blurChrome, no shadow, no edge, one 0.5px hairlineStrong bottom border. Used as the flexibleSpace of every LabAppBar.",
+   "variants": [
+    "single variant"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/ui/glass/glass_chrome.dart:94; F:/lc_elc/clients/app/lib/widgets/lab_ui.dart:18 (LabGlassSurface wrapper)"
+  },
+  {
+   "name": "GlassPanel",
+   "notes": "Used in only 6 places: stock_overview_screen.dart:64 and :109, location_overview_screen.dart:421, location_contents_screen.dart:228, stat_tile.dart:140 (NavCard), login_screen.dart:422. The three newest screens (picking/issue/return/receipt/labels/history/item-detail) use none of them.",
+   "role": "Content surface: fill-only (blur = tokens.blurCard = 0), radiusPanel, padCard. The default container for cards/panels that must not pay for a BackdropFilter.",
+   "variants": [
+    "prominent",
+    "custom radius",
+    "custom blur (to make it a floating overlay)",
+    "custom padding"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/ui/glass/glass_chrome.dart:123"
+  },
+  {
+   "name": "GlassSheetSurface",
+   "notes": "DEAD CODE — grep finds zero call sites. The two real bottom sheets (LanAccelerationSheet, UpdateSheet) use showModalBottomSheet and inherit glass_theme.dart's bottomSheetTheme instead, so the app's sheets are NOT blurred glass.",
+   "role": "Glass shell for a bottom sheet / dialog body: blurOverlay, rounded at the top only (radiusSheet), no shadow, default padding fromLTRB(20,12,20,20).",
+   "variants": [
+    "custom padding"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/ui/glass/glass_chrome.dart:154"
+  },
+  {
+   "name": "GlassButton",
+   "notes": "DEAD CODE — zero call sites anywhere in lib/. Every screen uses Material FilledButton / FilledButton.tonalIcon / OutlinedButton.icon / TextButton.icon instead, which are styled by glass_theme.dart. The 0.97 pressScale and Enter/Space keyboard contract exist only in this unused widget.",
+   "role": "A tappable glass capsule button with a Material-compatible contract: onPressed==null disables (opacity 0.45, no tap, no focus), 44x44 minimum, Enter/Space keyboard activation, label ellipsizes at 2 lines, press reaction is a 0.97 AnimatedScale suppressed under MediaQuery.disableAnimations.",
+   "variants": [
+    "prominent (accent fill + shadow)",
+    "default (neutral fill, becomes prominent while pressed)",
+    "expand: true (fill parent width) / false (compact inline)",
+    "with icon",
+    "disabled",
+    "semanticLabel override"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/ui/glass/glass_controls.dart:17"
+  },
+  {
+   "name": "GlassIconButton",
+   "notes": "DEAD CODE — zero call sites. Screens use Material IconButton with a tooltip instead (identical affordance, no glass capsule, no press scale).",
+   "role": "A circular glass icon action with a Tooltip, 44x44 minimum target, Semantics button label, Enter/Space activation and the same 0.97 press scale.",
+   "variants": [
+    "size (default 44, floored at minTapTarget)",
+    "enabled / disabled (muted icon)",
+    "pressed (prominent)"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/ui/glass/glass_controls.dart:141"
+  },
+  {
+   "name": "GlassSegmentedControl<T>",
+   "notes": "The only Glass* control with real usage (2 call sites). Segment labels use Center(widthFactor:1, heightFactor:1) — the comment at glass_controls.dart:362 explains that a plain Center expands and made the switcher render as one giant pill inside Scaffold.bottomNavigationBar.",
+   "role": "iOS-style segmented control on a glass capsule. Controlled (caller owns value), segment order = map insertion order, selected segment becomes a prominent glass capsule with onAccent text, unselected is padded plain text. Horizontally scrollable so it does not overflow at 320px/200% text; labels ellipsize; each segment has minHeight minTapTarget-8 and minWidth 88, Semantics selected + inMutuallyExclusiveGroup.",
+   "variants": [
+    "expanded: true (fills width) / false (sizes to segments)",
+    "enabled / disabled (onChanged == null)"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/ui/glass/glass_controls.dart:241 (control), :301 (_Segment)"
+  },
+  {
+   "name": "LabAppBar",
+   "notes": "Every screen builds its own; the shell never draws one. Screens differ in whether they pass fallbackLocation (item detail / catalog / pending receipt do; issue/receipt/return/labels/history/picking hard-code '/catalog' or UnifiedRoutes.catalog), and whether they use leading: LabBackButton vs the implicit fallbackLocation leading.",
+   "role": "The per-screen app bar: transparent background, zero elevation, LabGlassSurface as flexibleSpace, optional LabBackButton leading derived from a fallbackLocation. The single widget that restyles every screen's chrome.",
+   "variants": [
+    "fallbackLocation set (renders LabBackButton leading)",
+    "fallbackLocation null (no leading)",
+    "explicit leading widget",
+    "centerTitle",
+    "actions / bottom / toolbarHeight / leadingWidth passthrough"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/widgets/lab_ui.dart:54"
+  },
+  {
+   "name": "LabBackButton / LabPageFrame",
+   "notes": "LabPageFrame is applied by unified_routes.dart to all 9 top-level operational routes with a fallbackLocation that switches between UnifiedRoutes.catalog and UnifiedRoutes.offlineCatalog depending on the ?offline=1 query.",
+   "role": "LabBackButton is a CupertinoIcons.chevron_back IconButton with tooltip 返回 whose static goBack tries GoRouter.pop → Navigator.pop → router.go(fallbackLocation). LabPageFrame wraps a directly-opened business page in a PopScope so Android system Back follows the same fallback chain.",
+   "variants": [
+    "fallbackLocation: '/catalog' (default)",
+    "offline fallback (UnifiedRoutes.offlineCatalog)",
+    "login fallback ('/login', used by the offline catalog)"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/widgets/lab_ui.dart:25 (LabBackButton + goBack), :81 (LabPageFrame)"
+  },
+  {
+   "name": "StatusBanner / StatusTone",
+   "notes": "Deliberately not a Material container colour — the doc comment explains that a solid errorContainer card reads as an opaque slab on the glass backdrop. Uses scheme.tertiary for BOTH warning and notice, and scheme.secondary for success — so warning and notice are visually identical.",
+   "role": "The app's message strip: a Container with the semantic tone at 12% fill, a 0.5px border at 40% of the same tone, a tone-coloured icon, and text kept on onSurface so state is never signalled by colour alone. Optional trailing action.",
+   "variants": [
+    "tone: error / warning / notice / success / info",
+    "dense (labelSmall + 12/6 padding) / normal (bodySmall + 12 padding)",
+    "icon override",
+    "action slot"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/features/unified/widgets/status_banner.dart:15 (StatusBanner), :5 (StatusTone enum)"
+  },
+  {
+   "name": "ErrorView",
+   "notes": "The doc comment states the invariant: a failure is never replaced by an empty list, because showing 没有资料 when the request failed would misinform the operator about stock.",
+   "role": "Failure state: centred error_outline icon (48 or 32 when compact), the server's Chinese message, an optional code-derived hint, and an optional FilledButton.tonalIcon retry.",
+   "variants": [
+    "compact (32px icon, 12px padding) / full (48px, 24px)",
+    "with code-derived hint: NETWORK_ERROR/TRANSPORT_ERROR, SESSION_INVALID/NOT_AUTHENTICATED, ACCESS_DENIED/PERMISSION_DENIED, CONFLICT",
+    "with/without onRetry",
+    "custom retryLabel (default 重试)"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/features/unified/widgets/status_views.dart:8 (ErrorView), :69 (_hintFor)"
+  },
+  {
+   "name": "EmptyView",
+   "notes": "Default title is the catalog-specific 没有匹配的器件 — a library default used by non-library screens unless they override it (they all do).",
+   "role": "Genuine zero-rows state: centred 48px outline-coloured icon, titleMedium title, optional bodySmall subtitle, optional action widget.",
+   "variants": [
+    "title (default 没有匹配的器件)",
+    "subtitle",
+    "icon (default inbox_outlined)",
+    "action (single widget or Wrap of buttons)"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/features/unified/widgets/status_views.dart:89"
+  },
+  {
+   "name": "LoadingView",
+   "notes": "The most-used shared widget (14 call sites). Several screens do NOT use it and inline a 16-20px CircularProgressIndicator(strokeWidth:2) or a LinearProgressIndicator instead (pending_receipt, receipt, issue, return, labels, catalog grid/list footers, location_contents load-more).",
+   "role": "Centred CircularProgressIndicator with an optional bodySmall label underneath.",
+   "variants": [
+    "with label",
+    "without label"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/features/unified/widgets/status_views.dart:136"
+  },
+  {
+   "name": "ItemCard / ItemListTile / _Tag",
+   "notes": "ItemCard is a Material Card + InkWell, NOT a GlassPanel — it inherits cardTheme (panel at 0.78 alpha, radiusCard 22, 0.5px glassEdge). The stock row uses colorScheme.primary for in-stock and colorScheme.outline for zero, which are not palette.accent/muted. _Tag uses tertiary/secondary at 12% fill with a 4px radius — a third tag style alongside Material Chip and the FilterChip.",
+   "role": "The two renderings of one catalog identity. ItemCard (grid): fixed-height image, scrollable body, title/subtitle, a tag Wrap (catalog code, 立创资料/含立创资料, 本地物料, 本地档案 N, SN N), an internal-stock row and a supplier-stock row, and 入库/领料 TextButton actions. ItemListTile (list): 56px thumbnail, title, one ellipsized meta line, IconButton 入库/领料 and a chevron. _Tag is a 10px-font pill with 12% tone fill and a 0.35-alpha border.",
+   "variants": [
+    "grid (ItemCard) / list (ItemListTile)",
+    "offline: true (hides all stock figures and both action buttons, shows 离线缓存资料 · 不含库存数量)",
+    "imageHeight (72/84/96)",
+    "onReceipt / onIssue present or absent",
+    "hasStock (primary colour, bold) vs no stock (outline colour, regular)",
+    "_TagTone.catalog (tertiary) / .local (secondary)"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/features/unified/widgets/item_card.dart:18 (ItemCard), :203 (ItemListTile), :307 (_Tag)"
+  },
+  {
+   "name": "StatTile / StatRow / NavCard",
+   "notes": "The doc comment says StatTile was 'lifted from the item detail screen's private _Metric' — but _Metric still exists (unified_item_detail_screen.dart:771) with no icon, no muted and a different colour rule, so the two number treatments have diverged. StatTile reads the palette directly (palette.muted, palette.accent via colorScheme.primary); NavCard reads palette.accent / palette.muted / palette.textSoft. NavCard explicitly avoids GlassSurface.prominent (comment at stat_tile.dart:124: 'at most one per screen').",
+   "role": "StatTile = one figure: optional 14px muted icon + labelSmall label, a w700 titleMedium value, optional subtitle. StatRow = a Wrap of StatTiles (spacing 24, runSpacing 12) that wraps instead of overflowing. NavCard = a large tappable GlassPanel row with a 44x44 icon tile at 14% accent alpha, a w700 title, a subtitle and a chevron — the 库存管理 launcher card.",
+   "variants": [
+    "StatTile: highlight (primary colour) / muted (palette.muted) / plain",
+    "StatTile: with icon / subtitle / neither",
+    "NavCard: enabled (accent icon + chevron) / disabled (muted icon, subtitle replaced by disabledReason, no chevron, InkWell onTap null)"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/features/warehouse/widgets/stat_tile.dart:12 (StatTile), :77 (StatRow), :99 (NavCard)"
+  },
+  {
+   "name": "WarehouseSectionSwitcher / WarehouseSectionDropdown",
+   "notes": "The dropdown fallback is also a plain Material DropdownButtonFormField, so at large text the shell's chrome stops being glass entirely.",
+   "role": "The four-section switcher, built on GlassSegmentedControl with icon + 2-char label per section and a Tooltip/Semantics long description. WarehouseSectionDropdown is the large-text fallback (MediaQuery.textScalerOf(context).scale(16) > 22): a Material DropdownButtonFormField labelled 分区.",
+   "variants": [
+    "expanded: true (phone bottom bar) / false (desktop top strip)",
+    "segmented control vs dropdown (large text)"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/features/warehouse/widgets/warehouse_section_switcher.dart:17 (switcher), :72 (dropdown), :120 (needsDropdown)"
+  },
+  {
+   "name": "ScanInputField",
+   "notes": "The camera IconButton is rendered only when scannerCapabilitiesProvider reports camera support, so Windows/Linux never show a button that would fail. The camera path uses a plain MaterialPageRoute push (scan_input.dart:86), not a GoRouter route.",
+   "role": "THE single code-entry widget for every stock flow: a TextField with a qr_code_scanner prefix icon, a clear button (only when non-empty), a 粘贴编码 clipboard button, a 用摄像头扫码 button rendered ONLY where mobile_scanner exists, a helper/capability hint line, a clipboard-error line, and a FilledButton.tonalIcon 识别编码. Normalizes the payload and refocuses after submit.",
+   "variants": [
+    "label (per call site)",
+    "hintText / helperText override",
+    "autofocus true/false",
+    "enabled/disabled",
+    "with/without external controller",
+    "camera button present (Android/iOS) or absent (Windows/Linux)"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/features/unified/widgets/scan_input.dart:22"
+  },
+  {
+   "name": "CatalogSuggestField",
+   "notes": "One of only three places using GlassSurface with a real blur (the others are FilterDrawer and ItemPickerDialog). Its panel radius is a hard-coded BorderRadius.circular(12) rather than tokens.radiusPanel/radiusCard.",
+   "role": "An inline type-ahead search field with a floating glass suggestion panel (blurOverlay GlassSurface, anchored to the field width) that groups same-identity variants, shows local stock separately from mall stock, and offers an on-demand LCSC fetch.",
+   "variants": [
+    "enabled/disabled",
+    "panel open / idle / loading / empty / error",
+    "label + helperText (pending receipt) vs bare (receipt)"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/features/unified/widgets/catalog_suggest_search.dart:793 (GlassSurface panel)"
+  },
+  {
+   "name": "CatalogFetchPanel / CatalogFetchRunning",
+   "notes": "One of the only two shared widgets that reads a raw server state string and maps it to an icon/colour switch (the other is StatusBanner via StatusTone).",
+   "role": "Progress and result of ONE on-demand LCSC fetch, shared by the catalog, both receipt forms and the item detail. Maps the server state string to an icon + colour pair and a Chinese title, shows a LinearProgressIndicator while active, lists candidate rows with a 选这个 button, and offers 重新查询任务状态 for a task the client stopped following. CatalogFetchRunning is the pre-status spinner card.",
+   "variants": [
+    "state: queued / resolving / fetching / done / failed / not_found / skipped_non_electronic / review / candidates / stillRunning / default",
+    "running (progress + explanation) vs finished (message)",
+    "with candidates list",
+    "with/without onQueryAgain"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/features/unified/widgets/catalog_fetch_panel.dart:45 (CatalogFetchPanel), :9 (CatalogFetchRunning), :166 (_title)"
+  },
+  {
+   "name": "FilterPanel / FilterDrawer",
+   "notes": "FilterDrawer is one of the three real blurred GlassSurface users. Its Drawer width is a hard-coded 0.86 of screen width.",
+   "role": "FilterPanel = the multi-condition filter list (debounced search, 只看内部有库存 switch, optional category dropdown, brand/package/parameter facet groups with 展开更多参数). FilterDrawer = the phone/drawer wrapper: a Drawer at 86% screen width whose body is a blurOverlay GlassSurface with radius 0, no edge, no shadow, a 筛选条件 header and a close button.",
+   "variants": [
+    "showCategories: true (phone drawer) / false (desktop end drawer)",
+    "autoFocusSearch",
+    "facets loading / error (_InlineError) / empty / data",
+    "showAllParameters collapsed (first 5) / expanded"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/features/unified/widgets/filter_panel.dart:18 (FilterPanel), :407 (FilterDrawer)"
+  },
+  {
+   "name": "CategorySidebar",
+   "notes": "Uses a raw Material with surfaceContainerLow at 0.55 alpha instead of a GlassPanel. Hard-coded 250px width, 12px indent per depth, and hard-coded fontSize 13/12.",
+   "role": "Desktop/tablet category navigation rail for the library: a 250px Material column with a 分类导航 header, a divider, a 全部已采集资料 root tile, and a recursive ExpansionTile/ListTile tree indented by depth.",
+   "variants": [
+    "loading (20px spinner)",
+    "error (分类加载失败 + 重试 OutlinedButton)",
+    "data with tree / empty ('服务端没有返回分类。')",
+    "selected tile highlight"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/features/unified/widgets/category_sidebar.dart:11"
+  },
+  {
+   "name": "ItemPickerDialog",
+   "notes": "Its header deliberately avoids AppBar because AppBar's preferred height is only applied by Scaffold and its flexibleSpace breaks in a Column.",
+   "role": "Server-searched component picker dialog: a transparent Dialog containing a blurOverlay GlassSurface (max 560x680) with a content-sized title row + close button, a debounced search field, and its own paging list. Optionally offers an onCreate callback that closes the dialog first.",
+   "variants": [
+    "title (default 选择器件)",
+    "initialQuery",
+    "with/without onCreate",
+    "loading / loadingMore / error / results"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/features/unified/widgets/item_picker.dart:20 (dialog), :166 (GlassSurface)"
+  },
+  {
+   "name": "CachedMediaImage / MediaPlaceholder / ManualList / ManualViewerDialog",
+   "notes": "MediaPlaceholder is explicitly documented as never drawing a decorative component photo — an absent image must be shown as a labelled placeholder, not a fake. ManualViewerDialog is a Dialog.fullscreen with its own LabAppBar and a PdfPreview.",
+   "role": "CachedMediaImage loads an image through the FILE cache (disk hit → decode, miss → fetch+write, fail → placeholder with retry). MediaPlaceholder is the honest 'no real photo' state with a reason. ManualList is the manual/datasheet ListTile list. ManualViewerDialog is the full-screen PDF viewer with 重新加载 / 关闭.",
+   "variants": [
+    "MediaPlaceholderReason.noSource (暂无真实图片) / .loadFailed (图片暂不可用 + 重试)",
+    "compact (icon only, for thumbnails) / full (icon + title + source line)",
+    "CachedMediaImage: with alternateUrl, decodeWidth, kind, fit, width/height",
+    "ManualList: dense / normal, empty (已采集资料中没有手册/数据表文件。)",
+    "ManualViewerDialog: loading / error / non-PDF (cached, exportable) / PDF preview"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/features/unified/widgets/media_view.dart:29 (MediaPlaceholder), :111 (CachedMediaImage), :239 (ManualList), :283 (ManualViewerDialog)"
+  },
+  {
+   "name": "LabelLayoutPreview / LabelPdfDialog",
+   "notes": "LabelLayoutPreview is explicitly a diagram of the configured millimetres, not a fake render of the server PDF. LabelPdfDialog hides 系统打印 when the platform cannot print and 分享 when it cannot share, instead of showing a button that fails.",
+   "role": "LabelLayoutPreview = a white A4 diagram of the configured label grid (rows x columns of 26x16 cells) with a 'N×M / 页' caption and hard-coded paper colours. LabelPdfDialog = a Dialog.fullscreen with a LabAppBar, a summary strip ('重新打印不会改变库存'), an in-app PdfPreview, and platform-gated output actions.",
+   "variants": [
+    "LabelLayoutPreview: valid ('N×M / 页') / invalid ('布局不可用'), height 180 default",
+    "LabelPdfDialog actions: 保存 PDF, 保存并打开, 精臣打印机直打 (only when niimbotAvailableProvider), 系统打印 (only when capabilities.canPrint), 分享 (only when capabilities.canShare)",
+    "busy (all buttons disabled)"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/features/unified/widgets/label_preview.dart:214 (LabelLayoutPreview), :22 (LabelPdfDialog)"
+  },
+  {
+   "name": "OperationTile",
+   "notes": "Deliberately shows only business facts (who/what/how much/which bag/where/when) and never raw API payloads — a stated product rule, not an accident.",
+   "role": "One history/operation row, shared by the item detail page and the history screen: a Card + ListTile with a direction icon (login / assignment_return / logout), a title + signed quantity, a joined detail line (操作人/领用人/项目/袋/库位/备注), a formatted timestamp and an optional 尚未归还 line.",
+   "variants": [
+    "isReceipt (primary colour, login icon) / isReturn (tertiary, return icon) / issue (tertiary, logout icon)",
+    "dense (default true) / normal",
+    "with/without outstandingQuantity"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/features/unified/screens/unified_item_detail_screen.dart:524"
+  },
+  {
+   "name": "OfflineBanner / OfflineCatalogEntryButton",
+   "notes": "OfflineCatalogEntryButton is DEAD CODE — the login screen inlines its own TextButton.icon (login_screen.dart:673) with a different label and no count. OfflineBanner is a full-bleed Container at 14% tertiary alpha with no border — a fourth banner style alongside StatusBanner (12% + border), login's _Banner and LAN's _Notice.",
+   "role": "OfflineBanner is the mandatory strip in every offline view: a full-bleed tertiary-at-14% Container with a cloud_off icon and an honest statement that this is not a session. OfflineCatalogEntryButton is the login-screen entry that opens /catalog?offline=1 and shows the cached entry count.",
+   "variants": [
+    "detail: true (detail wording) / false (list wording + entryCount)",
+    "OfflineCatalogEntryButton: count null (查看本机缓存资料) / 0 (本机暂无缓存资料) / N (查看本机缓存资料（N 条）)"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/features/unified/screens/offline_views.dart:19 (OfflineBanner); F:/lc_elc/clients/app/lib/features/unified/widgets/offline_entry.dart:26 (OfflineCatalogEntryButton)"
+  },
+  {
+   "name": "LanAccelerationHint / LanAccelerationButton / showLanAcceleration",
+   "notes": "The hint is mounted in main.dart:64 ABOVE the router child inside GlassBackdrop, so it appears on every screen including splash and login (it returns SizedBox.shrink when unauthenticated). It checks SSID at most once per 60s and only OFFERS the switch.",
+   "role": "LanAccelerationHint is a persistent strip above the Navigator that appears when the configured Wi-Fi matches or the LAN address answers: a primaryContainer Material bar with a wifi/lan icon, an honest one-line label, 忽略 and 切换. LanAccelerationButton is the app-bar IconButton (Icons.speed, tooltip 服务器与内网加速) that opens the settings sheet via the ROOT navigator.",
+   "variants": [
+    "onWifi (已连接 <ssid>，可切换内网加速) / probe-only (内网服务器可直连，可切换内网加速)",
+    "hidden (SizedBox.shrink) when unauthenticated, unconfigured, or dismissed"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/widgets/lan_acceleration_hint.dart:22; F:/lc_elc/clients/app/lib/screens/lan_acceleration_sheet.dart:26 (LanAccelerationButton), :16 (showLanAcceleration)"
+  },
+  {
+   "name": "UpdateHost / ClientUpdateButton / UpdateSheet",
+   "notes": "UpdateHost is mounted in main.dart:59 inside GlassBackdrop so the update banner never escapes the glass backdrop. The download button is disabled with the label 请先登录后下载 when unauthenticated.",
+   "role": "UpdateHost wraps the whole app and renders a top banner when a release is available/downloading. ClientUpdateButton is the app-bar IconButton (tooltip 关于与更新). UpdateSheet is the modal bottom sheet with version, transport, release notes, a download progress bar and an install confirm dialog.",
+   "variants": [
+    "UpdatePhase: idle / checking / available / downloading / ready",
+    "UpdateSheet primary action: 安装更新 (ready) / 下载更新（可能产生流量） or 请先登录后下载 (available) / 检查更新 (else)",
+    "with/without release notes, with/without error",
+    "installing (PopScope canPop false)"
+   ],
+   "where": "F:/lc_elc/clients/app/lib/updates/update_ui.dart:69 (UpdateHost), :140 (ClientUpdateButton), :161 (UpdateSheet), :151 (showUpdateSheet)"
+  }
+ ],
+ "inconsistencies": [
+  "GlassPanel adoption is split by module age, not by design intent. The warehouse module (written most recently) uses GlassPanel in all 6 of its surfaces: stock_overview_screen.dart:64 and :109, location_overview_screen.dart:421, location_contents_screen.dart:228, stat_tile.dart:140 (NavCard). The login screen uses it once (login_screen.dart:422). Every one of the 11 screens in lib/features/unified/screens/ uses ZERO GlassPanel — they all use Material `Card` (item detail :163/:222/:749, history, receipt, issue, return, labels, picking, offline_views) which inherits cardTheme (panel at 0.78 alpha, radiusCard 22, 0.5px glassEdge). The visible result is that 库存速览 / 仓位速览 / 库存管理 render as real glass panels while 器件详情 / 入库 / 领料 / 归还 / 标签 / 历史 render as flat Material cards.",
+  "Two of the three Glass* controls are dead code. GlassButton (glass_controls.dart:17) and GlassIconButton (glass_controls.dart:141) have zero call sites anywhere in lib/ — verified by grep for `GlassButton(` / `GlassIconButton(`. Every screen uses Material FilledButton / FilledButton.tonalIcon / OutlinedButton.icon / TextButton.icon / IconButton instead. Consequences: the documented 0.97 pressScale, the 44x44 minimum, the Enter/Space keyboard contract and the disabled-at-0.45-opacity behaviour exist only in unused widgets, while glass_theme.dart styles Material buttons with minimumSize Size(44,44) but no press feedback and no keyboard shortcuts. GlassSheetSurface (glass_chrome.dart:154) is likewise unused, so no bottom sheet in the app is blurred glass — LanAccelerationSheet and UpdateSheet both use showModalBottomSheet and inherit the flat bottomSheetTheme.",
+  "Four different 'message strip' implementations exist for the same idea. (a) StatusBanner (status_banner.dart:15) — 12% tone fill + 0.5px 40% border + tone icon + onSurface text. (b) login_screen.dart:699 `_Banner` — an identical 12%/40%/0.5px construction with a hard-coded BorderRadius.circular(16), built separately in the login screen. (c) offline_views.dart:19 OfflineBanner — 14% tertiary fill, NO border, full-bleed, no action slot. (d) lan_acceleration_sheet.dart `_Notice` — its own icon+text notice with an isWarning flag. Plus (e) location_contents_screen.dart:276 StatusBannerInline, a bare Row with an error icon and text and no container at all. A design system should have one.",
+  "StatusTone collapses two distinct semantics onto one colour. status_banner.dart:41-47 maps StatusTone.warning AND StatusTone.notice both to `scheme.tertiary`, so '立创查询暂时不可用' (warning) and '已加入抓取队列' (notice) render identically apart from the icon. Meanwhile GlassPalette defines a dedicated `warning` colour (0xFFD9B46A dark / 0xFF8A5A00 light, glass_tokens.dart:93/:121) that no banner ever uses — StatusBanner only reads error/tertiary/secondary/primary. The palette's success colour (0xFF7FE7B0) is likewise unused by StatusBanner, which uses scheme.secondary (the teal glowSecondary) instead.",
+  "Six different in-flight 'loading' treatments, with no rule for which to use. (1) LoadingView (centred spinner + label) in 14 places. (2) A bare LinearProgressIndicator inside a Card in receipt_screen.dart:415, issue_screen.dart:276/:315, return_screen.dart:144, labels_screen.dart:317, pending_receipt_screen.dart:707 and :1133. (3) A 16-22px CircularProgressIndicator(strokeWidth: 2) in the catalog header/footer (unified_catalog_screen.dart:306, :466), history footer (:236), location_contents load-more (:198) and category_sidebar.dart:49. (4) A 12px spinner + text row in receipt_screen.dart:377. (5) A 16px spinner swapped into a button's icon slot in issue_screen.dart:363, receipt_screen.dart:487, return_screen.dart:309, labels_screen.dart:551. (6) A 20x20 spinner in the login button (login_screen.dart:649). Only (1) is a shared component.",
+  "The 'section' container is implemented three ways with three different looks. (a) unified_item_detail_screen.dart:739 `_Section` — a Card with a title row + optional trailing action + 6px gap. (b) pending_receipt_screen.dart:618 `_section(List<Widget>)` — a Card with no title. (c) offline_views.dart:301/:354/:394 — inline `Card(child: Padding(all 12, Column(Text(title), SizedBox(6), content)))` written out longhand three times. (d) stock_overview_screen.dart:64 uses a GlassPanel with a bare `Text('当前库存', titleSmall)` and no trailing slot. Same concept, four implementations.",
+  "The same metric block exists twice with divergent styling. warehouse/widgets/stat_tile.dart:12 StatTile is documented as 'lifted from the item detail screen's private _Metric', but _Metric still exists at unified_item_detail_screen.dart:771 and differs: it has no icon, no `muted` variant, uses `theme.colorScheme.outline` where StatTile uses `palette.muted`, and hard-codes `fontSize: 9` on its subtitle (line 810) where StatTile uses labelSmall. 库存速览 and 器件详情 therefore show numbers in visibly different type.",
+  "Two disconnected launcher surfaces for the same five operations, one of them unreachable. inventory_manage_screen.dart:33 builds six NavCards (glass, permission-gated, with disabledReason). screens/home_screen.dart:113 builds a 2-or-4-column GridView of _ActionCard (Material Card, no permission gating, no disabled state) with different labels ('采购入库' vs '入库') and one fewer entry (no 货架拣货). HomeScreen has no route in app_router.dart — `/home` is a redirect to /catalog (app_router.dart:108-111) — so the dead version is also the older-looking one.",
+  "Token usage is inconsistent: GlassTokens.ofContext is called in only 12 places outside lib/ui/glass, and never in a screen's layout. Only stat_tile.dart:33/:123, login_screen.dart:388/:756 and three widgets (filter_panel.dart:419, item_picker.dart:167, catalog_suggest_search.dart:794) read tokens. Concretely: (a) every operational screen hard-codes `padding: const EdgeInsets.all(12)` instead of tokens.padScreen/padCard; (b) the catalog hard-codes grid metrics at unified_catalog_screen.dart:409-414 (maxCrossAxisExtent 240/200, mainAxisExtent 292/268) and the offline grid at offline_views.dart:236-238 (240 / 236); (c) camera_scan_screen.dart:132-148 hard-codes Colors.white70, Colors.black54 and Colors.white for the scan frame and hint bar; (d) label_preview.dart:228-255 hard-codes Colors.white / Colors.black / Colors.black54 for the paper preview (arguably correct — paper must stay white); (e) pending_receipt_screen.dart:672 switches the step control to a Material DropdownButtonFormField above a hard-coded text-scale threshold (>22) instead of using a token; (f) category_sidebar.dart hard-codes width 250 and fontSize 13/12; (g) LabTheme.background (lab_ui.dart:111) duplicates the palette's backdrop colours as a literal gradient including a third colour 0xFF0A1410 that exists nowhere in GlassPalette.",
+  "Three incompatible responsive breakpoints. warehouse_shell.dart:36 uses wideBreakpoint = 900; unified_catalog_screen.dart:151 uses 900; warehouse_section_switcher.dart:121 and pending_receipt_screen.dart:672 use the text-scale rule scale(16) > 22; and the unreachable home_screen.dart:41 uses 720. The 900 in the shell and the catalog are at least kept in sync by comment, but 720 in the dead home screen shows the value has drifted before.",
+  "ItemCard's tag pill is a third tag style. item_card.dart:307 `_Tag` is a Container with 12% tone fill, a 0.35-alpha border, BorderRadius.circular(4) and fontSize 10. The same information is rendered as a Material `Chip` on the detail page (unified_item_detail_screen.dart:193, :200, :206) and in offline_views.dart:334/:340, and as a `FilterChip` in the offline facet row (offline_views.dart:146) and the labels field picker (labels_screen.dart:459). Chip uses radius 999 from chipTheme; _Tag uses 4. So the same 'C123456' label is a 4px-radius 10px pill on the card and a 999-radius 12px chip on the detail page.",
+  "Success feedback is a Material container in some places and a StatusBanner in others. issue_screen.dart:741 `_IssueResultCard`, receipt_screen.dart:733 `_ResultCard` and return_screen.dart:334 `_ReturnResultCard` are `Card(color: theme.colorScheme.primaryContainer)` with no border and no icon. picking_screen.dart:415 and labels_screen.dart:762 use `StatusBanner(tone: StatusTone.success)`. And primaryContainer is hard-coded in glass_theme.dart:29 (0xFF243309 / 0xFFE8F6CE) rather than derived from the palette's accentSoft.",
+  "Permission-denied has no dedicated state. The only affordance is NavCard's `enabled: false` + disabledReason subtitle (stat_tile.dart:116, used at inventory_manage_screen.dart:39/:47/:62/:70). Everything else relies on ErrorView's code hint: status_views.dart:78 maps ACCESS_DENIED / PERMISSION_DENIED to '当前账号没有该操作的权限，请联系库存管理员。' — but only when the server actually rejects. inventory_manage_screen.dart:31 deliberately treats unknown permissions as allowed ('an unknown permission stays enabled and the server decides on submit'), so an operator with no rights can open 入库 and only learn they are denied after filling the form. There is no shared 'permission denied' component and no screen-level denied state anywhere.",
+  "App-bar back behaviour differs per screen with no rule. Some screens pass `fallbackLocation` to LabAppBar (unified_item_detail_screen.dart:78/:89/:102, unified_catalog_screen.dart:135 via explicit leading: LabBackButton, pending_receipt_screen.dart:643 via explicit leading). Others hard-code the string '/catalog' inline (issue_screen.dart:200, receipt_screen.dart:291, return_screen.dart:99, labels_screen.dart:197, history_screen.dart:116, camera_scan_screen.dart:88) instead of using UnifiedRoutes.catalog. picking_screen.dart:400 uses UnifiedRoutes.catalog. The offline catalog uses fallbackLocation '/login' (unified_catalog_screen.dart:135). Meanwhile unified_routes.dart passes a *different* fallback to LabPageFrame (UnifiedRoutes.offlineCatalog when ?offline=1), so the app-bar back button and the Android system Back can resolve to different destinations.",
+  "The 'unknown outcome' (result-unknown transport failure) pattern is implemented separately in at least three places with copy-pasted code and slightly different copy. location_overview_screen.dart:572-580 defines `_unknownOutcomeCodes` and `_isUnknownOutcome`; picking_screen.dart has its own `_isUnknownOutcome`; pending_receipt_screen.dart:213-224 uses an inline set of LabApiException codes. The three retry affordances also differ: 仓位 uses '核对后放弃' / '原样重试' (location_overview_screen.dart:807/:822), 拣货 uses '请使用同一请求键重试；系统不会自动重试。' (picking_screen.dart:318), 入库 uses '上次提交结果待确认。请重试以取回结果' (pending_receipt_screen.dart:735).",
+  "Dialog styling is inconsistent: ItemPickerDialog (item_picker.dart:164-167) is a transparent Dialog wrapping a blurred GlassSurface, while every confirmation dialog in the app is a plain Material AlertDialog (receipt_screen.dart:186/:215, issue_screen.dart:154, return_screen.dart:66, pending_receipt_screen.dart:527/:579, labels_screen.dart:108/:170, unified_item_detail_screen.dart:604, login_screen.dart:335, location_overview_screen.dart:342/:363) styled only by dialogTheme (panel at 0.98 alpha, radiusPanel, 0.5px edge, no blur). Two full-screen dialogs (ManualViewerDialog media_view.dart:312, LabelPdfDialog label_preview.dart:88) use Dialog.fullscreen + LabAppBar, so they get glass chrome while the small dialogs do not.",
+  "OfflineCatalogEntryButton (offline_entry.dart:26) is dead code, and the login screen inlines its own version with different copy and no cached-entry count (login_screen.dart:673-687). Its `offlineEntryNotice` constant (offline_entry.dart:54) is also unused — the login screen writes its own two-line notice.",
+  "ItemListTile's action affordance differs between its two call sites: in the catalog list view it renders IconButtons for 入库 and 领料 (item_card.dart:284-295), while 库存速览 uses the same widget at stock_overview_screen.dart:183 — so the same list row shows icon buttons in one place. ItemCard (grid) instead uses TextButton.icon with a hard-coded `minimumSize: Size(0, 28)` and `tapTargetSize: shrinkWrap` (item_card.dart:171-175), which is below the 44px minTapTarget the glass system declares.",
+  "Colour semantics for 'has stock' are inconsistent: item_card.dart:129-146 uses colorScheme.primary (accent) for in-stock and colorScheme.outline for zero; stat_tile.dart:35-37 uses palette.muted for muted and colorScheme.primary for highlight; unified_item_detail_screen.dart:789-793 `_Metric` uses colorScheme.outline for muted; return_screen.dart:213-217 uses colorScheme.primary vs colorScheme.outline for 未还. The palette's `muted` (0xFF9AA199) and `hairlineStrong` are used as the 'unknown / not applicable' colour in some places and Material's `outline` in others."
+ ],
+ "tokenUsage": "Tokens exist and are complete but are applied very unevenly. (1) Where the tokens ARE used: lib/ui/glass/* (all 5 files), lib/features/warehouse/widgets/stat_tile.dart:33 and :123, lib/screens/login_screen.dart:388 and :756, and three overlay widgets that read only blurOverlay (filter_panel.dart:419, item_picker.dart:167, catalog_suggest_search.dart:794). That is 12 call sites outside lib/ui/glass in a ~13,600-line lib. (2) GlassPanel is used in only 6 places, all in the warehouse module plus one in login; the 11 screens in lib/features/unified/screens/ use Material `Card` (styled by glass_theme.dart's cardTheme) instead, so the newest screens are the least glass. (3) Hard-coded geometry is the norm in screens: `padding: const EdgeInsets.all(12)` in every operational screen instead of tokens.padScreen (16/12) or padCard (16); the catalog grid hard-codes maxCrossAxisExtent 240/200 and mainAxisExtent 292/268 (unified_catalog_screen.dart:409-414); the offline grid hard-codes 240/236 (offline_views.dart:236-238); the picker dialog hard-codes maxWidth 560/maxHeight 680 (item_picker.dart:170); the login form hard-codes maxWidth 480 (login_screen.dart:421) and the pending-receipt workspace maxWidth 760 (pending_receipt_screen.dart:656). (4) Hard-coded radii outside the tokens: catalog_suggest_search.dart:792 uses BorderRadius.circular(12) for its glass panel; location_overview_screen.dart:423 uses BorderRadius.circular(22) for its InkWell; receipt_screen.dart:716 uses circular(8) for _ResolvedCard; item_card.dart:323 uses circular(4) for _Tag; status_banner.dart:64 and login_screen.dart:714 use circular(16); media_view.dart:94 uses circular(8). (5) Hard-coded colours outside the palette: camera_scan_screen.dart:132-148 (Colors.white70, Colors.black54, Colors.white); label_preview.dart:228-255 (Colors.white, Colors.black, Colors.black54 — deliberate, paper must stay white); lab_ui.dart:115 (LabTheme.background duplicates the palette as a literal gradient including 0xFF0A1410, a colour that is not in GlassPalette); glass_theme.dart:29-49 hard-codes primaryContainer/onPrimaryContainer/onSecondary/onError literals rather than deriving them from the palette. (6) Semantic colour routing is inconsistent: screens read theme.colorScheme.primary/secondary/tertiary/outline/onSurfaceVariant (Material roles derived in glass_theme.dart) far more often than palette.accent/muted/textSoft, so the palette's warning (0xFFD9B46A) and success (0xFF7FE7B0) are never used by any banner — StatusBanner maps warning→tertiary, notice→tertiary, success→secondary (status_banner.dart:41-47). (7) Hard-coded font sizes: 9 (unified_item_detail_screen.dart:810, media_view.dart:72), 10 (item_card.dart:328), 11 (filter_panel.dart:126, offline_views.dart:149, labels_screen.dart:461, login_screen.dart:623), 12 (category_sidebar.dart:88/:107/:128, lan_acceleration_sheet.dart:242), 13 (category_sidebar.dart:107, lan_acceleration_hint.dart:170), 17 (pending_receipt_screen.dart:51), 22/24 (splash/login titles). (8) pending_receipt_screen.dart:48-65 wraps its whole subtree in a local `Theme` that overrides bodyLarge to 17px and raises the button minimum sizes to 44x48 / 44x44 — a per-screen theme override rather than a token. (9) Responsive breakpoints are hard-coded per screen: 900 (warehouse_shell.dart:36, unified_catalog_screen.dart:151), 720 (home_screen.dart:41, dead), and a text-scale threshold scale(16)>22 (warehouse_section_switcher.dart:121, pending_receipt_screen.dart:672).",
+ "review": {
+  "disputed": [
+   {
+    "agreed": false,
+    "corrected": "Entry is showClientUpdates(context) via ClientUpdateButton — the 关于与更新 IconButton in the catalog app bar (unified_catalog_screen.dart:167), from UpdateHost's persistent banner (update_ui.dart:130), from the LAN sheet's footer (lan_acceleration_sheet.dart:402), and from inside the login 登录记录 confirm dialogs (login_screen.dart:341). Opened on the ROOT navigator (update_ui.dart:152).",
+    "id": "app-update-sheet",
+    "problem": "The entry point is named wrong. There is no `showUpdateSheet` anywhere in the codebase; the function is `void showClientUpdates(BuildContext context)` at update_ui.dart:150. Everything else about this surface checks out: Dialog is a showModalBottomSheet with useSafeArea/isScrollControlled/isDismissible:false/enableDrag:false on rootNavigatorKey.currentContext; the header is 关于与更新 (headlineSmall) with a 关闭 IconButton; 当前版本 X（build）; 更新服务器 shown only for ServerUpdateTransport; the release block, the download LinearProgressIndicator + 取消下载, the inline error text, the three-way primary action (安装更新 / 下载更新（可能产生流量）| 请先登录后下载 / 检查更新) and the 更新不会中断当前库存操作 footnote are all present as described. The install path adds a guard the inventory omits: _install refuses unless there are no active requests AND the current route is /catalog or /login ('请先完成当前操作，返回仓库或登录页后安装。')."
+   },
+   {
+    "agreed": false,
+    "corrected": "GlassPalette is 23 fields: 1 Brightness + 20 colours + 2 fill alphas. The 20 colours are backdrop, backdropSoft, panel, panelStrong, text, textSoft, muted, accent, accentInk, accentSoft, onAccent, danger, warning, success, hairline, hairlineStrong, glassEdge, glassShadow, glowPrimary, glowSecondary; glassFill (0.10 dark / 0.62 light) and glassFillProminent (0.94 in both) are doubles. The radii/blurs/paddings/timings/pressScale/minTapTarget list is correct, but the blur values quoted are the DARK ones only — light is blurChrome 20, blurOverlay 18 (glass_tokens.dart:219-220), not 24/20.",
+    "id": "component:GlassTokens / GlassPalette",
+    "problem": "Two errors. (1) '24-colour GlassPalette' is wrong: the class has 23 fields, of which 1 is a Brightness and 2 are double alphas, leaving 20 colours. (2) The enumeration omits `accentInk`, a real palette field (glass_tokens.dart:25, :65, :102 dark = 0xFFC9FF3F, :130 light = 0xFF517000) that is the ONLY palette colour read by a business widget — stat_tile.dart:131 uses `palette.accentInk` for the NavCard icon, with a comment explaining that accent (the lime fill) is unreadable as a foreground in a light theme. An inventory that omits accentInk cannot describe NavCard. Everything else verifies: the dark/light values, glassFill 0.10/0.62, glassFillProminent 0.94 in both, ofContext's fallback to of(theme.brightness) at :236-241, and the team.css reference in the doc comment."
+   },
+   {
+    "agreed": false,
+    "corrected": "prominent = accent base colour + glassFillProminent (0.94) fill + no shadow change. The edge is NOT brighter: showEdge paints palette.glassEdge at palette.glassEdge.a (0.75 under highContrast) for both prominent and neutral. The doc comment's 'brighter edge' is aspirational, not implemented.",
+    "id": "component:GlassSurface",
+    "problem": "One variant is described as doing something the code does not do. 'prominent (accent tint, glassFillProminent, brighter edge)' — the edge is not brighter. glass_surface.dart:96-102 paints `palette.glassEdge` at `palette.glassEdge.a` (or 0.75 under highContrast) identically whether prominent is true or false; only the gradient base colour (palette.accent vs white/panelStrong) and the fill alpha (glassFillProminent vs glassFill) change. The doc comment at :55 claims 'more fill, brighter edge' but only the fill is implemented. Everything else verifies: the topLeft→bottomRight gradient with the second stop at fill*0.35, the 0.5px glassEdge border, the 28px/Offset(0,10) shadow painted outside the ClipRRect, the sigma>0 BackdropFilter + RepaintBoundary, highContrast raising the fill to 0.72/1.0 and dropping sigma to 0, the capsule/circle/rounded shape switch with radius 999, the borderRadius override, showEdge/showShadow/tint, and blur defaulting to tokens.blurOverlay."
+   },
+   {
+    "agreed": false,
+    "corrected": "LabPageFrame is applied by unified_routes.dart to all 8 top-level operational routes. Six of them (itemDetail :165, receipt :179, issue :197, returnGoods :213, labels :237, history :251) switch the fallback to UnifiedRoutes.offlineCatalog on ?offline=1; two (pendingReceipt :150, picking :229) hard-code UnifiedRoutes.catalog.",
+    "id": "component:LabBackButton / LabPageFrame",
+    "problem": "Two counts are wrong. (1) unifiedRoutes contains 8 GoRoutes, not 9: pendingReceipt, itemDetail, receipt, issue, returnGoods, picking, labels, history (unified_routes.dart:146, :161, :175, :193, :209, :224, :233, :247). (2) Not all of them switch on ?offline=1: pendingReceipt (:150) and picking (:229) pass a plain `UnifiedRoutes.catalog`; only the other six use the isOffline ternary. The rest verifies: goBack's GoRouter.pop → Navigator.pop → router.go(fallbackLocation) chain (lab_ui.dart:28-37), the CupertinoIcons.chevron_back IconButton with tooltip 返回, and LabPageFrame's PopScope canPop/onPopInvokedWithResult."
+   },
+   {
+    "agreed": false,
+    "corrected": "warning and notice share a colour (scheme.tertiary) but not an icon: warning uses Icons.warning_amber_rounded, notice uses Icons.info_outline. A third tone, info, also uses info_outline but with scheme.primary, so notice and info differ by colour only.",
+    "id": "component:StatusBanner / StatusTone",
+    "problem": "The role text says warning and notice 'render identically'. They do not: the resolved icons differ (status_banner.dart:52 warning → Icons.warning_amber_rounded; :53 notice → Icons.info_outline), so the two tones are distinguishable by icon even though the colour is the same. The inventory's own inconsistency #4 states this correctly ('render identically apart from the icon'), so the role text contradicts it. Everything else verifies: the 12% tone fill, the 0.5px border at 40% of the same tone, the tone-coloured icon, the text kept on scheme.onSurface, the dense/normal padding split (12/6 vs 12), the icon override and the action slot, and the five tones."
+   },
+   {
+    "agreed": false,
+    "corrected": "13 call sites: history_screen.dart:193, offline_views.dart:190 and :283, picking_screen.dart:467 and :515, unified_catalog_screen.dart:261 and :273, unified_item_detail_screen.dart:115, item_picker.dart:266, media_view.dart:333, location_contents_screen.dart:119, location_overview_screen.dart:84, stock_overview_screen.dart:43.",
+    "id": "component:LoadingView",
+    "problem": "'The most-used shared widget (14 call sites)' is off by one. There are 13 call sites; a grep for `LoadingView(` also matches the constructor declaration at status_views.dart:137, which is presumably what was counted. The rest of the entry verifies, including the observation that pending_receipt, receipt, issue, return, labels, the catalog grid/list footers and location_contents load-more all inline their own indicator instead."
+   },
+   {
+    "agreed": false,
+    "corrected": "Labels are 库存 / 仓位 / 器件库 / 作业 — two, two, three and two characters. 器件库 is the one that does not fit the pattern, and its label equals its description while 作业's label differs entirely from its description 库存管理.",
+    "id": "component:WarehouseSectionSwitcher / WarehouseSectionDropdown",
+    "problem": "'icon + 2-char label per section' is wrong: the four labels are 库存, 仓位, 器件库, 作业 (warehouse_section.dart:25, :28, :31, :34) — 器件库 is three characters. The enum's own doc comment at :20-21 claims 'Two characters each so four fit a 320 px phone', so the inventory is repeating a comment the code contradicts. Everything else verifies: the GlassSegmentedControl base, the Tooltip + Semantics(excludeSemantics: true) long description per segment, the DropdownButtonFormField fallback labelled 分区, and the scale(16) > 22 threshold at :120-121."
+   },
+   {
+    "agreed": false,
+    "corrected": "update_ui.dart:69 (UpdateHost), :140 (ClientUpdateButton), :161 (UpdateSheet), :150 (showClientUpdates — the actual name).",
+    "id": "component:UpdateHost / ClientUpdateButton / UpdateSheet",
+    "problem": "The `where` citation names a function that does not exist: ':151 (showUpdateSheet)'. The function is `showClientUpdates` (update_ui.dart:150). Everything else verifies: UpdateHost is mounted at main.dart:59 inside GlassBackdrop, its banner shows only for UpdatePhase.available/downloading/ready, ClientUpdateButton is the 关于与更新 IconButton, and UpdateSheet's download button is disabled with the label 请先登录后下载 when unauthenticated (update_ui.dart:320-324)."
+   }
+  ],
+  "missing": [
+   {
+    "detail": "Never listed as a surface in its own right, although the inventory cites it only for wideBreakpoint = 900. It is the signed-in navigation chrome and has three distinct renderings: (a) wide (>=900) — SafeArea + Column with the switcher in a Padding(fromLTRB(16,8,16,0)) / Align.centerLeft / ConstrainedBox(maxWidth 520) with expanded:false, then Expanded(navigationShell); (b) narrow — Scaffold with bottomNavigationBar: SafeArea(top:false) + Padding(fromLTRB(0,4,0,4)) + the switcher (or the dropdown when warehouseSwitcherNeedsDropdown); (c) signed out — a bare Scaffold(backgroundColor: transparent, body: navigationShell) with NO switcher at all, which is what /catalog?offline=1 gets. It also owns the re-tap behaviour: navigationShell.goBranch(section.branchIndex, initialLocation: section == _section) so a second tap on the current section returns to that section's root. States: wide / narrow / dropdown-fallback / signed-out-no-chrome.",
+    "kind": "surface",
+    "name": "WarehouseShell (the four-section chrome)",
+    "where": "F:/lc_elc/clients/app/lib/features/warehouse/warehouse_shell.dart:24 (class), :36 (wideBreakpoint), :57 (signedIn), :62-67 (signed-out branch), :73-104 (wide branch), :106-116 (narrow branch), :41-49 (_select)"
+   },
+   {
+    "detail": "Two separate AlertDialog surfaces, each with its own state machine, that the inventory mentions only as actions of 仓位速览. _CreateLocationDialog: a name TextField (key location-create-name, label 库位名称（如 R01）), a 上级库位 DropdownButtonFormField with a （根级，无上级） entry and depth-indented candidates, an inline error Text, and 取消 / 创建库位 (label becomes 创建中… while submitting). Its distinguishing state is the unknown-outcome lock: on an unknown code it sets _unknown = true, which disables the submit button permanently (onPressed: state.submitting || _unknown ? null : _submit) and shows '提交结果未知：请先关闭并核对库位列表，确认没有该库位后再新建。' while invalidating the tree — the comment states creating has no server-side replay contract so the button must never be allowed to create twice. _MoveLocationDialog: a 当前：<path> line, a 新上级库位 dropdown whose candidate list excludes the location itself, its descendants and its current parent, 取消 / 确认移动, and an unresolved state that swaps the actions for 核对后放弃 + 原样重试 (the retry re-sends the stored attempt's parentId, not the current selection).",
+    "kind": "surface",
+    "name": "_CreateLocationDialog and _MoveLocationDialog",
+    "where": "F:/lc_elc/clients/app/lib/features/warehouse/screens/location_overview_screen.dart:582 (_CreateLocationDialog), :619 (its AlertDialog), :688 (_submit), :719 (_MoveLocationDialog), :740 (its AlertDialog), :788-826 (unresolved actions), :525 (_moveCandidates)"
+   },
+   {
+    "detail": "A third AlertDialog in the labels flow, distinct from ItemPickerDialog: ItemPickerDialog.show(context, title: '选择器件以打袋标签') is used only to resolve an itemKey, then catalogDetailProvider is awaited, and if detail.bags is empty a SnackBar says '该器件没有已入库的实物袋，无法打印追溯标签。' and the flow stops. Otherwise this dialog opens with a hard-coded SizedBox(width: 420), a StatefulBuilder, and one CheckboxListTile per bag (monospace bag.display, SN/库位 subtitle), returning a Map<int,String> selection that is written back with setSelection. So the inventory's phrase 'a separate bag CheckboxListTile dialog' names a real surface it never records.",
+    "kind": "surface",
+    "name": "选择要打印的追溯袋 dialog (labels bag picker)",
+    "where": "F:/lc_elc/clients/app/lib/features/unified/screens/labels_screen.dart:95 (_pickBags), :108-160 (the AlertDialog), :100-106 (the empty-bags SnackBar)"
+   },
+   {
+    "detail": "Reached from the item detail's 绑定已有档案 button. It explains '把该立创编号绑定到一个已经存在的本地物料档案（product.template）。' and takes a numeric 本地档案 ID TextField (keyboardType number) with 取消 / 绑定. Non-numeric input does not show a field error — it pops the dialog and shows a SnackBar '请输入有效的本地档案 ID（数字）。' Then materialActionProvider.bind(productTemplateId:, catalogCode:) runs and its result surfaces through a ref.listen SnackBar. The inventory records the 本地建档 section and the two buttons but not this dialog or its two distinct failure channels.",
+    "kind": "surface",
+    "name": "绑定已有本地档案 dialog",
+    "where": "F:/lc_elc/clients/app/lib/features/unified/screens/unified_item_detail_screen.dart:602 (_bind), :604-635 (the AlertDialog), :637-644 (the invalid-id SnackBar)"
+   },
+   {
+    "detail": "The inventory records UpdateSheet and ClientUpdateButton but not the strip UpdateHost renders on EVERY screen. It is a Material(surfaceContainerHigh) + SafeArea(top:false) + ListTile with a system_update_alt leading icon, a title of '<controller.message> · <release.version>', a LinearProgressIndicator subtitle while downloading (value: received / release.size), a chevron, and onTap: showClientUpdates. It is visible only for UpdatePhase.available / downloading / ready and is mounted in main.dart:59 inside GlassBackdrop so it is present on splash, login and every operational page. This is the only global, cross-screen surface in the app.",
+    "kind": "surface",
+    "name": "UpdateHost's persistent update banner",
+    "where": "F:/lc_elc/clients/app/lib/updates/update_ui.dart:69 (UpdateHost), :102-138 (build), :105-109 (visibility), :113-134 (the banner), F:/lc_elc/clients/app/lib/main.dart:59"
+   },
+   {
+    "detail": "Reached from the login app bar's 登录记录 PopupMenuButton (清除本机保存的密码 / 清除记住的全部账号). _confirm builds an AlertDialog(title, content, actions) with 取消 / 清除. Worth recording because its actions row contains a const ClientUpdateButton() — the 关于与更新 IconButton is rendered INSIDE both confirm dialogs (login_screen.dart:341), which is almost certainly unintended and is not mentioned anywhere in the inventory.",
+    "kind": "surface",
+    "name": "登录记录 confirm dialogs (login _confirm)",
+    "where": "F:/lc_elc/clients/app/lib/screens/login_screen.dart:332 (_confirm), :335-353 (the AlertDialog), :341 (the stray ClientUpdateButton), :400-412 (the PopupMenuButton)"
+   },
+   {
+    "detail": "A three-state chooser that the inventory mentions only as 'choose the internal archive / SN when several exist'. State 1 (no archives): an info_outline row reading '该器件还没有本地物料档案：首次入库时由服务器自动创建并生成 SN。' State 2 (exactly one): a badge_outlined row reading '本地档案：<display>（唯一档案，已自动选择）' — no control at all. State 3 (two or more): a DropdownButtonFormField labelled '本次入库的本地档案 / SN *' with helperText '该编号下有 N 个档案，必须选择其一', a 请选择档案 / SN null entry, and a value that is forced to null unless the current templateId is actually in the list. The doc comment states the invariant: 'the client never falls back to the first row'. This is the component that enforces the business rule, and it is the only shared-looking component in the receipt flow with no entry in the inventory.",
+    "kind": "component",
+    "name": "_ArchiveSelector",
+    "where": "F:/lc_elc/clients/app/lib/features/unified/screens/receipt_screen.dart:526 (class), :541-553 (no-archive state), :555-566 (single-archive state), :568-600 (multi-archive dropdown)"
+   },
+   {
+    "detail": "Three selectors the issue screen composes, none recorded. _BagSelector renders the per-bag quantity rows over catalogDetailProvider and is the only place a bag can be added/removed/quantified. _BorrowerSelector renders the 领用人 choice over inventoryBootstrapProvider — the widget that enforces 'the borrower must be a system account'. _ProjectSelector (issue_screen.dart:596) has its own states the inventory attributes to the screen but not to a component: loading (LinearProgressIndicator), failure ('项目列表加载失败：…'), and a dangling-selection state where a project id no longer present in the list is shown as not-selected rather than silently kept.",
+    "kind": "component",
+    "name": "_BagSelector / _BorrowerSelector / _ProjectSelector",
+    "where": "F:/lc_elc/clients/app/lib/features/unified/screens/issue_screen.dart:382 (_BagSelector), :596 (_ProjectSelector); the borrower card is at :309-330"
+   },
+   {
+    "detail": "_OrderCard is a Card + ListTile with a monospace order name, a project/行数/channel/过期 subtitle, a state Chip, and a chevron — the row that carries the 已过期 Chip and the error-coloured schedule icon for a time-expired order. _PickLineTile is the per-line row inside an open order, and is what the scan-to-locate matches against. Neither appears in the inventory's component list, although the picking surface's states describe their behaviour.",
+    "kind": "component",
+    "name": "_OrderCard and _PickLineTile",
+    "where": "F:/lc_elc/clients/app/lib/features/unified/screens/picking_screen.dart:645 (_OrderCard), :672-690 (its ListTile), and _PickLineTile in the same file"
+   },
+   {
+    "detail": "A scan-to-scope field on 历史追溯 that is NOT ScanInputField: it takes an SN, a bag trace code or a C code and asks the server which material (and bag) it is, so 'the operator never types a key'. It is disabled while _scanning, and the screen shows a 16px spinner beside it. The inventory lists the history surface's scan action but records no component for it, and it is the only code-entry widget in the app that is not the shared ScanInputField.",
+    "kind": "component",
+    "name": "_ScanFilterField",
+    "where": "F:/lc_elc/clients/app/lib/features/unified/screens/history_screen.dart:274 (class), :164-167 (its use), :153-158 (the adjacent spinner)"
+   },
+   {
+    "detail": "A fifth message-strip construction the inventory omits from both its component list and its 'four different message strip implementations' count: a bare Row with a 16px error_outline icon, an Expanded bodySmall message and an optional 重试 TextButton, with no container, no fill and no border — structurally the same as StatusBannerInline but with a retry action and bodySmall instead of labelSmall. It is the facets-loading-failed state of the filter panel.",
+    "kind": "component",
+    "name": "_InlineError (filter panel)",
+    "where": "F:/lc_elc/clients/app/lib/features/unified/widgets/filter_panel.dart:390-405 (class _InlineError and its Row)"
+   },
+   {
+    "detail": "The inventory records WarehouseSectionSwitcher / WarehouseSectionDropdown but not the enum they switch over, which is the actual definition of the app's four top-level sections. Each value carries three display strings and a branch index: overview (label 库存, description 库存速览, icon insights_outlined), locations (仓位 / 仓位速览 / warehouse_outlined), catalog (器件库 / 器件库 / inventory_2_outlined), manage (作业 / 库存管理 / handyman_outlined), plus branchIndex => index. Note the label/description asymmetry the inventory's '2-char label' claim misses: catalog's label is three characters and identical to its description, while manage's label 作业 differs entirely from its description 库存管理 — so the switcher and the dropdown show different text for the same section.",
+    "kind": "component",
+    "name": "WarehouseSection enum",
+    "where": "F:/lc_elc/clients/app/lib/features/warehouse/warehouse_section.dart:14 (enum), :22-33 (label), :37-47 (description), :49-60 (icon), :63 (branchIndex)"
+   },
+   {
+    "detail": "The single adapter that turns a thrown error into the contract code ErrorView's _hintFor switches on (error is LabApiException ? error.code : null). It is what makes the NETWORK_ERROR / SESSION_INVALID / ACCESS_DENIED / CONFLICT hints reachable at all, and it is the only reason the inventory's 'permission-denied has no dedicated state' claim is bounded: the hint exists, but only for providers that route their failures through this helper. Not recorded in the inventory.",
+    "kind": "component",
+    "name": "errorCodeOf",
+    "where": "F:/lc_elc/clients/app/lib/features/warehouse/providers/warehouse_providers.dart:15"
+   }
+  ],
+  "wrongInconsistencies": [
+   "'GlassPanel adoption is split by module age' — the conclusion is not supported by the code. GlassPanel's default is `blur: blur ?? tokens.blurCard` and blurCard is 0 (glass_tokens.dart:204), so a GlassPanel paints NO BackdropFilter; it is a white-gradient fill at glassFill 0.10 alpha with a 0.5px glassEdge, radius radiusPanel 24 and padCard 16. A cardTheme Card is p.panel at 0.78 alpha with a 0.5px glassEdge, radius radiusCard 22 and a symmetric(vertical 6, horizontal 4) margin (glass_theme.dart:88, :114-123). Neither is blurred, so '库存速览 / 仓位速览 / 库存管理 render as real glass panels while 器件详情 / 入库 / 领料 / 归还 / 标签 / 历史 render as flat Material cards' overstates the visual difference — it is a fill-source, radius and padding difference, not glass vs flat. The factual part (6 GlassPanel call sites, 0 in lib/features/unified/screens/) is correct.",
+   "'Two of the three Glass* controls are dead code' — correct for lib/, but two of its stated consequences are wrong. (a) 'glass_theme.dart styles Material buttons with minimumSize Size(44,44) but no press feedback' — Material buttons do have press feedback (the InkWell ripple); what is missing is the 0.97 scale animation and the Enter/Space shortcut. (b) GlassButton and GlassIconButton are not unexercised: test/ui/glass/glass_foundation_test.dart:177-283 has dedicated groups for both (disabled state, 44px minimum height, tap counting, keyboard activation). They are unreferenced by production UI, which is the real finding.",
+   "'Four different message strip implementations exist for the same idea' — the count and the list are both off. There are five distinct constructions, not four: StatusBanner, login's _Banner, OfflineBanner, lan's _Notice, and filter_panel's _InlineError (:390-405, a bare Row + 重试 TextButton, structurally the same as StatusBannerInline). Two of the five are near-identical: login's _Banner (12% fill, 0.4-alpha 0.5px border, 16px radius) and lan's _Notice (12% fill, 0.4-alpha 0.5px border, 12px radius) differ only in radius. And two more private `_Banner` classes exist that are NOT separate implementations at all — issue_screen.dart and return_screen.dart each define one whose entire build is `StatusBanner(message: message, tone: error ? StatusTone.error : StatusTone.notice)`, i.e. a one-line delegate.",
+   "'StatusTone collapses two distinct semantics onto one colour' — the substance is right (warning and notice both map to scheme.tertiary; palette.warning 0xFFD9B46A and palette.success 0xFF7FE7B0 are never read outside glass_tokens.dart), but the entry implies scheme.tertiary is a palette colour. It is not: glass_theme.dart:21-52 never sets tertiary, so it is whatever ColorScheme.fromSeed(seedColor: p.accent) generates. The same is true of scheme.secondary's neighbours. A design-system document should record tertiary as a generated colour with no palette backing, since nothing can change it except the seed.",
+   "'Six different in-flight loading treatments' — the list is accurate but inflates the count by splitting one pattern three ways. Items (4) a 12px spinner + text row (receipt_screen.dart:377), (5) a 16px spinner swapped into a button's icon slot (issue:363, receipt:487, return:309, labels:551) and (6) a 20x20 spinner in the login button (login_screen.dart:649) are all 'a small spinner inside a row or a button'. It also omits three more inline spinners: catalog_suggest_search.dart:838, media_view.dart:204 and item_picker.dart:299. The underlying point (only LoadingView is shared) stands.",
+   "'The section container is implemented three ways with three different looks' — the heading says three, the body lists four ((a) _Section, (b) pending_receipt's _section, (c) offline_views' longhand Card written out three times, (d) stock_overview's GlassPanel). Also (c) is not an independent implementation: it is `Card(child: Padding(all 12, Column(Text(title), SizedBox(6), content)))`, i.e. _Section minus the trailing slot, written out longhand at offline_views.dart:301, :354 and :394.",
+   "'Two disconnected launcher surfaces for the same five operations' — the heading says five operations but the body correctly says inventory_manage builds six NavCards and home builds five _ActionCards. The substantive claim (home is dead, has no permission gating, uses different labels and lacks 货架拣货) verifies: home_screen.dart:113-152 vs inventory_manage_screen.dart:33-80.",
+   "'GlassTokens.ofContext is called in only 12 places outside lib/ui/glass' — the number contradicts the entry's own enumeration, which lists 7. A grep confirms 7: catalog_suggest_search.dart:794, filter_panel.dart:419, item_picker.dart:167, stat_tile.dart:33 and :123, login_screen.dart:388 and :756. The companion claim 'and never in a screen's layout' is also wrong: login_screen.dart:388 feeds tokens.radiusField into the OutlineInputBorder of all four form fields (:493, :525, :557, :579) and into the 记住登录 Material shape (:597), and :756 feeds it into _FixedIdentity's container radius (:764). Those are layout reads in a screen.",
+   "'Three incompatible responsive breakpoints' — there are not three competing width breakpoints. 900 (warehouse_shell.dart:36) and 900 (unified_catalog_screen.dart:151) are the same value, which the entry itself concedes; 720 (home_screen.dart:41) is in a file with no route. The scale(16) > 22 rule is a font-size threshold, not a width breakpoint, so it does not compete with 900 at all. The real finding is one live width breakpoint plus one text-scale threshold plus one dead legacy value.",
+   "'App-bar back behaviour differs per screen with no rule' — the per-screen fallback drift is real (receipt:291, issue:200, return:99, labels:197, history:116, camera_scan:88 hard-code the string '/catalog' while picking:400 and pending_receipt:643 use UnifiedRoutes.catalog). But the claimed consequence is not demonstrated: 'unified_routes.dart passes a different fallback to LabPageFrame ... so the app-bar back button and the Android system Back can resolve to different destinations.' /catalog is a shell branch, not a unifiedRoutes entry, so it has no LabPageFrame at all — its app-bar LabBackButton(fallbackLocation: '/login') at unified_catalog_screen.dart:135 is the only back affordance and cannot diverge from anything. For /catalog/item?offline=1 the two agree: the screen's LabAppBar uses offlineCatalog (unified_item_detail_screen.dart:88-90) and so does LabPageFrame (unified_routes.dart:166-168).",
+   "'The unknown outcome pattern is implemented separately in at least three places' — only two of the three cited places implement the same concept. location_overview_screen.dart:572-580 uses a four-code set {NETWORK_ERROR, TRANSPORT_ERROR, TIMEOUT_AMBIGUOUS, AMBIGUOUS}; picking_screen.dart:88-90 uses a two-code set {NETWORK_ERROR, TRANSPORT_ERROR}. pending_receipt_screen.dart:213-224 is a different thing entirely: its set {VALIDATION_ERROR, PRECONDITION_FAILED, FORBIDDEN, NOT_FOUND, AMBIGUOUS_MATERIAL} is the list of codes that CLEAR the stored attempt because the write definitely did not apply — the inverse of unknown-outcome. The three retry affordances do differ as described (location_overview:807/:822, picking:318, pending_receipt:735).",
+   "'ItemListTile's action affordance differs between its two call sites' — this is not an inconsistency; the two call sites are identical. Both pass onReceipt and onIssue (unified_catalog_screen.dart:443-444 and stock_overview_screen.dart:186-187), so both render the same two IconButtons from item_card.dart:284-295. The entry says 'in the catalog list view it renders IconButtons ... while 库存速览 uses the same widget ... so the same list row shows icon buttons in one place', which describes no difference. The one genuine finding in this entry — that ItemCard's grid actions use minimumSize Size(0, 28) with tapTargetSize: shrinkWrap (item_card.dart:171-175), below the declared 44px minTapTarget — is correct and belongs as its own item."
+  ],
+  "verified": true,
+  "note": "复核已执行"
+ }
+}

@@ -94,6 +94,42 @@ def main():
   rel=json.loads((ROOT/'maintenance/registry/releases.json').read_text(encoding='utf-8'))
   for x in rel['artifacts']:
    file=ROOT/x['path'];check('release-hash:'+x['id'],file.is_file() and rawsha(file)==x['sha256'])
+ # ---- design-system checks (docs/design/tokens.json is the authority) ----
+ design_tokens_path=ROOT/'docs/design/tokens.json'
+ if design_tokens_path.is_file():
+  tokens=json.loads(design_tokens_path.read_text(encoding='utf-8'))
+  accent_fill=(tokens.get('color',{}).get('accent-fill') or {}).get('dark','').lower()
+  on_accent=(tokens.get('color',{}).get('on-accent') or {}).get('dark','').lower()
+  # 1) A stylesheet must not reference a custom property it never defines.
+  #    An undefined var() makes the browser drop the whole declaration, so the
+  #    element silently loses its background instead of falling back.
+  for css_rel in ['server/ubuntu22.04/odoo_addons/lab_team_web/static/src/css/team.css',
+                  'plugins/jlc-eda/src/iframe/app.css']:
+   css_path=ROOT/css_rel
+   if not css_path.is_file():continue
+   css=css_path.read_text(encoding='utf-8-sig')
+   defined=set(re.findall(r'(--[A-Za-z0-9_-]+)\s*:',css))
+   # var(--x, fallback) is safe; only bare var(--x) can drop the declaration
+   referenced=set(re.findall(r'var\(\s*(--[A-Za-z0-9_-]+)\s*\)',css))
+   undefined=sorted(referenced-defined)
+   check('design-css-vars-defined:'+Path(css_rel).name,not undefined,undefined[:20] if undefined else len(defined))
+  # 2) The accent fill must never carry white text (1.18:1 on the lime).
+  if accent_fill and on_accent:
+   for css_rel in ['server/ubuntu22.04/odoo_addons/lab_team_web/static/src/css/team.css',
+                   'plugins/jlc-eda/src/iframe/app.css']:
+    css_path=ROOT/css_rel
+    if not css_path.is_file():continue
+    css=css_path.read_text(encoding='utf-8-sig')
+    bad=re.findall(r'--on-(?:primary|lime)\s*:\s*#(?:fff|ffffff)',css,re.I)
+    check('design-accent-pairing:'+Path(css_rel).name,not bad,bad[:5] if bad else accent_fill)
+  # 3) The design docs themselves must exist and stay linked.
+  for doc_rel in ['docs/design/README.md','docs/design/PRINCIPLES.md','docs/design/components.md']:
+   check('design-doc:'+Path(doc_rel).name,(ROOT/doc_rel).is_file(),doc_rel)
+  for map_rel in ['docs/design/maps/web.html','docs/design/maps/app.html','docs/design/maps/eda.html']:
+   check('design-map:'+Path(map_rel).name,(ROOT/map_rel).is_file(),map_rel)
+ else:
+  warnings.append({'check':'design-tokens-missing','recovery':'docs/design/tokens.json is the design-system authority'})
+
  result={'result':'PASS' if not errors else 'FAIL','passed_checks':len(passed),'git_candidate_files':len(files),'errors':errors,'warnings':warnings,'checks':passed,'production_access':False,'payload_verification':a.verify_payloads}
  if a.output:
   out=Path(a.output).resolve();assert out.is_relative_to(ROOT);out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')

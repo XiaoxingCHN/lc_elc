@@ -1,0 +1,589 @@
+{
+ "platform": "eda",
+ "note": "由 three-platform-ui-inventory 工作流生成；verify 阶段的争议与遗漏列在 review 里。",
+ "surfaces": [
+  {
+   "actions": [
+    "器件库与库存 → 打开面板到 inventory 页签（1160×800）",
+    "原理图库存 → 打开面板到 bom 页签（1160×800）——仅 sch 编辑器",
+    "连接与账户 → 打开面板到 settings 页签（860×720）",
+    "诊断日志 → 打开面板到 diagnostics 页签（980×760）",
+    "检查更新 → 不开面板，宿主直接查 /lab/api/eda/plugin/latest 并开浏览器"
+   ],
+   "entry": "EDA 顶部菜单「库存联动」；extension.json headerMenus.sch（5 项）与 headerMenus.pcb（4 项）",
+   "evidence": "F:/lc_elc/plugins/jlc-eda/extension.json:25-87; F:/lc_elc/plugins/jlc-eda/src/main/index.js:444-497; F:/lc_elc/plugins/jlc-eda/locales/zh-Hans.json:1-7",
+   "id": "eda-header-menu",
+   "purpose": "扩展唯一的用户入口：把 iframe 面板开到指定页签，或直接触发一次更新检查。",
+   "sections": [
+    "sch 子菜单「库存联动」：器件库与库存 / 原理图库存 / 连接与账户 / 诊断日志 / 检查更新",
+    "pcb 子菜单「库存联动」：器件库与库存 / 连接与账户 / 诊断日志 / 检查更新（无「原理图库存」）"
+   ],
+   "states": [
+    "打开失败 → 宿主 toast「<菜单名>打开失败：<原因>」(main/index.js:449-451)",
+    "检查更新：已是最新 / 有新版本但无下载地址 / 有新版本已开浏览器 / 检查失败 — 4 种宿主 toast (main/index.js:475-491)"
+   ],
+   "title": "库存联动"
+  },
+  {
+   "actions": [
+    "点击页签切换 state.tab 并整页重绘（app.js:668 nav）",
+    "点击「诊断」跳到 diagnostics 页签（app.js:859）"
+   ],
+   "entry": "菜单动作 → main/index.js:404 openTab() → main/panel.js:50 eda.sys_IFrame.openIFrame('/iframe/app.html', w, h, 'labOdooV3Panel')",
+   "evidence": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.html:12-29; F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:777-861; F:/lc_elc/plugins/jlc-eda/src/iframe/app.css:118-160",
+   "id": "eda-panel-shell",
+   "purpose": "所有页签共用的外壳：显示服务器/登录状态、提供 5 个页签的导航、承载单页视图、toast 与模态。",
+   "sections": [
+    "header.app-header：title-block（h1「实验室库存」+ span.version）+ p.status-line + header-actions（button.btn.ghost「诊断」）",
+    "nav.tabs#tabs：5 个 button.tab（role=tab, aria-selected）",
+    "div.banner#banner（hidden，CSS 齐全但代码从不显示——见 inconsistencies）",
+    "main.view#view：当前页签的全部内容",
+    "div.toasts#toasts（aria-live=polite）",
+    "div#modal-root"
+   ],
+   "states": [
+    "初始化中：status-line「正在连接扩展主模块…」/「已连接（messagebus|direct），正在读取配置…」/ view「正在初始化…」",
+    "fatal「无法打开库存面板」三种原因：读不到面板 payload、桥接初始化失败、app.init 失败（app.js:805-815, 821-838）",
+    "status-line 组合：服务器地址 · 用户名 · 密钥认证 | 未登录 | 警告：网络接口不可用（app.js:718-731）",
+    "payload.tab 不在 TABS 里 → 回落到 inventory（app.js:825, 798-800）"
+   ],
+   "title": "实验室库存（面板外壳）"
+  },
+  {
+   "actions": [
+    "输入关键词后回车或点「查询」→ catalog.search（limit 30, cursor 分页）",
+    "分类下拉（自绘 dropdown）→ 立即重查",
+    "勾选「仅看有库存」→ 立即重查",
+    "点卡片（或 Enter/Space）→ catalog.detail 展开详情",
+    "「加载更多」→ 追加下一页",
+    "错误块「重试」"
+   ],
+   "entry": "菜单「库存联动 → 器件库与库存」（sch + pcb 都有）；面板内页签「器件库」（app.js:93）",
+   "evidence": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:867-972 renderInventory(), 974-1011 inventoryCard(), 1013-1065 initializeInventory()/searchInventory()",
+   "id": "eda-inventory",
+   "purpose": "按立创 C 编号 / 型号 / 名称 / 品牌检索器件库，看实验室实时在库与可用数量。",
+   "sections": [
+    "搜索面板：搜索框（type=search）+「仅看有库存」复选框 + 分类下拉 + 「查询」按钮 + 一句说明（无权限/会话失效/网络错误会显示错误，不当作 0 库存）",
+    "错误块（errorBox，带重试）",
+    "器件详情区（点卡片后出现，见 eda-inventory-detail）",
+    "结果面板：标题「查询结果（N）」+「已显示 M 条」+ card-list 卡片网格 + 「加载更多」"
+   ],
+   "states": [
+    "未连接 → loginGate「需要连接实验室库存」+「打开连接设置」按钮（app.js:677-684）",
+    "首次加载「正在加载器件库…」（.empty）",
+    "加载中「查询中…」/「加载中…」（按钮文案）",
+    "空结果「没有匹配的器件。可更换关键词，或取消「仅看有库存」。」",
+    "查询错误 errorBox + 重试",
+    "分类列表拉取失败 → 静默降级为空分类（app.js:1022-1024）",
+    "分页：有 next_cursor 时显示「加载更多」"
+   ],
+   "title": "器件库"
+  },
+  {
+   "actions": [
+    "复制 C 编号（clipboard，失败回退 execCommand）"
+   ],
+   "entry": "无独立路由：在「器件库」页签点任意结果卡片后内联出现在搜索面板下方（app.js:1067 openInventoryDetail）",
+   "evidence": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:1085-1204 renderInventoryDetail(); F:/lc_elc/plugins/jlc-eda/src/iframe/app.css:637-686",
+   "id": "eda-inventory-detail",
+   "purpose": "单个器件的完整追溯：实时数量、库位汇总、袋/批次追溯码、未归还原领用单、最近作业流水。",
+   "sections": [
+    "detail-head：image-box（永远显示文字占位「图片加载中…」/「无图片」，插件刻意不加载图片）+ meta（h2 标题 + chips + kv 型号/品牌封装/分类/item_key/资料库库存 + 「复制 C 编号」）",
+    "grid-3 三个 stat：实时在库 / 实时可用 / 本地档案",
+    "参数表（参数 / 值）",
+    "实时库位汇总表（库位 / 在库 / 可用）",
+    "袋 / 批次追溯表（追溯码 / 在库 / 可用 / 未归还 / 库位 / 批次收货）",
+    "未归还原领用单表（领用单 ID / 袋 / 领用 / 已还 / 未还 / 领用人 / 项目）+ 归还须在网页端或 Flutter 办理的说明",
+    "最近作业流水表（时间 / 袋 ID / 作业 ID / 数量，截 50 条）",
+    "资料链接提示（数据手册 / 来源页，插件不代理外部链接）"
+   ],
+   "states": [
+    "读取中「正在读取器件详情与袋/库位追溯…」",
+    "读取失败 → 「器件详情」面板内 errorBox（无重试按钮）",
+    "多本地档案 → chip.warn「N 个本地档案，禁止自动选第一个」",
+    "仅本地档案 → chip.warn「仅本地档案」",
+    "无库存 → chip「无库存」"
+   ],
+   "title": "器件详情（器件库页签内联区块）"
+  },
+  {
+   "actions": [
+    "切换对比来源下拉（清空上次结果，保留板卡选择）",
+    "选 PCB 板卡下拉（只改选择，不自动读取）",
+    "「重新加载板卡」→ pcb.list",
+    "「读取并对比」→ eda.scan / eda.bom / pcb.bom，再批量 catalog.detail，再 catalog.equivalents + catalog.valueMatch",
+    "「仅刷新库存」→ 只重跑 catalog.detail，不重读 EDA",
+    "「一键出库」→ inventory.outbound dry_run → 确认模态 → 正式提交",
+    "展开/收起「可选替代 N」并勾选候选（唯一入口，绝不自动选）",
+    "勾选无编号分组的值+封装候选",
+    "「复制对比表」（TSV）/「导出 CSV」（带 BOM，失败回退为复制文本）",
+    "出库结果未知时：「原样重试（同一请求号）」/「复制请求号」/「打开 Odoo 请求记账（人工核对）」",
+    "未决出库横幅：「原样重试」/「复制请求号」/「核对后放弃」（模态确认）"
+   ],
+   "entry": "菜单「库存联动 → 原理图库存」（仅 sch 编辑器，extension.json:36-40）；面板内页签「原理图库存」（app.js:94）",
+   "evidence": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:1527-1558 BOM_SOURCES, 1561-1668 renderBomControls(), 1670-1929 renderBom(), 3262-3482 一键出库, 3656-3722 readSelectedPcbBom(), 3724-3764 runBom()",
+   "id": "eda-bom",
+   "purpose": "从原理图或 PCB 制造数据读器件，按立创 C 编号归并后与实验室实时库存对比；缺料行可展开等效候选并手动勾选；可一键按袋出库。",
+   "sections": [
+    "「库存对比」控制面板：对比来源下拉（选中器件 / 当前图页 / 已加载图页 / 当前工程 BOM / PCB BOM）+ 仅 PCB 时出现的板卡下拉 +「重新加载板卡」+ 来源提示 + 三个按钮（仅刷新库存 / 读取并对比 / 一键出库）+ PCB 读取错误块 + 页脚「当前 BOM 来源：…」",
+    "未决出库横幅 pendingOutboundBanner（跨重扫、换来源、关面板持久存在）",
+    "BOM 错误块（带重试）",
+    "警告 notice.warn 列表（EDA 导出告警）",
+    "汇总面板 grid-3 七项 stat：BOM 行数 / 无 C 编号 / 需求总数 / 缺口总数 / 缺料行 / 库存未知行 / 资料库无器件 + 无编号口径说明",
+    "出库通知条 notice（tone 来自 shared/outbound.js）",
+    "出库结果未知时的请求号 + 三按钮块",
+    "出库错误块 / 库存不足表（C 编号 / 需求 / 可用 / 缺口 / 原因）/ 出库成功表（issue_line_id / 袋 / 数量 / 未归还）",
+    "等效候选加载中 / 失败提示（失败不阻塞主表）",
+    "「对比结果」表 9 列：状态 / C 编号 / 名称 / 位号 / 需求 / 可用 / 缺口 / 库位 / 袋；每行下方可插入等效候选子行；表下「复制对比表」「导出 CSV」",
+    "「值 + 封装检索失败」区块（带重试）",
+    "页脚来源统计：来源、器件数、未加入 BOM 数、BOM 标志未知数、时间"
+   ],
+   "states": [
+    "未连接 → loginGate「需要连接实验室库存」",
+    "未读取 → .empty「选择范围后点击「读取并对比」。」",
+    "读取中「正在读取原理图器件并查询 Odoo 实时库存…」/ 按钮「读取中…」/「刷新中…」/「分配中…」",
+    "PCB 板卡列表加载中 / 列表错误（带重试）/ 工程无可读 PCB（notice.warn）",
+    "PCB BOM 读取失败 → 保留上一次对比结果，只加错误块 + 「读取失败不会清空当前对比结果」提示",
+    "读到但无可用器件 → notice.warn「这次读取没有返回任何可用于对比的器件…」",
+    "等效候选加载中 / 失败（不阻塞主表）/ 无候选（「规格不足，无法查询替代料」或「未找到有可用库存的替代料」）/ 依据较弱 chip.weak / 缺参数告警",
+    "已选替代 → 状态列变 chip.ok「已选替代」+ SN",
+    "出库：分配中 / 库存不足未扣减 / 成功 / 需重新确认（RECONFIRM）/ 失败 / 结果未知（UNKNOWN）",
+    "未决出库（持久锁）：一键出库按钮变「先处理未决出库」并禁用"
+   ],
+   "title": "原理图库存"
+  },
+  {
+   "actions": [
+    "「去读取 BOM」→ 跳到 bom 页签",
+    "选项目下拉（两个面板共用同一 m.projectId，改动会清空子板/资料状态并重拉 boards）",
+    "「生成拣货单」→ picks.dispatch（120s 超时）",
+    "「同步全部资料」/「只传整工程备份」/「只传 PCB 资料」→ pcb.archive / pcb.bom / pcb.pnp / pcb.pdf + assets.upload（200s 超时）",
+    "「刷新已存资料」→ projects.assets.list",
+    "勾选「没有匹配时建立子板」→ projects.board_create",
+    "「刷新项目」/「建立项目」→ projects.list / projects.create",
+    "「提交用料单」→ 确认模态 → requisitions.submit（120s 超时）",
+    "未决横幅：「原样重试（同一请求号）」/「复制请求号」/「核对后放弃」（模态确认）"
+   ],
+   "entry": "无菜单入口。只能先从任一菜单打开面板，再点页签「项目用料」（app.js:95）。TABS 有 5 项但 extension.json 只暴露 4 个页签菜单。",
+   "evidence": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:2734-2969 renderMaterials(), 2388-2475 renderPickPanel(), 2024-2124 renderAssetsPanel(), 2477-2539 pickResultSection(), 2971-2996 pendingRequisitionBanner(), 1979-2004 pendingPickBanner(); F:/lc_elc/plugins/jlc-eda/src/tests/package/package.test.js:172-174（页签断言只覆盖 4 个，漏了 materials）",
+   "id": "eda-materials",
+   "purpose": "把「原理图库存」已读取并确认的 BOM 变成单据：生成软预占拣货单、把工程资料备份到服务器项目、提交项目用料单。三者都不扣库存。",
+   "sections": [
+    "「项目用料」标题面板 + 说明（提交只生成单据，不扣库存、不占料、不替代）",
+    "未决用料单横幅 pendingRequisitionBanner / 未决拣货单横幅 pendingPickBanner",
+    "来源 BOM：未读取时「先读取 BOM」面板 +「去读取 BOM」按钮；已读取时 grid-3 三 stat（可提交行 / 需求（单套）/ 未提交行）+ 来源说明 + 跳过行告警 + 「将提交的 BOM 行（单套用量）」表（C 编号 / 名称 / 单套用量 / 位号）",
+    "「拣货方向（生成拣货单）」面板：项目（必选）/ 子板（可选）/ 领取方向单选（需求补领 / 整项目出库）/ 领取方式单选（按袋 / 按实际数量）/ 领用人（可选）+「生成拣货单」+ 说明 + 子板错误块 + 拣货错误块",
+    "拣货通知条 / 结果未知时的请求号 + 重试块 / 「拣货结果」区（拣货单号、状态、过期时间、方向、方式 kv + 袋明细表 + 未覆盖缺口表 + 本轮缺料单）",
+    "「同步工程资料」面板：资料归属子板下拉 + 「没有匹配时建立子板」复选框 + 四个按钮（同步全部资料 / 只传整工程备份 / 只传 PCB 资料 / 刷新已存资料）+ 去重与权限说明 + 错误块 + 「已存资料」表（类型 / 名称 / 大小 / 上传时间）",
+    "资料通知条 + 「资料同步结果」区（逐项 资料 / 结果 / 说明 表）",
+    "「提交用料单」旧入口表单（保留为回退）：刷新项目 / 建立项目 + 项目下拉 / 或新建项目名称 / 计划套数 / 来源标识 / 领用人 / 备注 + 「提交用料单」+ 项目错误块",
+    "用料单通知条 / 结果未知的请求号 + 重试块 / 错误块 / 「用料单已提交」区（单号 / 状态 / 项目 / 套数 kv）"
+   ],
+   "states": [
+    "未连接 → loginGate「需要连接实验室库存」",
+    "尚未读取 BOM → 「先读取 BOM」面板（去读取 BOM 按钮），其余区块仍渲染",
+    "有跳过行 → notice.warn「有 N 行没有可提交的物料身份…已跳过，不会提交」",
+    "项目列表：加载中「刷新中…」/ 错误（带重试）/ 空（「暂无可选项目」）；绝不自动选项目",
+    "子板：读取中「子板读取中…」/ 读取失败（可按项目级继续，带重试）/ 无子板（按项目级拣货）",
+    "拣货：生成中 / 成功 / 结果未知（未决锁）/ 失败；未决时按钮变「先处理未决拣货单」并禁用",
+    "资料同步：同步中「同步中…」/ 部分失败（tone 由 summarizeAssets 决定）/ 完成 / 整工程备份超 32MB 跳过 / PDF 超 16MB 跳过 / 无选中 PCB 跳过 / 已存在去重",
+    "用料单：提交中 / 成功 / 结果未知（未决锁）/ 失败；未决时按钮变「先处理未决用料单」并禁用",
+    "两个未决锁可同时存在（m.pending 与 m.pickPending 各自独立）"
+   ],
+   "title": "项目用料"
+  },
+  {
+   "actions": [
+    "「保存并连接」→ config.save（保存后立刻调 /lab/api/eda/bootstrap 验证密钥；失败不存坏密钥）",
+    "「断开并清除密钥」→ session.disconnect + 清本机 token + 清空所有账号级状态（resetMaterialsForAccount）",
+    "「刷新权限与库位」→ loadBootstrap（inventory.bootstrap + borrowers）"
+   ],
+   "entry": "菜单「库存联动 → 连接与账户」（sch + pcb）；面板内页签「连接设置」（app.js:96）",
+   "evidence": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:3829-3913 renderSettings(), 3915-3949 saveConnection(), 3951-3974 logout(); F:/lc_elc/plugins/jlc-eda/src/main/config.js:11 DEFAULT_SERVER_URL",
+   "id": "eda-settings",
+   "purpose": "填服务器地址与 EDA 密钥（bearer），保存即握手；显示当前会话与服务器返回的权限。",
+   "sections": [
+    "「连接与账户」面板：服务器地址输入 + EDA 密钥输入（type=password，autocomplete=off）+ 说明（密钥由管理员在网页端「管理 → EDA 插件密钥」发放）+「保存并连接」+「断开并清除密钥」(btn.danger)",
+    "错误块 / 成功 notice.ok",
+    "「当前会话」kv：状态 / 服务器 / 用户 / UID",
+    "「权限（服务器返回）」表：一键出库（领用）/ 代他人领用 / 管理员 + 「权限以 Odoo 服务器校验为准；插件不能越权。」",
+    "无 bootstrap 时的「刷新权限与库位」按钮 + 错误块或「正在读取…」/「尚未读取权限。」",
+    "「使用提示」ul.list 三条"
+   ],
+   "states": [
+    "未连接（session.active=false）→ 断开按钮禁用；仍可填表保存",
+    "已保存密钥 → 密钥框占位「已保存；留空则沿用现有密钥」",
+    "未填密钥且未保存过 → VALIDATION_ERROR「请填写 EDA 密钥。没有的话请找库存管理员发放。」",
+    "连接中「连接中…」（两个按钮都禁用）",
+    "连接失败 → errorBox（含 SESSION_EXPIRED / INVALID_CREDENTIALS / NETWORK_OR_CORS 等 hint）",
+    "bootstrap 未读 / 读取中 / 读取失败三种",
+    "密钥失效（SESSION_EXPIRED）→ call() 捕获后置 sessionError 并强制登出（app.js:691-695）"
+   ],
+   "title": "连接设置"
+  },
+  {
+   "actions": [
+    "「刷新」→ diag.logs",
+    "「复制日志」→ clipboard",
+    "「清空」→ diag.clear 后自动重读"
+   ],
+   "entry": "两条路径：面板头部「诊断」按钮（app.html:19, app.js:859）；菜单「库存联动 → 诊断日志」（sch + pcb）；页签「诊断」（app.js:97）",
+   "evidence": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:3980-4046 renderDiagnostics(), 4048-4060 loadDiagnostics(); F:/lc_elc/plugins/jlc-eda/src/main/index.js:387-397",
+   "id": "eda-diagnostics",
+   "purpose": "给管理员排障用：环境能力探测结果、脱敏日志、接口清单。",
+   "sections": [
+    "「诊断」面板 + 脱敏说明（password/token/session_id/cookie/authorization 会脱敏）",
+    "错误块（带重试）",
+    "按钮行：刷新 / 复制日志 / 清空（btn.danger）",
+    "「环境」kv：插件版本 / 服务器+数据库 / 会话 / 认证方式 / 网络接口 / 消息总线 / sys_IFrame / sys_Storage / 原理图器件与选中",
+    "「接口」pre：9 行端点清单（内容已过期，见 inconsistencies）",
+    "「日志」pre：脱敏日志文本"
+   ],
+   "states": [
+    "未读取 → 自动触发 loadDiagnostics（app.js:4045）",
+    "读取中「读取中…」",
+    "读取失败 → errorBox + 重试",
+    "无日志 → pre 显示「（暂无日志）」",
+    "复制/清空按钮在无数据时禁用"
+   ],
+   "title": "诊断"
+  },
+  {
+   "actions": [
+    "主动查一次 /lab/api/eda/plugin/latest（公开端点，不带 Authorization）",
+    "有新版且有地址 → 开系统浏览器下载，并 toast 提示用扩展管理器重新导入"
+   ],
+   "entry": "菜单「库存联动 → 检查更新」（sch + pcb）；main/index.js:470 checkUpdates()。没有任何面板或页签。",
+   "evidence": "F:/lc_elc/plugins/jlc-eda/extension.json:51-55, 79-83; F:/lc_elc/plugins/jlc-eda/src/main/index.js:470-492; F:/lc_elc/plugins/jlc-eda/src/main/update.js:14; F:/lc_elc/plugins/jlc-eda/src/iframe/app.js（全文 0 次出现 update）",
+   "id": "eda-update-check",
+   "purpose": "主动查一次服务器上的插件新版本，有新版就直接开浏览器下载页。",
+   "sections": [
+    "无 UI 区块——纯宿主动作，结果只以 EDA 宿主 toast 呈现"
+   ],
+   "states": [
+    "已是最新 → toast「已是最新版本 v4.5.6。」",
+    "有新版但服务器没登记下载地址 → toast warn",
+    "有新版 → 开浏览器 + toast info",
+    "检查失败 → toast error + logger.error('update.manual_failed')",
+    "另有静默路径：activate() 时 silentUpdateCheck 每个宿主进程查一次，同版本只 toast 一次（main/index.js:157-182, 464-466）"
+   ],
+   "title": "检查更新"
+  }
+ ],
+ "components": [
+  {
+   "name": "app shell (header + tabs + view + toasts + modal-root)",
+   "notes": "唯一在 app.html 里手写的标记；其余全部由 JS 每次 render() 重建（app.js:777 clear(dom.view)）",
+   "role": "面板外壳：标题+版本、状态行、页签条、单一视图容器、toast 容器、模态容器",
+   "variants": [
+    "app-header",
+    "title-block",
+    "status-line",
+    "header-actions",
+    "view"
+   ],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.html:12-29; app.css:118-160 与 885-913（两套）"
+  },
+  {
+   "name": "tab nav",
+   "notes": "TABS 是唯一页签注册表（app.js:92-98）；package.test.js:172-174 只断言 4 个标签存在，漏了 materials",
+   "role": "5 个页签的切换条，role=tab + aria-selected",
+   "variants": [
+    "tab",
+    "tab.active"
+   ],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:699 renderTabs(); app.css:162-191 与 914-950（两套）"
+  },
+  {
+   "name": "panel (section card)",
+   "notes": "app.css 里被声明两次（270 与 957），后者覆盖前者的 padding/border/background",
+   "role": "所有内容区块的容器：毛玻璃底 + hairline + 大圆角 + 投影",
+   "variants": [
+    "panel",
+    "panel + panel（间距）"
+   ],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:646 section(); app.css:270-281 与 957-967（两套）"
+  },
+  {
+   "name": "btn",
+   "notes": "全部按钮只用 class，没有 size 变体在用；.btn.small 定义了但 JS 从不使用",
+   "role": "按钮：默认 / primary / danger / ghost / small",
+   "variants": [
+    "btn",
+    "btn.primary",
+    "btn.danger",
+    "btn.ghost",
+    "btn.small（未使用）",
+    ":disabled"
+   ],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.css:359-406（基础）与 994-1035（玻璃覆盖）"
+  },
+  {
+   "name": "chip",
+   "notes": "CSS 有 .chip.danger 但 JS 只在 BOM 状态里用（app.js:1226）；.chip.weak 只用于等效候选的「依据较弱」",
+   "role": "状态/属性徽标：充足、缺料、库存未知、有库存、无库存、参数数、依据较弱",
+   "variants": [
+    "chip",
+    "chip.ok",
+    "chip.warn",
+    "chip.danger",
+    "chip.weak"
+   ],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:1225 bomStatusChip(); app.css:414-442 与 1063-1088（两套）"
+  },
+  {
+   "name": "card / card-list",
+   "notes": "整卡是 role=button + tabindex=0 + Enter/Space 键盘激活（app.js:980-993）；只用于器件库结果",
+   "role": "器件库结果项：标题、副标题、数量、chips；整卡可点（role=button, tabindex=0）",
+   "variants": [
+    "card",
+    "card-title",
+    "card-sub",
+    "card-foot",
+    "card-list",
+    "qty / qty.zero / qty.short（short 未使用）"
+   ],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:974 inventoryCard(); app.css:444-486 与 1090-1101（两套）"
+  },
+  {
+   "name": "stat + grid-2 / grid-3",
+   "notes": "grid-3 是 auto-fit minmax(180px)，实际装 3 或 7 个 stat 两种数量",
+   "role": "数字指标块；grid-2/grid-3 是仅有的两个栅格",
+   "variants": [
+    "stat",
+    "stat.label",
+    "stat.value",
+    "grid-2",
+    "grid-3"
+   ],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:1206 stat(); app.css:282-309 与 979-992（两套）"
+  },
+  {
+   "name": "table / table-wrap",
+   "notes": "headers 支持 {label, num}；rowAfter 回调用于插入等效候选子行；BOM_COLUMNS=9 常量与表头数手工对齐（app.js:1223）",
+   "role": "所有数据表：sticky 表头、num 右对齐、rowAfter 插入附加行",
+   "variants": [
+    "table-wrap",
+    "th/td.num",
+    "table-wrap.bom-table（固定布局，min-width 900px）"
+   ],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:650 table(); app.css:500-538、539-564（bom-table）、1103-1131（玻璃覆盖）"
+  },
+  {
+   "name": "bom-equivalents sub-row",
+   "notes": "候选勾选框用 .check.bom-equivalent-check；无编号行的候选用 .check + 内联 line-height（app.js:3533），两套样式",
+   "role": "BOM 表每行下方的可展开等效候选区：切换按钮 + 候选行 + 一致/差异说明",
+   "variants": [
+    "bom-equivalents-row",
+    "bom-equivalents",
+    "bom-equivalents-toggle",
+    "bom-equivalent-candidate",
+    "bom-equivalent-row",
+    "bom-equivalent-check",
+    "bom-equivalent-name",
+    "bom-equivalent-note / .warn"
+   ],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:1270 bomEquivalentCandidateLine() / 1312 bomEquivalentsExtraRow(); app.css:566-626"
+  },
+  {
+   "name": "kv (definition list)",
+   "notes": "用于：器件详情属性、拣货结果、用料单结果、当前会话、诊断环境",
+   "role": "键值对展示：两列 grid，dt 用 --muted",
+   "variants": [],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.css:671-686"
+  },
+  {
+   "name": "notice",
+   "notes": "CSS 有 .notice.danger 但 JS 从不生成；JS 生成的 'notice error' 无对应规则（见 inconsistencies）",
+   "role": "行内提示条：左侧色条 + 次级底",
+   "variants": [
+    "notice（accent）",
+    "notice.warn",
+    "notice.danger（JS 从不使用）",
+    "notice.ok（只在玻璃覆盖块里定义，app.css:1156）"
+   ],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.css:696-713（基础）与 1140-1159（玻璃覆盖，含 .ok）"
+  },
+  {
+   "name": "error-box",
+   "notes": "错误码用等宽字体；hint 文案来自 ERROR_HINTS 表（app.js:100-125，25 条）",
+   "role": "错误块：错误码 + 消息 + 可选 hint + 可折叠错误字段 + 可选重试按钮",
+   "variants": [
+    "error-box",
+    ".code",
+    ".msg",
+    ".hint",
+    "details/summary 错误字段",
+    "retry 按钮"
+   ],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:560 errorBox(); app.css:799-822 与 1161-1164（玻璃覆盖）"
+  },
+  {
+   "name": "empty",
+   "notes": "同时被当作 loading 容器用（「正在读取器件库…」也放 .empty，app.js:949）",
+   "role": "空态/加载态占位：虚线边框 + 居中 muted 文字",
+   "variants": [],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.css:628-635"
+  },
+  {
+   "name": "toast",
+   "notes": "与宿主 toast（main/eda.js:60，用 eda.sys_Message.showToastMessage）同名但不同组件、不同 API、两套样式",
+   "role": "面板内右下角浮动提示，4.2s 自动移除",
+   "variants": [
+    "toast（accent）",
+    "toast.error",
+    "toast.warn",
+    "toast.ok"
+   ],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:543 toast(); app.css:715-751 与 1179-1190（玻璃覆盖）"
+  },
+  {
+   "name": "modal / modal-mask (confirmModal)",
+   "notes": "role=dialog + aria-modal + aria-labelledby；焦点陷阱（Tab 循环）、Esc 取消、关闭后还原焦点；用于 4 个不可撤销动作的确认",
+   "role": "确认对话框：标题 + 可滚动 body + 右对齐 取消/确认",
+   "variants": [
+    "modal-mask",
+    "modal",
+    "modal-body（max-height 50vh）",
+    "modal-actions"
+   ],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:581 confirmModal(); app.css:760-797 与 1192-1205（玻璃覆盖）"
+  },
+  {
+   "name": "dropdown (自绘下拉)",
+   "notes": "关闭时机：选项、点外部、Esc、滚动、窗口缩放；列表挂 body 用 fixed 定位避免被 .view 的 overflow 裁掉",
+   "role": "按钮 + fixed 定位列表，替代原生 select（EDA 内嵌 Chromium 原生弹层白底浅灰字）",
+   "variants": [
+    "dd",
+    "dd-btn / :disabled",
+    "dd-label",
+    "dd-caret",
+    "dd-list",
+    "dd-item / :hover / .is-selected",
+    "dd.grow"
+   ],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:1409 dropdown(); app.css:1302-1353"
+  },
+  {
+   "name": "selectBox (option 节点适配器)",
+   "notes": "7 个调用点仍构造 el('option') DOM 节点只为了喂它（app.js:2029/2391/2401/2411/2849/2884/3308）",
+   "role": "把 el('option', {value, selected}, 文案) 节点转成 dropdown 的 {value,label} 数组",
+   "variants": [],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:1504 selectBox()"
+  },
+  {
+   "name": "field (label + control + hint)",
+   "notes": "label 用 flex column；hint 是 .muted span；.check 是它的横向变体（app.css:351）",
+   "role": "表单字段：标签在上、控件在中、muted 提示在下",
+   "variants": [
+    "field",
+    "check（横向复选/单选标签）"
+   ],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:664 field(); app.css:312-318（label）、351-357（.check）"
+  },
+  {
+   "name": "radioField",
+   "notes": "唯一使用 <input type=radio> 的地方；样式全内联（color:var(--muted) / var(--text)、font-size 12/13px），绕开 .check",
+   "role": "一组单选（拣货方向、拣货方式），原生 radio + 横向排列",
+   "variants": [],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:1958 radioField()"
+  },
+  {
+   "name": "pending-outbound banner (未决锁)",
+   "notes": "class 'panel pending-outbound' 在 app.css 里没有任何规则——只有 .panel 生效。三份实现结构完全相同（h2 + 两段说明 + 三个按钮），文案各自手写",
+   "role": "「结果未知」的持久横幅：原样重试（同一请求号）/ 复制请求号 / 核对后放弃",
+   "variants": [
+    "pendingOutboundBanner（出库）",
+    "pendingPickBanner（拣货单）",
+    "pendingRequisitionBanner（用料单）"
+   ],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.js:1357 / 1979 / 2971"
+  },
+  {
+   "name": "image-box / detail-head",
+   "notes": ".image-box img 规则（app.css:654）永远不生效——插件刻意不加载图片（<img> 发不了 Authorization 头，app.js:1088-1090）",
+   "role": "器件详情头：132×132 图片占位框 + 右侧 meta",
+   "variants": [
+    "image-box",
+    "detail-head",
+    "detail-head .meta"
+   ],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.css:637-669 与 1207-1216"
+  },
+  {
+   "name": "footer-note / list / pre / banner / sep / right / nowrap",
+   "notes": "banner 在 app.html:23 有元素、有 4 个 CSS 变体，但 hideBanner() 是唯一触碰它的代码且每次 render 都调用——从未显示。sep/right/nowrap/btn.small/qty.short/.glass 同样是死 CSS",
+   "role": "杂项：页脚来源说明、ul 列表、日志 pre、顶部横幅（未使用）、分隔线（未使用）、右对齐（未使用）、不换行（未使用）",
+   "variants": [],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/iframe/app.css:859-863（footer-note）、687-694（list）、824-836（pre）、193-216 与 1173-1177（banner，死）、845-857（sep/right/nowrap，死）"
+  },
+  {
+   "name": "host toast (sys_Message)",
+   "notes": "与面板内 toast 并存：菜单失败、连接失败、更新检查结果都走这个；面板内业务结果走 app.js 的 toast",
+   "role": "EDA 宿主级 toast，用于菜单动作与更新检查",
+   "variants": [
+    "error",
+    "warn",
+    "info",
+    "success",
+    "question"
+   ],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/main/eda.js:60 toast()"
+  },
+  {
+   "name": "EDA header menu",
+   "notes": "sch 5 项 / pcb 4 项；标题在 locales/zh-Hans.json 与 locales/extensionJson/ 各有一份，en.json 缺 checkUpdates",
+   "role": "扩展在 EDA 顶栏暴露的入口组，sch 与 pcb 两个编辑器各一份",
+   "variants": [
+    "sch.labInventoryMenu（5 项）",
+    "pcb.labInventoryMenuPcb（4 项）"
+   ],
+   "where": "F:/lc_elc/plugins/jlc-eda/extension.json:25-87"
+  },
+  {
+   "name": "panel bridge (host + iframe)",
+   "notes": "面板能力面 = main/index.js:212 dispatch 的 40 个 case；iframe 只调用其中 30 个",
+   "role": "面板与扩展主模块之间的可信通道：nonce 校验 + 两种传输（messagebus / 同源 direct）",
+   "variants": [
+    "installBridge（宿主侧）",
+    "createBridge（iframe 侧）",
+    "mode: messagebus | direct | none"
+   ],
+   "where": "F:/lc_elc/plugins/jlc-eda/src/main/panel.js:115 installBridge(); src/iframe/bridge-client.js:102 createBridge()"
+  }
+ ],
+ "inconsistencies": [
+  "【可达性缺口】TABS 有 5 个页签，extension.json 只给 4 个开了菜单入口：materials（项目用料，app.js:95）没有任何 headerMenus 条目。它只能靠先打开别的面板再点页签到达；而且面板尺寸继承自用户恰好点的那个菜单项（连接与账户 860×720 / 诊断日志 980×760 / 器件库与库存 1160×800，main/index.js:494-497），所以「项目用料」的窗口宽度取决于无关入口。package.test.js:172-174 的页签标签断言也只覆盖 4 个，漏了 materials。",
+  "【可达性缺口】pcb 编辑器的菜单少了「原理图库存」（extension.json:59-86 只有 4 项，sch 有 5 项）。在 PCB 编辑器里无法直接打开 BOM 对比页签，只能打开「器件库与库存」再点页签。",
+  "【可达性缺口】checkUpdates（extension.json:52-55、80-83）没有对应的面板或页签——它是纯宿主动作（main/index.js:470-492），结果只通过 EDA 宿主 toast 呈现。dispatch 里的 update.check / update.open 两个 case（main/index.js:369-385）面板从不调用；app.init 返回的 update 字段（main/index.js:140）app.js 里 0 次引用。",
+  "【命名不一致】同一目的地三套名字：菜单「器件库与库存 / 原理图库存 / 连接与账户 / 诊断日志」（extension.json:33-49）vs 页签「器件库 / 原理图库存 / 连接设置 / 诊断」（app.js:93-97）vs 面板窗口标题（= 菜单名，main/panel.js:51）。package.test.js:170-171 的注释明确说「统一叫连接设置」，但菜单仍叫「连接与账户」。locales/en.json 也只译了 5 个 key，漏 checkUpdates（extension.json:52）。",
+  "【同一组件两套 API】下拉有两个入口：dropdown(options, config)（app.js:1409，直接传 {value,label}）和 selectBox(attrs, optionEls)（app.js:1504，从 el('option') 节点读 .value/.textContent/.selected）。7 个调用点仍在构造永远不会进 DOM 的 <option> 节点（app.js:2029/2391/2401/2411/2849/2884/3308）。",
+  "【严重度词表三套】同一个「错误」在不同组件里叫三个名字：.toast.error（app.css:737）、.chip.danger（app.css:434）、.notice.danger（app.css:710）。而 shared/outbound.js:343,366 / picks.js:266,282 / requisition.js:303,319 都返回 tone:'error'，app.js:1736/2813/2838/2926 直接拼成 class 'notice error'——CSS 里没有 .notice.error 规则，所以「出库失败 / 生成失败 / 提交失败」的通知条渲染成默认的 accent 色，而不是危险色。",
+  "【死 CSS】.notice.danger（app.css:710、1151）从未被 JS 使用；.banner 及其 .error/.warn/.ok 变体（app.css:193-216、1173-1177）从未显示（app.js:551 hideBanner 在每次 render 开头调用，是唯一触碰 #banner 的代码）；.sep、.right、.nowrap、.btn.small、.qty.short、.glass、.image-box img 同样定义了但无人使用。",
+  "【未决锁三份复制】pendingOutboundBanner（app.js:1357）、pendingPickBanner（app.js:1979）、pendingRequisitionBanner（app.js:2971）结构完全相同（h2 + 两段说明 + 「原样重试（同一请求号）」/「复制请求号」/「核对后放弃」三个按钮），文案各自手写；配套的 loadPending*/savePending*（app.js:148/158、184/193、219/228）与 submit*/retry*/discard*（3371/3462/3476、2646/2709/2722、3148/3210/3223）也是三份近似实现。它们共用的 class 'pending-outbound' 在 app.css 里没有任何规则。",
+  "【样式表写了两遍】app.css 先有一整套基础规则（77-856），再有一整套「Liquid-glass overrides」（858 起）覆盖同名选择器：.app-header 124/891、.tabs 162/914、.tab 171/930、.panel 270/957、.stat 294/979、.btn 359/994、.chip 414/1063、.card 450/1090、.table-wrap 534/1103、.notice 696/1140、.error-box 799/1161、.toast 726/1183、.modal 771/1199、.image-box 637/1207。每个组件都有两个真相来源，改动必须同时改两处。",
+  "【间距完全没有 token】app.js 里有 60+ 处内联 style 字面量（margin-top:8px / 10px / 12px、gap:6px / 10px / 16px、justify-content、flex-wrap），app.css 里也没有任何 --space-* 变量。docs/design/tokens.json 定义了 space 1-6（4/8/12/16/24/32px），eda 端一条都没用。",
+  "【圆角字面量】app.css 有 8 个硬编码圆角（8px×8、999px×6、16px×5、18px×4、22px×2、12px×2、26px×1）对应只有 2 个 token（--radius 18px、--radius-sm 12px）。tokens.json 的 radius sm=10px / md=14px 在 app.css 里一次都没出现。",
+  "【字体栈与 tokens.json 不一致】app.css:39-40 用 -apple-system / BlinkMacSystemFont / \"SF Pro Text\" / \"Segoe UI Variable\"；tokens.json font.body 写的是 \"HarmonyOS Sans SC\" / \"PingFang SC\" / \"Microsoft YaHei\"。等宽：app.css:244 用 ui-monospace / SFMono-Regular / Consolas / \"Liberation Mono\"；tokens.json 写 \"Cascadia Mono\" / Consolas。",
+  "【新加的 token 没人用】工作区未提交的 app.css 改动新增了 --text-soft 和 --line-strong（app.css:12-13、54-55），但 var(--text-soft) 和 var(--line-strong) 各出现 0 次；tokens.json 里这两项的 eda 别名还写着 null / 「eda 端目前没有这个 token」。--accent-2 也是定义了两套、引用 0 次。",
+  "【--accent 语义在审计期间被改掉】未提交的 diff 把浅色 --accent 从 #0a84ff（蓝）改成 #517000（深绿）、--primary 从 #3d7a00 改成 #c9ff3f、--accent-soft 从 rgba(10,132,255,.14) 改成 rgba(81,112,0,.1)；深色 --accent 从 #5ea9ff 改成 #c9ff3f。同一批改动里 package.test.js:212-220 也从「允许浅色用 #3d7a00 + 白字」改成「两个主题都必须 #c9ff3f + #0a0d06，且不得出现 --on-primary: #ffffff」。任何引用旧蓝色 accent 的文档/截图都已过期。",
+  "【加载态有三种做法、9 个不同文案】同一个「进行中」概念：(a) .empty 虚线框里放文字（app.js:949「正在读取器件库…」）；(b) .panel.muted 段落（app.js:934「正在读取器件详情与袋/库位追溯…」、1684「正在读取原理图器件并查询 Odoo 实时库存…」）；(c) 按钮文案替换，且各页各写各的：查询中… / 加载中… / 读取中… / 刷新中… / 同步中… / 提交中… / 生成中… / 重试中… / 连接中… / 分配中…。没有共享的 busy 状态或 spinner 组件。",
+  "【grid-3 装 7 个】类名说 3，实际 auto-fit：BOM 汇总塞 7 个 stat（app.js:1707-1717），器件详情 3 个（1123），用料汇总 3 个（2770）。",
+  "【两类替代料选择器样式不同】有 C 编号的等效候选用 .check.bom-equivalent-check（app.js:1283），无 C 编号的值+封装候选用 .check + 内联 line-height:1.7（app.js:3533）；前者展开成整行子表，后者挤在主表「库位」单元格里。两种交互、两种视觉，同一个业务动作。",
+  "【领用人下拉三份】拣货面板（app.js:2410，占位「本人（按提交账号记录）」）、用料单表单（app.js:2883，「本人（服务器按提交账号记录）」）、出库确认模态（app.js:3307，无占位项、无 aria-label）。三处各自构造 option 列表，措辞和可访问性属性都不一致。",
+  "【诊断页「接口」清单已过期】app.js:4028-4038 列的是 /web/session/authenticate、/web/session/get_session_info、/web/session/destroy、/lab/api/catalog/*、/lab/api/inventory/bootstrap、/lab/api/inventory/issue、GET /lab/api/asset?url=...。实际代码只用 /lab/api/eda/* bearer 端点（main/api.js:78-424）和 /lab/api/eda/plugin/latest（main/update.js:14）：没有 session 端点、没有图片代理、没有 /lab/api/catalog/*。这张清单是给人看的唯一接口说明，现在会误导。",
+  "【宿主能力面有一半没有 UI】dispatch 有 40 个 case，iframe 只调用 30 个。面板从不调用：session.connect、inventory.locations、picks.list、picks.detail、picks.cancel、projects.assets.detail、projects.assets.upload、update.check、update.open（inventory.issue 是经 shared/outbound.js:209 间接触达的，不算死）。反向覆盖由 src/tests/unit/dispatch-coverage.test.js 保证，但它只检查「面板调的都有 case」，不检查「有 case 的都被用到」。",
+  "【ui.open 白名单 7 项只用 1 项】main/panel.js:68-76 定义了 bag_list / issue_list / label_open / location_list / operation_list / scan_console / request_log 七个 Odoo 动作，面板只调用 request_log（app.js:1764，且只在出库结果未知时）。其余 6 个没有任何入口。",
+  "【search 输入框没被主题覆盖】器件库搜索框是 type:'search'（app.js:875），但 app.css 的玻璃输入规则只覆盖 text/password/number/select/textarea（1038-1043、1258-1263），它退回基础 input 规则（app.css:320），在深色下底色与其它输入框不同。",
+  "【toast 两套并存】面板内 toast（app.js:543 + app.css:726/1183）和宿主 toast（main/eda.js:60，走 eda.sys_Message.showToastMessage）。菜单失败、连接失败、更新检查用后者；业务结果用前者。同名、不同组件、不同 API、不同样式。",
+  "【两张「筛选/选择」栅格用了不同类】器件库搜索行用 .row + .grow（app.js:911-924），BOM 控制行用 .row + field()（app.js:1615-1626），而 field() 的 label 是 flex column——同一个「一行控件」在两页的结构不同。"
+ ],
+ "tokenUsage": "Colour and spacing are applied in three different ways, none of them fully tokenised.\n\n1) Colour: two token blocks in :root — light (app.css:5-43) and a `@media (prefers-color-scheme: dark)` override (app.css:45-75). 25 tokens total; usage counts in the stylesheet: --line 28, --danger 19, --muted 18, --panel-2 17, --warn 15, --glass-edge 14, --accent 14, --panel 13, --text 13, --ok 9, --shadow 8, --glass-strong 7, --primary 5, --shadow-soft 5, --radius 5, --primary-hover 3, --accent-soft 3, --chip 3, --on-primary 2, --radius-sm 2, --blur 2, --bg 1, --glass 1, --dd-bg 1, --accent-2 0. Hex literals appear only inside the two token blocks (22 occurrences, all at app.css:7-70) — that part is clean. But 61 raw rgba() literals sit in component rules, and the dark branch re-declares glass values as raw rgba instead of through a token.\n\n2) Spacing: not tokenised at all. No --space-* variables exist in app.css, although docs/design/tokens.json defines a 6-step space scale (4/8/12/16/24/32px). Spacing is 60+ inline `style:` string literals in app.js (`margin-top:8px`, `margin-top:10px`, `margin-top:12px`, `gap:6px`, `gap:10px`, `gap:16px`, `justify-content:space-between`, `flex-wrap:wrap`) plus hard-coded padding/gap in CSS (.panel 14px then 20px 22px, .btn 8px 12px then 8px 16px, .stat 10px 12px then 14px 16px, .view 14px 18px 24px then 2px 2px 8px).\n\n3) Radius: only 2 tokens (--radius 18px, --radius-sm 12px) against 8 distinct hard-coded values (8px ×8, 999px ×6, 16px ×5, 18px ×4, 22px ×2, 12px ×2, 26px ×1). tokens.json's radius scale (sm 10px / md 14px / lg 18px) is not reflected: 10px and 14px never appear.\n\n4) Typography: font-family and 13px base are set once on :root (app.css:39-41); sizes elsewhere are literals (11/12/12.5/13/15/17/18/19/21px) with no size tokens. --muted is used as the de-facto \"secondary text\" token (18 uses) — there is no text-soft equivalent in use.\n\n5) Dead tokens: --accent-2 (0 uses, both branches), and the two tokens added by the uncommitted working-tree change — --text-soft (app.css:12, 54) and --line-strong (app.css:13, 55) — are also 0 uses. tokens.json still records eda's alias for both as null.\n\n6) The uncommitted app.css change is a semantic break, not a rename: light --accent goes #0a84ff → #517000, light --primary #3d7a00 → #c9ff3f, light --on-primary #ffffff → #0a0d06, light --accent-soft rgba(10,132,255,.14) → rgba(81,112,0,.1), dark --accent #5ea9ff → #c9ff3f, dark --accent-2 #8cc4ff → #d9ff6b, dark --accent-soft rgba(94,169,255,.2) → rgba(201,255,63,.14). Light mode therefore changes from blue links/focus rings with a dark-green primary button to green links/focus rings with a lime primary button; package.test.js:212-220 was updated in the same change to forbid any `--on-primary: #ffffff`.",
+ "review": {
+  "disputed": [],
+  "missing": [],
+  "wrongInconsistencies": [],
+  "verified": false,
+  "note": "复核阶段因 API 额度用尽未执行；本清点只用了一次 pass，未做对抗性核对"
+ }
+}

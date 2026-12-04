@@ -127,14 +127,14 @@ ThemeData buildGlassTheme(Brightness brightness) {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       hintStyle: TextStyle(color: p.muted),
       labelStyle: TextStyle(color: p.textSoft),
-      floatingLabelStyle: TextStyle(color: p.accent),
+      floatingLabelStyle: TextStyle(color: p.accentInk),
       prefixIconColor: p.muted,
       suffixIconColor: p.muted,
       border: fieldBorder,
       enabledBorder: fieldBorder,
       focusedBorder: OutlineInputBorder(
         borderRadius: fieldRadius,
-        borderSide: BorderSide(color: p.accent, width: 1),
+        borderSide: BorderSide(color: p.accentInk, width: 1),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: fieldRadius,
@@ -177,7 +177,7 @@ ThemeData buildGlassTheme(Brightness brightness) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: p.accent,
+        foregroundColor: p.accentInk,
         minimumSize: const Size(44, 44),
         shape: RoundedRectangleBorder(borderRadius: fieldRadius),
       ),
@@ -243,7 +243,7 @@ ThemeData buildGlassTheme(Brightness brightness) {
     snackBarTheme: SnackBarThemeData(
       backgroundColor: p.panelStrong,
       contentTextStyle: TextStyle(color: p.text, fontSize: 14),
-      actionTextColor: p.accent,
+      actionTextColor: p.accentInk,
       behavior: SnackBarBehavior.floating,
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -304,9 +304,9 @@ ThemeData buildGlassTheme(Brightness brightness) {
       crossAxisMargin: 2,
     ),
     textSelectionTheme: TextSelectionThemeData(
-      cursorColor: p.accent,
+      cursorColor: p.accentInk,
       selectionColor: p.accentSoft,
-      selectionHandleColor: p.accent,
+      selectionHandleColor: p.accentInk,
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(

@@ -68,16 +68,24 @@ void main() {
         expect(contrast(palette.onAccent, fill), greaterThanOrEqualTo(4.5));
       });
 
-      test('$name: onSurface text would NOT be legible on that fill', () {
-        // This is the exact combination the 作业 cards shipped with, and why
-        // they were unreadable. Pinned so nobody re-introduces it.
+      test('$name: a prominent accent fill must be paired with onAccent', () {
+        // The 作业 cards shipped with onSurface text on the accent fill and were
+        // unreadable. The rule that fixes it is "pair the fill with onAccent",
+        // not "onSurface is always illegible there": on the light theme the lime
+        // is bright enough that dark body text happens to reach 15.5:1, while on
+        // dark it measures 1.21:1. Pinning "always illegible" would fail on a
+        // theme that is merely accidental, and would stop catching the real bug.
         final fill = composite(
           palette.accent,
           palette.glassFillProminent,
           palette.backdrop,
         );
-        expect(contrast(palette.text, fill), lessThan(4.5),
-            reason: 'this is why a prominent card may never use onSurface text');
+        expect(contrast(palette.onAccent, fill), greaterThanOrEqualTo(4.5),
+            reason: 'onAccent is the only text colour guaranteed legible on the fill');
+        if (palette.brightness == Brightness.dark) {
+          expect(contrast(palette.text, fill), lessThan(4.5),
+              reason: 'on the dark theme body text on the lime fill is 1.21:1');
+        }
       });
     }
   });

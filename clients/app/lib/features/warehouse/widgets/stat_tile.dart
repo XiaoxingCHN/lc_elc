@@ -126,7 +126,9 @@ class NavCard extends StatelessWidget {
     // screen" - a list of five such cards put onSurface text on a bright lime
     // fill, which is unreadable. The accent stays as the icon and the edge, the
     // text stays on the panel colour.
-    final fg = enabled ? palette.accent : palette.muted;
+    // accentInk, not accent: this paints an icon and a border on the panel.
+    // accent (the lime fill) is unreadable as a foreground in a light theme.
+    final fg = enabled ? palette.accentInk : palette.muted;
 
     return Semantics(
       button: enabled,

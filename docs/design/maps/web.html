@@ -1,0 +1,484 @@
+<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>力创库存系统 · 网页端功能地图</title>
+<style>
+:root{
+  --bg:#070809; --bg-soft:#0b0d10; --panel:#111418; --panel-2:#161a20;
+  --text:#f2f4ee; --muted:#9aa199; --line:rgba(242,244,238,.12);
+  --line-strong:rgba(242,244,238,.26);
+  --lime-ink:#c9ff3f; --lime-soft:rgba(201,255,63,.14);
+  --red:#ff4b3e; --gold:#d9b46a; --success:#7fe7b0;
+  --radius-sm:10px; --radius-md:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font-family:"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1400px;margin:0 auto;padding:32px 28px 64px}
+header{margin-bottom:28px}
+h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.02em}
+h1 .v{color:var(--lime-ink);font-weight:500;font-size:15px;margin-left:12px}
+.sub{margin:8px 0 0;color:var(--muted);font-size:13px;max-width:980px}
+.kpis{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.kpi{border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 14px;
+  background:var(--panel);font-size:12.5px;color:var(--muted)}
+.kpi b{color:var(--text);font-size:17px;font-weight:650;margin-right:6px}
+h2{margin:34px 0 14px;font-size:17px;font-weight:650;letter-spacing:.03em;
+  padding-bottom:8px;border-bottom:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:16px}
+.card{border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel);
+  padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.card h3{margin:0;font-size:15px;font-weight:650;display:flex;align-items:baseline;gap:8px;
+  flex-wrap:wrap}
+.card h3 .id{font-family:"Cascadia Mono",Consolas,monospace;font-size:11px;color:var(--muted);
+  font-weight:400}
+.entry{font-family:"Cascadia Mono",Consolas,monospace;font-size:11.5px;color:var(--lime-ink);
+  background:var(--lime-soft);border-radius:6px;padding:3px 8px;display:inline-block;
+  word-break:break-all}
+.purpose{margin:0;color:var(--muted);font-size:13px}
+.row{display:flex;gap:8px;align-items:baseline;font-size:12.5px}
+.row .k{flex:0 0 42px;color:var(--muted);font-size:11.5px;letter-spacing:.04em}
+.row .v{flex:1;display:flex;flex-wrap:wrap;gap:5px}
+.tag{border:1px solid var(--line-strong);border-radius:999px;padding:1px 9px;font-size:11.5px;
+  color:var(--text);background:var(--panel-2);white-space:nowrap}
+.tag.s{border-color:rgba(127,231,176,.4);color:var(--success)}
+.tag.w{border-color:rgba(217,180,106,.4);color:var(--gold)}
+.tag.d{border-color:rgba(255,75,62,.4);color:var(--red)}
+.src{font-family:"Cascadia Mono",Consolas,monospace;font-size:10.5px;color:var(--muted);
+  word-break:break-all;opacity:.8}
+.comp{border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--bg-soft);
+  padding:10px 13px;margin-bottom:9px}
+.comp b{font-size:13px}
+.comp .role{color:var(--muted);font-size:12.5px;margin-top:3px}
+.comp .where{font-family:"Cascadia Mono",Consolas,monospace;font-size:10.5px;color:var(--muted);
+  margin-top:4px;word-break:break-all;opacity:.8}
+ul.inc{margin:0;padding-left:20px;color:var(--muted);font-size:12.5px;line-height:1.75}
+ul.inc li{margin-bottom:6px}
+ul.inc li b{color:var(--text);font-weight:600}
+.foot{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);
+  font-size:12px}
+.warn{border:1px solid rgba(217,180,106,.4);border-radius:var(--radius-sm);
+  background:rgba(217,180,106,.07);padding:12px 15px;margin-top:14px;font-size:12.5px;
+  color:var(--text)}
+.warn b{color:var(--gold)}
+</style></head><body><div class="wrap">
+<header><h1>网页端功能地图<span class="v">lab_team_web 19.0.1.3.8</span></h1>
+<p class="sub">由 <code>docs/design/inventory-web.json</code> 生成。每张卡片是一个界面：入口、用途、区块、动作、状态。设计 token 见 <code>docs/design/tokens.json</code>，硬规则见 <code>docs/design/PRINCIPLES.md</code>。</p>
+<div class="kpis">
+<div class="kpi"><b>21</b>界面</div>
+<div class="kpi"><b>34</b>组件</div>
+<div class="kpi"><b>21</b>已知不一致</div>
+</div>
+<div class="warn"><b>本份清点未做对抗性复核</b>（复核阶段因 API 额度用尽未执行）。界面/组件的条目只用了一次遍历得出；引用前请按 <code>file:line</code> 抽查。</div>
+</header>
+<h2>界面（21）</h2><div class="grid">
+<div class="card">
+<h3>欢迎页 (lc_page_title=&#x27;欢迎&#x27;, template lab_team_web.page_welcome)<span class="id">web-welcome</span></h3>
+<div><span class="entry">/team, /team/ — also served at / on a configured management Host (controllers/common.py:375-393 current_base, models/ir_http.py). Route: controllers/pages.py:130-134 (auth=&#x27;public&#x27;, sitemap=False).</span></div>
+<p class="purpose">Public landing page: brand hero plus a permission-filtered grid of entry cards that route into the warehouse and the workflow pages.</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag ">lc-hero: kicker &#x27;TEAM WAREHOUSE&#x27;, h1 &#x27;热爱我的热爱&#x27; (lime accent on 热爱), lead paragraph, CTA row</span><span class="tag ">lc-entries: lc-card-grid of entry cards, each with title + desc + 打开 link, rendered from l</span><span class="tag ">lc-note: &#x27;用实验室系统账号登录…&#x27; footnote</span><span class="tag ">Shell: lc-header (brand, account area), lc-rail nav (only 登录 when anonymous), lc-footer</span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag ">Click 登录 (anonymous) or 进入仓库 (authenticated) — the only two CTA states</span><span class="tag ">Click 打开 on any available entry card to jump to that page</span><span class="tag ">Click the brand link in the header to return here</span><span class="tag ">Open/close the nav drawer on narrow screens</span><span class="tag ">Submit the logout form (native POST + CSRF)</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag ">anonymous: nav collapses to a single 登录 item (common.py:475-481), CTA is 登录, entry grid is</span><span class="tag ">authenticated with can_catalog: 器件资料 card available</span><span class="tag d">authenticated without can_catalog: 器件资料 card rendered with state=&#x27;denied&#x27;, no href, link t</span><span class="tag ">authenticated without can_lab: 库存作业 card denied (common.py:700-704)</span><span class="tag ">labels card only when can_manage_labels (common.py:706-711)</span><span class="tag ">No loading / no error state: fully server-rendered, no JS data fetch</span><span class="tag ">Dead branch: lc-card-planned / 未开放 is styled (team.css:469-478) and branched on in the tem</span></span></div>
+<div class="src">controllers/pages.py:130-134; views/pages.xml:117-152; controllers/common.py:658-711 (site_entries)</div>
+</div>
+<div class="card">
+<h3>登录 (lc_page_title=&#x27;登录&#x27;, template lab_team_web.page_login)<span class="id">web-login</span></h3>
+<div><span class="entry">/team/login and root alias /login (both GET and POST). Route: controllers/pages.py:137-157. root_aliases=0 makes /login return a real 404 (common.py:396-411).</span></div>
+<p class="purpose">Site-local sign-in that reuses Odoo&#x27;s native /web/session/authenticate so the address bar never enters /odoo, then returns the user to the page they asked for.</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag ">lc-auth-card: h1 登录, description, lc-form#lc-login-form with hidden next + csrf_token, 账号 </span><span class="tag ">noscript alert: &#x27;登录需要启用 JavaScript。当前不会提交账号密码。&#x27;</span><span class="tag ">lc-auth-side aside: 说明 list of three rules</span><span class="tag ">lc-note: &#x27;日常流程使用本页面；管理员维护入口另行提供。&#x27;</span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag ">Submit login + password (JS calls /web/session/authenticate, then location.assign(safeNext</span><span class="tag ">Already-logged-in users are 303-redirected to the normalized next target before the form r</span><span class="tag ">Without JS the form POSTs back to this page and re-renders without echoing any field</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag w">Loading: submit button ships disabled with text &#x27;正在加载…&#x27; and type=button; team.js:314-318 f</span><span class="tag ">Submitting: aria-busy=true on form, button disabled, label &#x27;登录中…&#x27; (team.js:223-230)</span><span class="tag ">Validation error: &#x27;请输入用户名。&#x27; / &#x27;请输入密码。&#x27; with focus moved to the offending input (team.js:26</span><span class="tag ">Auth error: Odoo error.data.message normalised to &#x27;账号或密码不正确，请重试。&#x27;; password field cleared </span><span class="tag d">Network/HTTP error: postJson maps 401/403 and non-JSON (session-expired HTML) to &#x27;登录状态已失效，</span><span class="tag ">No-JS: noscript alert, form POSTs back to itself and re-renders with no field echo</span><span class="tag ">Not-found: /login returns request.not_found() when root_aliases=0 and the host is not a ma</span></span></div>
+<div class="src">controllers/pages.py:137-157; views/pages.xml:155-200; static/src/js/team.js:200-319</div>
+</div>
+<div class="card">
+<h3>仓库 (lc_page_title=&#x27;仓库&#x27;, template lab_team_web.page_lab)<span class="id">web-lab</span></h3>
+<div><span class="entry">/team/lab and root alias /lab. Route: controllers/pages.py:177-233.</span></div>
+<p class="purpose">Catalogue search over lab.catalog.item.search_unified, merged client-side with a live LCSC supplier search by C code; local identity and quantity always win.</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag w">lc-sidebar: 分类 title + lc-cats list (全部分类 + indented categories with product_count, paddin</span><span class="tag ">lc-searchbar: search input (placeholder &#x27;C 编号 / 型号 (MPN) / 名称 / 品牌，回车检索&#x27;), 只看有库存 checkbox,</span><span class="tag ">lc-results-meta: &#x27;共 N 件&#x27; plus 只看有库存 / 关键词 suffixes (rebuilt by JS)</span><span class="tag ">lc-grid of lc-item cards: image or 无图 placeholder, catalog_code, name, MPN·brand·package m</span><span class="tag ">lc-empty: &#x27;没有匹配的器件，试试其他关键词或调整筛选条件。&#x27;</span><span class="tag w">#lc-more 加载更多 button (only when a next cursor exists)</span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag ">Type in the search box — 450ms debounced search with IME composition awareness (team.js:10</span><span class="tag ">Press Enter / click 检索 — immediate search with pushState</span><span class="tag ">Toggle 只看有库存 — immediate search with pushState</span><span class="tag ">Click a category in the sidebar — immediate search, links also rewritten so Ctrl/middle-cl</span><span class="tag w">Click 加载更多 — cursor pagination, appends deduped by item_key</span><span class="tag ">Browser back/forward — popstate re-queries from the URL</span><span class="tag ">Click a card — local items go to /lab/items/&lt;key&gt;; supplier-only rows open the LCSC source</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag ">Server-rendered first paint from search_unified; lc_is_empty drives the empty block (pages</span><span class="tag ">Server error (AccessError/UserError → error_message(&#x27;FORBIDDEN&#x27;); anything else → &#x27;INTERNA</span><span class="tag w">Loading: #lc-results.is-loading + aria-busy, .lc-loading block, 加载更多 becomes &#x27;加载中…&#x27; and di</span><span class="tag ">Race control: sequence number + AbortController; stale responses are dropped, and only the</span><span class="tag ">Search failure keeps existing cards — never clears the grid (team.js:972-974, documented a</span><span class="tag d">Supplier merge states shown in .lc-supplier-status: &#x27;正在合并立创资料…&#x27; / &#x27;立创暂时不可用，当前只显示本地结果&#x27; / &#x27;立</span><span class="tag ">Supplier-only rows suppressed under 只看有库存 because they are not lab stock (team.js:750-784)</span><span class="tag ">Broken image → replaced with .lc-item-noimg 无图 placeholder, never a fake image (team.js:32</span><span class="tag ">Anonymous → 303 to /login?next=…; no catalog role → 403 page_denied &#x27;no_catalog_role&#x27; (pag</span><span class="tag ">Not-found: /lab returns 404 when root_aliases=0 (pages.py:180-181)</span></span></div>
+<div class="src">controllers/pages.py:177-233; views/pages.xml:203-301; static/src/js/team.js:360-1112</div>
+</div>
+<div class="card">
+<h3>器件详情 (lc_page_title=&#x27;器件详情&#x27;, template lab_team_web.page_detail)<span class="id">web-item-detail</span></h3>
+<div><span class="entry">/team/lab/items/&lt;item_key&gt; and root alias /lab/items/&lt;item_key&gt;. Route: controllers/pages.py:236-284.</span></div>
+<p class="purpose">Single-component read view from lab.catalog.item.detail: identity, lab stock, parameters, per-location stock, physical bags, outstanding issues and documents.</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag ">lc-detail-head: ← 返回仓库 link + catalog_code</span><span class="tag ">data-lc-slot=local-only-note: &#x27;这个 C 编号还没有从立创抓取资料…&#x27; (only when item.local_only)</span><span class="tag ">lc-detail-main: media (image or 无图) + info (title, MPN·brand·package sub, lc-stock-badge &#x27;</span><span class="tag ">lc-section 参数: lc-kv dl, or note &#x27;该器件没有已导入的参数。&#x27;</span><span class="tag ">lc-section 实验室库存分布: lc-table 库位/数量/可用, or &#x27;当前没有内部库位库存。&#x27;</span><span class="tag ">lc-section 实物袋: lc-table 追溯码/数量/未归还/入库日期, or &#x27;没有实物袋记录。&#x27;</span><span class="tag ">lc-section 未归还领用: lc-table 领用单/数量/已还/未还/领用人, or &#x27;没有未归还领用。&#x27;</span><span class="tag ">lc-section 资料: lc-files list; entries failing the URL whitelist render as plain text with </span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag ">Click ← 返回仓库</span><span class="tag ">Click a 资料 link (external links open in a new tab with rel=noopener noreferrer)</span><span class="tag ">Scroll only — no JS data fetch, no writes</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag ">local_only: explicit note that the missing part is the LCSC fetch, not the component</span><span class="tag ">Per-section empty notes (four distinct strings)</span><span class="tag ">No image → lc-item-noimg placeholder; broken image replaced by JS fallback (team.js:337-35</span><span class="tag ">400 invalid_item_key → page_denied with &#x27;器件标识不合法&#x27; + &#x27;合法形式为 lcsc:C123（C 加数字）或 lab:42（本地档案 i</span><span class="tag ">404 item_not_found → page_denied &#x27;页面不存在&#x27; (pages.py:260-261)</span><span class="tag ">Backend error → separate page_detail_error template rendered with HTTP 200: &#x27;暂时无法显示器件&#x27; + a</span><span class="tag ">Anonymous → 303 to login; no catalog role → 403</span><span class="tag ">Dead CSS: .lc-stock-badge.is-empty is styled (team.css:1196) but nothing ever sets it</span></span></div>
+<div class="src">controllers/pages.py:236-284; views/pages.xml:304-450</div>
+</div>
+<div class="card">
+<h3>无权限 / 找不到 (template lab_team_web.page_denied)<span class="id">web-denied</span></h3>
+<div><span class="entry">Not a route — rendered by render_denied() from any guarded route. controllers/common.py:729-749. Call sites: pages.py:66,246,261; workflow_pages.py:171,173,175,240; legacy_entries.py:266.</span></div>
+<p class="purpose">Single shared error page for 400 invalid identifier, 403 missing role and 404 not-found, each with its own copy.</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag ">lc-error-page: reason-specific h1 + lead when lc_denied_title is set, otherwise a generic </span><span class="tag ">lc-actions: 返回仓库 (primary) + 回到首页 (outline)</span><span class="tag ">Full shell including the nav rail</span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag ">Click 返回仓库 / 回到首页</span><span class="tag ">Open/close the nav drawer</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag ">403 no_lab_role: &#x27;需要实验室库存权限&#x27; + how to get the group (common.py:230-231)</span><span class="tag ">403 manager_only: &#x27;仅库存管理员可用&#x27; (common.py:232-233)</span><span class="tag ">403 no_catalog_role: &#x27;需要器件资料权限&#x27; (common.py:234-235)</span><span class="tag ">403 generic FORBIDDEN: &#x27;没有访问权限&#x27; + &#x27;当前账号没有实验室库存或器件库权限…&#x27;</span><span class="tag ">400 INVALID_REQUEST: &#x27;器件标识不合法&#x27; + accepted forms</span><span class="tag ">404 NOT_FOUND: &#x27;页面不存在&#x27; + &#x27;链接可能已失效，或者该器件已经不在资料库中。&#x27; (also used for bag_not_found)</span><span class="tag ">Nav highlight is always empty (render_denied defaults active_page=&#x27;&#x27;) so no rail item is m</span></span></div>
+<div class="src">controllers/common.py:729-749; views/pages.xml:465-490; controllers/workflow_pages.py:165-176</div>
+</div>
+<div class="card">
+<h3>采购入库 (page_id=receipts, template lab_team_web.workflow_receipt_receipts)<span class="id">web-receipts</span></h3>
+<div><span class="entry">/team/lab/receipts and /lab/receipts. Route: controllers/workflow_pages.py:217-220. need=&#x27;lab&#x27;.</span></div>
+<p class="purpose">Two-phase inbound: build pending bags and print trace labels (no stock change), then scan the bag, choose a location and confirm (the only step that moves stock).</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag ">lc-note intro: &#x27;建袋与打印标签不增加库存；只有「扫码上架 → 选库位 → 确认入库」才产生真实入库移动。&#x27;</span><span class="tag ">lc-tabs: ① 建袋与打印 / ② 扫码上架</span><span class="tag ">data-readonly-note hint for read-only roles</span><span class="tag ">noscript alert</span><span class="tag w">Panel prepare: 待入库袋 head + count; lc-lock banners (create / material / update); 料号 combobo</span><span class="tag w">Panel shelve: scan input + 解析待入库袋; lc-receipt-shelve with 袋事实 kv, 库位推荐 list, pending-confi</span><span class="tag ">Hidden lc-label-pdf form (csrf_token + kind/ids/copies/width_mm/height_mm/margin_mm/gap_mm</span><span class="tag ">Related-pages hint: 扫码 · 实物袋 · 标签中心</span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag ">Tab ① 建袋与打印 / ② 扫码上架 — full ARIA tablist with roving tabindex and arrow/Home/End keys (rec</span><span class="tag ">Type a part number or keyword → LC.combobox type-ahead suggestions; 解析料号 button; 重新选择 to c</span><span class="tag ">Pick a local archive from the 本地档案 select (mandatory when a C code has several)</span><span class="tag w">Submit 建待入库袋（不增库存） with 每袋数量 / 袋数 / 备注</span><span class="tag w">Expand 料号还没有本地档案？新建器件档案 and submit 建档并建待入库袋（不增库存）</span><span class="tag w">全选可打印 / 清空选择 / set 每袋份数 / 试算排版 / 下载 A4 标签 PDF (real form POST to /lab/labels/pdf, target=_</span><span class="tag w">Filter the pending table by 追溯码/名称/型号/封装/SN and by 状态 (待入库/全部/已入库/已取消)</span><span class="tag w">Per-row 打印 and 取消; 加载更多待入库袋</span><span class="tag w">Tab ②: scan or paste a LABB: code (Enter resolves) → 解析待入库袋; pick a recommended or manual </span><span class="tag ">After success: 继续扫码上架 / 查看袋追溯 / 打印该袋标签</span><span class="tag ">Pending-lock banner: 用原内容重试 / 已核对：上次没有建袋 / 已核对：上次已建袋</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag ">Read-only (no can_receipt): write containers hidden, readonly note shown, print-pending bu</span><span class="tag ">Loading per area: data-lc-loading=pending/resolve/confirm</span><span class="tag ">Error per area: data-lc-error=pending/resolve/confirm/print as lc-alert-error</span><span class="tag w">Empty pending list: &#x27;还没有待入库袋。先在上方选择料号并建袋；建袋不会增加库存。&#x27;</span><span class="tag ">Ambiguous material: multiple local archives force an explicit select; indistinguishable ar</span><span class="tag ">Search permission denied: persistent hint &#x27;当前账号没有器件资料检索权限…&#x27; that does not disappear when t</span><span class="tag ">Parameter index not ready: persistent hint &#x27;参数索引尚未就绪…&#x27; (receipts.js:2006-2014)</span><span class="tag ">Zero local results + fetchable keyword: lc-fetch-panel of LCSC candidates; fetch only happ</span><span class="tag ">Pending submission lock (4 scopes: receipts/create, receipts/create-material, receipts/con</span><span class="tag d">Offline: status &#x27;unknown&#x27; &#x27;当前浏览器处于离线状态：所有提交都会失败或结果未知…&#x27;; cleared on the online event</span><span class="tag ">Deep links: ?tab=shelve|2 + ?scan=/?raw= auto-resolves; ?item_key= / ?q= prefill the mater</span><span class="tag ">Anonymous → 303 login; no lab role → 403 no_lab_role</span></span></div>
+<div class="src">controllers/workflow_pages.py:217-220; views/workflow_receipt.xml:33-504; static/src/js/pages/receipts.js (2114-2150 register, 26-31 LOCKS, 1549-1580 wireTabs)</div>
+</div>
+<div class="card">
+<h3>扫码 (page_id=scan, template lab_team_web.workflow_receipt_scan)<span class="id">web-scan</span></h3>
+<div><span class="entry">/team/scan and /scan. Route: controllers/workflow_pages.py:223-228 (extra lc_scan_raw from ?raw= or ?scan=). need=&#x27;lab&#x27;. Old /lab/scan is 303&#x27;d here by lab_workflow, not by this module.</span></div>
+<p class="purpose">Read-only resolver for LABB: bag codes, LABL: location codes, C numbers, material SNs and LCSC factory-bag QR payloads; renders the facts and offers the next action.</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag ">lc-note intro listing the recognised prefixes and &#x27;本页只读，不直接改库存。&#x27;</span><span class="tag ">lc-scanrow: 扫码 / 输入编码 input + 解析 + 打开摄像头 buttons</span><span class="tag ">lc-hint camera note (BarcodeDetector + secure-origin requirement)</span><span class="tag ">lc-camera block: video preview + 关闭摄像头 + status line (hidden by default)</span><span class="tag ">lc-loading 解析中… + lc-alert-error resolve</span><span class="tag ">lc-empty result: &#x27;还没有扫码结果…&#x27;</span><span class="tag ">lc-scan-result: 解析结果 panel (kind badge + kv 原始内容/规范结果/说明 + action holder); 同一编号的本地档案 candi</span><span class="tag ">lc-hint listing all recognisable prefixes</span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag ">Scan with a hardware scanner (Enter resolves) or paste a code and click 解析</span><span class="tag ">打开摄像头 / 关闭摄像头 for BarcodeDetector QR scanning</span><span class="tag w">Click the result action links, which are permission-gated: 打开袋追溯, 按袋领用 (can_issue), 归还该袋 (</span><span class="tag w">Select a candidate archive radio then 用所选档案去建待入库袋</span><span class="tag ">Click a 追溯码 in either bags table to open the bag trace page</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag ">Initial: empty-result message shown, all result panels hidden (scan.js:514-515)</span><span class="tag ">Loading: data-lc-loading=resolve; error: data-lc-error=resolve</span><span class="tag ">Unrecognised code (VALIDATION_ERROR with fields.raw=&#x27;unknown&#x27;): result areas cleared, empt</span><span class="tag ">PRECONDITION_FAILED (scanned an un-received or cancelled pending bag): result panel shown </span><span class="tag ">NOT_FOUND: &#x27;找不到对应记录：可能已删除或不属于当前公司。&#x27; (scan.js:328-331)</span><span class="tag ">Other failures: status error with a retry callback (scan.js:332-333)</span><span class="tag w">Ambiguous C code: candidates table of SN/名称/型号/封装 with radios; 用所选档案去建待入库袋 stays disabled </span><span class="tag d">Camera unsupported: toggle disabled + relabelled &#x27;摄像头不可用&#x27; and an error-toned note; scanner</span><span class="tag ">Location result: 该库位的实物袋 table with its own loading state, count and empty row; a failed b</span><span class="tag ">Item result: 该器件在库的袋 table with its own empty state</span><span class="tag ">Deep link ?raw= / ?scan= auto-resolves on load; focus returns to the scan input once on wi</span></span></div>
+<div class="src">controllers/workflow_pages.py:223-228; views/workflow_receipt.xml:509-664; static/src/js/pages/scan.js (509-540 register, 259-335 resolve, 337-470 camera)</div>
+</div>
+<div class="card">
+<h3>实物袋 (page_id=bags, template lab_team_web.workflow_receipt_bags)<span class="id">web-bags</span></h3>
+<div><span class="entry">/team/lab/bags and /lab/bags. Route: controllers/workflow_pages.py:230-233. need=&#x27;lab&#x27;.</span></div>
+<p class="purpose">Read-only bag list with search, location filter, in-stock and outstanding filters; live quantities come from the server, not from the printed label.</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag ">lc-searchbar filter form: 搜索 input, 库位 select (全部库位 + loaded options), 只看在库 checkbox (chec</span><span class="tag w">lc-loading 加载实物袋… + lc-alert-error</span><span class="tag w">lc-panel 实物袋: head with count; filter-scope hint for 只看有未还; lc-table (追溯码/器件/库位/在库/可用/未还/入</span><span class="tag ">lc-hint: &#x27;在库 / 可用数量以当前实时数据为准…&#x27;</span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag ">Type 追溯码 / 器件名 / 型号 / C 编号 in 搜索</span><span class="tag ">Pick a 库位 from the filter select (populated from the locations endpoint)</span><span class="tag ">Toggle 只看在库 / 只看有未还</span><span class="tag w">Click 查询 to reload; 加载更多 for the next cursor page</span><span class="tag ">Click a 追溯码 to open /lab/bags/&lt;id&gt;</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag ">Loading / error / empty all present (&#x27;没有匹配的实物袋。可以放宽筛选条件，或先到「采购入库」建袋并确认入库。&#x27;)</span><span class="tag ">Rows with outstanding&gt;0 get an extra 未还 warn badge in the 未还 cell (bags.js:121-125)</span><span class="tag ">Result unknown (network/timeout): status &#x27;unknown&#x27; with retry, explicitly noting the page </span><span class="tag ">UNAUTHORIZED: silently swallowed (the core already shows the relogin status) (bags.js:51)</span><span class="tag ">FORBIDDEN mapped to status kind &#x27;denied&#x27;; everything else &#x27;error&#x27;; field messages appended</span><span class="tag ">Offline: status &#x27;unknown&#x27; &#x27;当前浏览器处于离线状态：实物袋数量来自服务器…&#x27;; cleared on the online event (bags.js:</span><span class="tag ">Location filter load failure is non-blocking: a status note says the filter is unavailable</span><span class="tag ">Filters are seeded from the query string (?q, ?location_id, ?stock_only, ?outstanding_only</span></span></div>
+<div class="src">controllers/workflow_pages.py:230-233; views/workflow_receipt.xml:669-741; static/src/js/pages/bags.js (200-228 register, 40-77 showError/offlineNote, 101-129 render)</div>
+</div>
+<div class="card">
+<h3>袋追溯 (page_id=bag, template lab_team_web.workflow_receipt_bag_detail)<span class="id">web-bag-detail</span></h3>
+<div><span class="entry">/team/lab/bags/&lt;int:bag_id&gt; and /lab/bags/&lt;int:bag_id&gt;. Route: controllers/workflow_pages.py:235-241 (bag_id &lt; 1 → 404 bag_not_found, deliberately not 400). need=&#x27;lab&#x27;, nav_page=&#x27;bags&#x27;.</span></div>
+<p class="purpose">Full trace of one physical bag: label facts, component archive and parameters, outstanding issues, the last 20 operations, and label facts for reprinting.</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag ">lc-detail-head: ← 返回实物袋 + trace code</span><span class="tag w">lc-loading 加载袋追溯… + lc-alert-error</span><span class="tag ">lc-section 袋事实: kv (追溯码/二维码载荷/器件/SN/库位/在库·可用·预留/未归还/入库日期/供应商订单·型号/备注)</span><span class="tag ">lc-section 器件档案: kv (统一料号/名称/型号·品牌·封装/实验室库存合计/袋数·库位数) + 参数 dl, or &#x27;该器件没有已导入的参数。&#x27;</span><span class="tag ">lc-section 未归还领用: table (领用单/领用人/项目/数量/已还/未还/日期), or &#x27;该袋没有未归还的领用。&#x27;</span><span class="tag ">lc-section 作业流水（最近 20 条）: table (时间/类型/单号/数量/源 → 目标/操作人), or &#x27;该袋还没有作业流水。&#x27;</span><span class="tag ">lc-section 标签事实: kv (标签标题/库码/初始数量/二维码数量) + plan text + 重打该袋标签（A4 PDF）; hidden behind a per</span><span class="tag ">Hidden lc-label-pdf form with kind=bag</span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag ">Click ← 返回实物袋</span><span class="tag ">Click 重打该袋标签（A4 PDF） — submits the hidden PDF form for kind=bag</span><span class="tag ">Click a 追溯码 in the bags tables to move to another bag</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag ">Loading / error / per-section empty states for params, open issues and history</span><span class="tag d">NOT_FOUND: error &#x27;袋追溯加载失败…&#x27; plus detail &#x27;袋可能已被删除，或不属于当前公司。&#x27;; the history empty state is su</span><span class="tag ">Result unknown: status &#x27;unknown&#x27; with retry, noting the page is read-only</span><span class="tag ">FORBIDDEN → status &#x27;denied&#x27;; UNAUTHORIZED swallowed</span><span class="tag ">No label permission: label-facts block hidden and replaced by &#x27;当前账号没有标签打印权限，标签事实不返回。&#x27; (bag</span><span class="tag ">Missing bag id (opened without an id): &#x27;页面缺少袋 id：请从「实物袋」列表点进来。&#x27; (bag.js:203-206)</span><span class="tag ">Invalid id in the URL (bag_id &lt; 1): server 404 page_denied bag_not_found, not a 400 (workf</span></span></div>
+<div class="src">controllers/workflow_pages.py:235-241; views/workflow_receipt.xml:746-891; static/src/js/pages/bag.js (236-244 register, 53-76 showError, 79-215 renderers)</div>
+</div>
+<div class="card">
+<h3>标签中心 (page_id=labels, template lab_team_web.workflow_receipt_labels)<span class="id">web-labels</span></h3>
+<div><span class="entry">/team/lab/labels and /lab/labels. Route: controllers/workflow_pages.py:243-246. need=&#x27;lab&#x27; (page-level); the PDF endpoint itself is operator-gated by lab_workflow.</span></div>
+<p class="purpose">A4 label workbench: pick pending bags, in-stock bags or locations, set millimetre geometry and text fields, trial the layout, then download a server-generated PDF.</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag ">lc-note intro: &#x27;标签只做排版与打印，不改库存。每袋一个追溯二维码；库位另用库码标签…&#x27;</span><span class="tag ">data-readonly-note hint for accounts without print permission</span><span class="tag w">lc-tabs: 待入库标签 / 器件袋标签 / 库位标签</span><span class="tag ">lc-hint kind note explaining what each kind prints</span><span class="tag w">lc-alert-error + lc-loading 加载可打印对象…</span><span class="tag w">lc-label-workbench (single shared tabpanel): 选择打印对象 panel (search row, table 选择/对象/器件·说明/库</span><span class="tag ">Hidden lc-label-pdf form</span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag w">Switch kind tab: 待入库标签 / 器件袋标签 / 库位标签 — all three tabs point at one shared tabpanel whose </span><span class="tag ">Search the source list (袋码 / 器件 / 型号) for bag and location kinds</span><span class="tag w">Tick rows, 全选本页, 清空选择, 加载更多</span><span class="tag ">Set 宽/高/页边距/间距 mm and 每张份数 (1~200)</span><span class="tag ">Tick the label text fields (追溯码/SN/名称/型号/库码·库位/C 编号/品牌/封装/参数/初始数量) — no QR-type fields off</span><span class="tag ">试算排版（不生成 PDF） to see counts/pages/font sizes/readability</span><span class="tag ">下载 A4 标签 PDF — real form POST to /lab/labels/pdf in a new tab</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag ">No print permission (can_manage_labels false): readonly note shown, kind tabs and plan/pri</span><span class="tag w">Loading / error / empty source list (&#x27;没有可打印的对象。先去「采购入库」建待入库袋，或到「实物袋」查看在库袋。&#x27;)</span><span class="tag ">No plan yet: &#x27;还没有试算结果。选好对象与参数后点「试算排版」。&#x27;</span><span class="tag ">Required fields enforced per kind: pending/bag require trace_code, location requires locat</span><span class="tag ">Result unknown: status &#x27;unknown&#x27; distinguishing the read-only plan call (safe to retry) fr</span><span class="tag ">FORBIDDEN → &#x27;denied&#x27;; UNAUTHORIZED swallowed; field messages appended as detail</span><span class="tag ">Offline: status &#x27;unknown&#x27;; cleared on the online event (labels.js:110-118, 545-546)</span><span class="tag ">Stale-response guard: a load token ensures only the newest kind switch may write the list </span><span class="tag ">?kind=bag|location deep link selects the tab; anything else falls back to pending (labels.</span></span></div>
+<div class="src">controllers/workflow_pages.py:243-246; views/workflow_receipt.xml:896-1087; static/src/js/pages/labels.js (521-551 register, 73-116 canPrint/showError/offlineNote, 285-305 renderPlan)</div>
+</div>
+<div class="card">
+<h3>领用 (page_id=issue_new, template lab_team_web.workflow_issue_new)<span class="id">web-issue-new</span></h3>
+<div><span class="entry">/team/lab/issues/new and /lab/issues/new. Route: controllers/workflow_pages.py:251-258 (prefills lc_prefill_bag from ?bag_id, lc_prefill_item from ?item_key). need=&#x27;lab&#x27;.</span></div>
+<p class="purpose">Issue materials by bag: scan or pick bags, see live availability, name a system-account borrower and a project, then submit. Nothing is written before submit; the borrower must be a system account and at most 100 lines.</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag ">lc-issue-toolbar: 扫码或输入编码 input + 解析 + spacer + 刷新数量</span><span class="tag ">lc-hint: &#x27;可用数量以系统实时库存为准；扫到无法识别的编码只做提示，不会当成袋处理。&#x27;</span><span class="tag ">Panel readonly (hidden): 当前账号只读 explanation</span><span class="tag w">Panel scan: 扫码结果 head with 清空 + rows container + empty state</span><span class="tag ">Panel cart: 领用明细 head with &#x27;N / 100 条&#x27; counter; table (袋码/器件/库位/实时可用/领用数量/操作); empty &#x27;还没有明</span><span class="tag w">Panel form: 领用信息 — 领用人 select (starts as &#x27;正在读取领用人…&#x27;), 领用项目 (required, maxlength 120), 备注; </span><span class="tag d">Panel unknown (hidden): 上一次提交结果未知 — explanation, pending-content line, three resolve butto</span><span class="tag s">Panel success (hidden): 领用成功 with replay note, summary kv, table (袋码/领用数量/未归还（可归还）/领用后实时在库</span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag ">Scan or type 袋码 LABB: / 库位码 LABL: / C 编号 / SN and press Enter or click 解析</span><span class="tag ">刷新数量 to re-read live availability for every cart line</span><span class="tag w">From a scan result: add a bag, 整袋 (fill the whole available quantity), pick an SN when amb</span><span class="tag ">Edit 领用数量 per line; remove a line</span><span class="tag ">Choose 领用人 (self only unless can_issue_for_others), type 领用项目 (required), 备注</span><span class="tag w">提交领用 or 清空明细 (confirm dialog)</span><span class="tag ">Pending lock: 用同一请求重试（同一份内容） / 已核对流水：上次未入账，允许重新提交 / 已核对流水：上次已入账，不再重发 (each behind a confir</span><span class="tag ">After success: 去归还 / 查看领用记录 or 继续扫码</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag ">No can_issue: readonly panel shown, cart and form panels hidden, status &#x27;denied&#x27; &#x27;当前账号只读：没</span><span class="tag d">Borrower list states: &#x27;正在读取领用人…&#x27; → populated; &#x27;没有可用的系统账号&#x27; + note; &#x27;领用人读取失败&#x27; + retryable er</span><span class="tag ">can_issue_for_others false: list filtered to self and a note says the borrower is locked t</span><span class="tag ">Scan result states: &#x27;找不到该袋的实时数据，请重新扫码。&#x27; / empty / error / &#x27;该袋实时可用为 0，不能领用。&#x27; (issue_new.js:</span><span class="tag ">Cart empty; cart count capped at 100</span><span class="tag ">Validation: field-level errors via LC.formError, or a status error for the lines field (is</span><span class="tag ">Pending lock: three sources — a fresh unknown result, a core CONFLICT (&#x27;未决提交尚未处理，本次内容已被拦下（</span><span class="tag ">Replay: success panel shows &#x27;该请求此前已处理过，本次未重复入账。&#x27;</span><span class="tag ">Deep links: ?bag_id= loads the bag and auto-adds the whole bag when available &gt; 0; ?item_k</span><span class="tag ">Focus lands in the scan input on load when there is no prefill, so a scanner works immedia</span></span></div>
+<div class="src">controllers/workflow_pages.py:251-258; views/workflow_issue.xml:26-221; static/src/js/pages/issue_new.js (56-95 register/state, 712-817 pending lock, 1046-1080 init)</div>
+</div>
+<div class="card">
+<h3>领用记录 (page_id=issues, template lab_team_web.workflow_issue_issues)<span class="id">web-issues</span></h3>
+<div><span class="entry">/team/lab/issues and /lab/issues. Route: controllers/workflow_pages.py:260-263. need=&#x27;lab&#x27;. Server-side filtering: non-managers only see their own rows.</span></div>
+<p class="purpose">Issue and return history: list rows with server-computed outstanding quantities, then return against the original issue line. No edit or delete entry exists by design.</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag ">lc-issue-filter toolbar: 搜索 input (seeded from ?q), 范围 select (只看未归还 / 全部领用记录, seeded from</span><span class="tag ">data-lc-own-note hint (hidden): scope and permission explanation</span><span class="tag w">Panel 领用记录: head with &#x27;可归还量＝原领用未还数量；物理库存另算，不混用&#x27;; loading; empty; table (日期/袋码/器件/库位/领用/已还/</span><span class="tag ">Panel return (hidden): 归还（关联原领用行） head with 收起; two lc-issue-metric tiles (可归还 with data-t</span><span class="tag d">Panel unknown (hidden): 上一次归还是否入账未知 with three resolve buttons</span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag ">Type 袋码或项目 in 搜索; choose 只看未归还 or 全部领用记录; 查询; 刷新</span><span class="tag w">加载更多 for the next page</span><span class="tag ">Click 归还 on a row to open the return panel for that issue line</span><span class="tag ">In the panel: 收起; type 归还数量 (max = 可归还量) or click 全量归还; 提交归还</span><span class="tag ">Pending lock: 用同一请求重试（同一份内容） / two 已核对流水 resolve buttons (confirm dialogs)</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag ">Empty: &#x27;没有符合条件的领用记录。&#x27; (both as an inline lc-empty and as a status &#x27;empty&#x27;)</span><span class="tag w">Loading: data-lc-loading=issues; 加载更多 hidden while loading</span><span class="tag ">Error: status &#x27;error&#x27; with field detail and a retry callback</span><span class="tag ">Non-manager: note &#x27;当前账号不是库存管理员：列表只显示我自己的领用记录（由系统按权限过滤）。&#x27; (issues.js:704-714)</span><span class="tag ">No can_return: note &#x27;当前账号没有归还权限（can_return）：只能查看记录，不能提交归还。&#x27;</span><span class="tag ">可归还 cell is a badge, warn-toned when &gt; 0 and ok-toned when 0 (issues.js:178-185)</span><span class="tag ">Return target stale: &#x27;找不到该领用行，请刷新列表后重试。&#x27; (issues.js:238)</span><span class="tag ">Pending lock: restored on load without auto-resend; while locked the return form and all 归</span><span class="tag ">Success: status &#x27;success&#x27; after a return; outstanding and physical stock are shown as sepa</span><span class="tag ">Rows carry data-issue-line-id and data-outstanding so the return panel cannot drift from t</span></span></div>
+<div class="src">controllers/workflow_pages.py:260-263; views/workflow_issue.xml:227-377; static/src/js/pages/issues.js (51-86 register/state, 96-134 load, 703-724 init)</div>
+</div>
+<div class="card">
+<h3>作业流水 (page_id=history, template lab_team_web.workflow_issue_history)<span class="id">web-history</span></h3>
+<div><span class="entry">/team/lab/history and /lab/history. Route: controllers/workflow_pages.py:265-268. need=&#x27;lab&#x27;.</span></div>
+<p class="purpose">Read-only operation ledger: who did what to which bag, how much, and from/to which location. No export, no edit, no delete.</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag ">lc-history-filter toolbar with lc-history-grid: 作业类型 select, 开始日期, 结束日期, 操作人 select, 领用人 s</span><span class="tag w">lc-history-hint: &#x27;器件只认编号或扫码（C 码 / SN / 袋码），袋码填 LABB:… 或直接扫；留空表示全部。&#x27;</span><span class="tag ">lc-help details 填写规则</span><span class="tag ">lc-hint: &#x27;只读流水…不提供导出，也不提供修改或删除。&#x27;</span><span class="tag w">Panel 作业流水: head with &#x27;按时间倒序&#x27;; loading; empty; table (时间/类型/单号/袋码/器件/批次/数量/来源 → 目标/操作人/领用人</span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag ">Choose 作业类型 (全部/入库/领用/归还/历史适配), 开始日期, 结束日期, 操作人, 领用人, 器件, 袋码</span><span class="tag ">查询 / 重置</span><span class="tag w">加载更多 for the next cursor page</span><span class="tag ">Expand 填写规则 for what the 器件 and 袋码 fields accept</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag ">Empty: &#x27;没有符合条件的作业流水。&#x27; (inline + status &#x27;empty&#x27;)</span><span class="tag ">Loading: data-lc-loading=history</span><span class="tag ">Error: status &#x27;error&#x27; with retry (history.js:101-107, 216-222, 275-281)</span><span class="tag ">Account dropdowns degrade independently: on bootstrap failure both selects get a disabled </span><span class="tag ">Invalid filter values surface as VALIDATION_ERROR with the server&#x27;s own Chinese message (h</span><span class="tag ">Date inputs are type=date; 器件 accepts only C code / SN / bag code and auto-prefixes lcsc: </span><span class="tag ">?item_key= and ?bag_code= / ?bag_id= seed the two text filters</span></span></div>
+<div class="src">controllers/workflow_pages.py:265-268; views/workflow_issue.xml:382-501; static/src/js/pages/history.js (50-70 register, 93-107 loadAccounts, 334-353 actions)</div>
+</div>
+<div class="card">
+<h3>我的用料单 (page_id=requisitions_mine, template lab_team_web.workflow_project_requisitions_mine)<span class="id">web-requisitions-mine</span></h3>
+<div><span class="entry">/team/lab/my-requisitions and /lab/my-requisitions. Route: controllers/workflow_pages.py:278-281. need=&#x27;lab&#x27;.</span></div>
+<p class="purpose">My requisitions: the ones I submitted or am the borrower on, with per-line required / issued / cancelled / shortage and a cancel action for the un-issued part. Submitting does not deduct stock.</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag ">lc-req-filter toolbar: 状态 select + 查询 + spacer + 刷新</span><span class="tag w">lc-req-states breakdown: five fixed tiles 待处理 / 处理中 / 部分发料 / 已完成 / 已取消 with counts</span><span class="tag w">breakdown-note: &#x27;状态统计按当前已加载的单据汇总。&#x27; (or &#x27;由服务端按本公司队列汇总。&#x27; when the server returns counts)</span><span class="tag w">Panel 我的用料单: head note &#x27;提交不扣库存；已发数量以实际发袋为准&#x27;; loading; empty &#x27;还没有用料单。&#x27;; table (单号/项目/套数/状态/</span><span class="tag d">Panel req-detail (hidden): 用料单明细 head with 收起; loading 读取明细…; empty &#x27;该单据没有明细行。&#x27;; summary k</span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag w">Choose 状态 (全部/待处理/处理中/部分发料/已完成/已取消); 查询; 刷新</span><span class="tag w">加载更多 for the next page</span><span class="tag ">Click 查看 on a row to expand 用料单明细; 收起 / 关闭 to collapse</span><span class="tag ">取消未发数量 (whole request) or per-row 取消 — confirm dialog, LC.submit with a request_key, only </span><span class="tag ">发袋 on a shortage line → native &lt;dialog&gt; 按用料单发袋: pick a 实物袋, set 本次发料数量 or 整袋, confirm</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag ">Empty: &#x27;还没有用料单。&#x27; (inline + status &#x27;empty&#x27;)</span><span class="tag ">Loading: data-lc-loading=req-mine and req-lines</span><span class="tag ">List error: status &#x27;error&#x27; with field detail and retry</span><span class="tag d">Detail error: the inline empty slot is repurposed to &#x27;明细读取失败：…&#x27; plus a status error with r</span><span class="tag d">已发 and 未发（缺料） cells are badges: ok when issued &gt; 0, bad when shortage &gt; 0</span><span class="tag s">Cancel refused with status &#x27;denied&#x27; when the request is done or cancelled (&#x27;该单据已完成或已取消，没有可</span><span class="tag ">Cancel result unknown: status &#x27;unknown&#x27; with retry using the same request, never auto-rese</span><span class="tag ">Cancel replay: &#x27;该取消请求此前已处理过，本次未重复执行。&#x27;</span><span class="tag ">Issue-by-bag dialog: bag select starts as &#x27;正在读取可用袋…&#x27;; on unknown result the dialog freezes</span><span class="tag ">Issue replay: &#x27;该发料请求此前已执行，本次未重复扣减。&#x27;</span><span class="tag ">Breakdown counts fall back to counting the loaded page when the server sends no counts</span><span class="tag ">noscript: page reads nothing and submits/cancels nothing</span></span></div>
+<div class="src">controllers/workflow_pages.py:278-281; views/workflow_project.xml:25-166; static/src/js/requisitions_mine.js:13-17; static/src/js/workflow_project.js:153-845 (createPage)</div>
+</div>
+<div class="card">
+<h3>用料单处理 (page_id=requisitions, template lab_team_web.workflow_project_requisitions)<span class="id">web-requisitions-queue</span></h3>
+<div><span class="entry">/team/lab/requisitions and /lab/requisitions. Route: controllers/workflow_pages.py:283-286. need=&#x27;manager&#x27; (403 manager_only otherwise).</span></div>
+<p class="purpose">Inventory-manager queue for the current company: same list and detail as 我的用料单 plus submitter and borrower columns so managers can act on behalf of others.</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag ">lc-req-filter toolbar: 状态 select + 查询 + spacer + 刷新</span><span class="tag ">lc-hint: &#x27;本页只显示本公司队列；用料单不预留库存，发料仍按实时实物袋执行。&#x27;</span><span class="tag ">lc-req-states breakdown (same five tiles) + breakdown-note</span><span class="tag w">Panel 本公司用料单队列: head note &#x27;发料进度以服务端已发数量为准&#x27;; loading; empty &#x27;没有符合条件的用料单。&#x27;; table (same nine</span><span class="tag ">Panel req-detail (hidden): identical structure to the mine page, with the hint &#x27;实际发袋由仓管按实时</span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag w">Choose 状态; 查询; 刷新; 加载更多</span><span class="tag ">Click 查看 on a row to expand the detail; 收起 / 关闭</span><span class="tag ">取消未发数量 (whole or per row) — confirm dialog, LC.submit</span><span class="tag ">发袋 on a shortage line → the 按用料单发袋 dialog</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag ">Empty: &#x27;没有符合条件的用料单。&#x27;</span><span class="tag ">Loading / list error with retry / detail error repurposing the empty slot — same as requis</span><span class="tag ">Cancel denied / unknown / replay — same as requisitions_mine</span><span class="tag ">Issue-by-bag dialog with freeze-on-unknown and replay detection — same as requisitions_min</span><span class="tag ">Non-manager: whole page is a 403 page_denied with &#x27;仅库存管理员可用&#x27; (workflow_pages.py:172-173)</span><span class="tag ">The template and the shared createPage factory are byte-for-byte the same idea as requisit</span></span></div>
+<div class="src">controllers/workflow_pages.py:283-286; views/workflow_project.xml:172-317; static/src/js/requisitions.js:14-18; static/src/js/workflow_project.js:153-845</div>
+</div>
+<div class="card">
+<h3>项目管理中心 (page_id=projects, template lab_team_web.workflow_project_projects)<span class="id">web-projects</span></h3>
+<div><span class="entry">/team/lab/projects and /lab/projects. Route: controllers/workflow_pages.py:273-276. need=&#x27;lab&#x27;.</span></div>
+<p class="purpose">Project centre: project list with planned sets and board counts, a detail panel with boards, engineering assets, occupancy and shortage, plus the pick-order list. Reads only; the single write is creating a board record.</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag ">lc-proj-filter toolbar: 搜索项目 input + 查询 + spacer + scope note (&#x27;管理员看到本公司全部项目；实验室用户只看到自己负责或</span><span class="tag ">lc-hint: &#x27;占用含所有来源未归还领用；整袋按实际出库量…&#x27;</span><span class="tag w">Panel 项目列表: head note &#x27;计划套数与子板以项目记录为准&#x27;; loading; empty &#x27;还没有项目。&#x27;; table (项目/负责人/计划套数/子板数/BO</span><span class="tag d">Panel proj-detail (hidden): summary kv + six lc-proj-section blocks — 用料单 (read-only summa</span><span class="tag w">Panel 拣货单: head summary; hint &#x27;拣货单只是软预占；到货架扫码确认后才扣库存。&#x27;; 刷新拣货单; loading; empty &#x27;当前没有拣货单。&#x27;; </span><span class="tag ">Panel pick-detail (hidden): 拣货单明细 with summary kv + table (袋码/库位/数量/行状态) + 取消拣货单 + 关闭</span><span class="tag ">Page-level noscript hint</span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag w">Search 项目名称或说明; 查询; 刷新; 加载更多</span><span class="tag ">Click 查看 on a project row to open the detail panel (also deep-linkable via ?project_id=)</span><span class="tag ">In the detail: 收起 / 关闭 / 刷新详情; jump to 我的用料单 or 用料单处理队列 (the latter only rendered for mana</span><span class="tag ">工程资料: filter by 子板, 刷新资料, 下载 a file (base64 → Blob → object URL)</span><span class="tag ">新增子板: 名称 (required), EDA 标识, 单机倍率 (1~1000), 备注 → 创建子板</span><span class="tag w">拣货单: 刷新拣货单, 加载更多, open a pick&#x27;s detail, 取消拣货单</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag ">Empty list: &#x27;还没有项目。&#x27; (inline + status &#x27;empty&#x27;)</span><span class="tag ">Loading per block: proj-list, proj-detail, proj-assets, proj-occupancy, proj-shortage, pic</span><span class="tag d">Empty per block: &#x27;该项目还没有子板。&#x27; / &#x27;该项目还没有工程资料。&#x27; / &#x27;当前没有未归还领用。&#x27; / &#x27;当前没有缺料。&#x27; / &#x27;当前没有拣货单。&#x27; / &#x27;该拣</span><span class="tag ">Project 状态 badge: 启用 (ok) or 停用 (neutral)</span><span class="tag d">Detail read failure: summary row shows &#x27;读取失败：…&#x27; plus a status error with retry (projects.j</span><span class="tag ">Missing BOM: data-lc-proj=missing-bom hint is revealed when the server reports no BOM</span><span class="tag ">Asset download: &#x27;服务器没有返回文件内容。&#x27; when file_base64 is absent; the blob URL is revoked after 1</span><span class="tag ">Board create: LC.submit with a request key; unknown result surfaces as status &#x27;unknown&#x27; an</span><span class="tag ">Pick cancel: only releases the soft reservation, never changes stock</span><span class="tag ">Manager-only link 用料单处理队列 is server-gated with t-if on lc_workflow_permissions.is_manager </span><span class="tag ">?project_id= deep link opens that project on load</span></span></div>
+<div class="src">controllers/workflow_pages.py:273-276; views/workflow_project.xml:326-700; static/src/js/pages/projects.js (110-150 register, 271-300 loadList, 322-380 openProject, 454-480 downloadAsset, 714-880 picks/board)</div>
+</div>
+<div class="card">
+<h3>库位 (page_id=locations, template lab_team_web.workflow_inventory_locations)<span class="id">web-locations</span></h3>
+<div><span class="entry">/team/lab/locations and /lab/locations. Route: controllers/workflow_pages.py:291-294. need=&#x27;lab&#x27; for reading; every write control is server-gated on can_manage_locations.</span></div>
+<p class="purpose">Internal location tree with codes and live bag/quantity counts; managers can create, rename, re-parent and deactivate. There is no manual quantity edit and no physical delete.</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag d">lc-alert-error pending-lock region (hidden): &#x27;存在「结果未知」的提交（未决）…&#x27; + list of lock items</span><span class="tag ">lc-toolbar: 筛选 input + 刷新 + spacer + role note (可新建、改名、更改上级或停用 / 只读视图：库位数量以库存实时值为准) + 新建库位</span><span class="tag ">Panel create (hidden, manager only): 新建内部库位 with &#x27;仅管理员&#x27; badge; form 库位名称 + 上级库位 select + 说</span><span class="tag ">Panel move (hidden, manager only): 更改上级 — 当前路径 + 新上级库位 select + 确认移动 / 取消</span><span class="tag ">Panel edit (hidden, manager only): 改名 / 停用 with target badge; hidden location_id + 新名称 + 当</span><span class="tag w">Panel 库位树: head with count badge; loading 加载库位…; empty &#x27;当前公司还没有内部库位…&#x27;; table (库码/库位/袋数/袋内数</span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag ">Type 库码、名称或路径 in 筛选 (client-side filter over the loaded tree); 刷新</span><span class="tag ">Expand/collapse tree nodes (per-node, tracked in a Map)</span><span class="tag ">Managers only: 新建库位 (名称 + 上级库位) → 创建库位 / 取消</span><span class="tag ">Managers only: 更改上级 on a row → 确认移动 / 取消</span><span class="tag ">Managers only: 改名 on a row → 保存改名; 停用该库位; 取消</span><span class="tag ">Pending-lock region: 用原内容重试 / 已核对：上次未生效 / 已核对：上次已生效 per lock item</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag ">Read-only (no can_manage_locations): create/move/edit panels and the 操作 column are not ren</span><span class="tag ">Loading / empty / error with retry on the list</span><span class="tag ">Tree expansion state kept client-side; depth capped at 8 for indentation</span><span class="tag ">Pending lock region: restored on load without auto-resend; a lock item that has expired re</span><span class="tag ">Deactivation precondition: the server rejects a non-empty location and the page reports &#x27;前</span><span class="tag ">Success statuses: &#x27;已停用库位 …&#x27;, rename/move confirmations</span><span class="tag ">FORBIDDEN mapped to status &#x27;denied&#x27;; CONFLICT gets a retry that reloads</span><span class="tag ">Narrow screens: rows become cards via labelCells() copying thead text into data-label</span></span></div>
+<div class="src">controllers/workflow_pages.py:291-294; views/workflow_inventory.xml:26-199; static/src/js/pages/locations.js (24-58 register, 292-309 labelCells, 371 depth, 463-520 statuses)</div>
+</div>
+<div class="card">
+<h3>类别映射 (page_id=mappings, template lab_team_web.workflow_inventory_mappings)<span class="id">web-mappings</span></h3>
+<div><span class="entry">/team/lab/location-mappings and /lab/location-mappings. Route: controllers/workflow_pages.py:296-299. need=&#x27;manager&#x27; (403 manager_only otherwise).</span></div>
+<p class="purpose">Category-to-location recommendation mappings. They only change the order of location suggestions during scan-to-shelve; nothing is auto-received and no stock is written.</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag ">lc-alert-error pending-lock region (hidden)</span><span class="tag ">Panel 这个页面做什么 with &#x27;不写库存&#x27; warn badge: explains the recommendation order 相同器件 → 类别映射（priori</span><span class="tag ">lc-toolbar: 显示已停用映射 checkbox + 刷新 + spacer + note &#x27;写操作需要「实验室库存 / 管理员」&#x27;</span><span class="tag w">Panel 新增或更新映射 with &#x27;同一类别 + 库位 = 覆盖&#x27; badge: form (元器件类别 number input, 推荐库位 select, 优先级, 备注,</span><span class="tag ">Panel 推荐关系预览: grouped by category, priority ascending; empty &#x27;还没有启用中的映射…&#x27;</span><span class="tag w">Panel 映射列表: head with count badge; loading 加载映射…; empty &#x27;当前公司还没有类别映射…&#x27;; table (类别/推荐库位/库码/</span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag ">Toggle 显示已停用映射; 刷新</span><span class="tag w">Fill 元器件类别 (number input, or click a chip of an already-mapped category), pick 推荐库位, set 优</span><span class="tag ">Per-row 停用 (default) or 删除 on the mapping list</span><span class="tag ">Pending-lock region: 用原内容重试 / resolve buttons per lock</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag ">Non-manager: whole page is a 403 page_denied &#x27;仅库存管理员可用&#x27;; the submit guard re-checks can_ma</span><span class="tag ">Loading / empty / error with retry</span><span class="tag ">Form validation via LC.formError: &#x27;请填写产品分类 ID。&#x27; / &#x27;请选择推荐库位。&#x27;</span><span class="tag ">启用 checkbox is only sent when the user actually touched it, so editing priority does not s</span><span class="tag ">Pending lock: restored on load first, before the list, so a list failure still leaves the </span><span class="tag ">Expired lock: &#x27;未决记录已不存在（可能已过期），请刷新页面后核对列表。&#x27;</span><span class="tag ">No category picker: the hint says the page does not offer a category tree selector, only a</span><span class="tag ">Category chips render as .lc-inv-chip while the container is .lc-chips — two chip implemen</span></span></div>
+<div class="src">controllers/workflow_pages.py:296-299; views/workflow_inventory.xml:202-355; static/src/js/pages/mappings.js (23-46 register, 265-280 labelCells, 338-357 chips, 680-720 submit guard)</div>
+</div>
+<div class="card">
+<h3>管理 (page_id=settings, template lab_team_web.workflow_inventory_settings)<span class="id">web-settings</span></h3>
+<div><span class="entry">/team/lab/settings and /lab/settings. Route: controllers/workflow_pages.py:301-304. need=&#x27;manager&#x27; (403 manager_only otherwise).</span></div>
+<p class="purpose">Warehouse administration: member inventory roles, account create/reset/deactivate, system-admin grant, EDA plugin keys and LCSC open-platform key pool. Deliberately does not expose database, module or system-admin management beyond the one grant block.</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag ">lc-alert-error pending-lock region (hidden) for role changes</span><span class="tag ">Panel 成员库存角色 with &#x27;只改库存三组&#x27; warn badge: explains only the three inventory groups are mainta</span><span class="tag ">lc-toolbar: 搜索成员 input + 搜索 + 只看有库存角色 checkbox + 刷新 + spacer + &#x27;仅本公司有效内部账号&#x27;</span><span class="tag w">Panel 账号与角色: head with count badge; loading 加载成员…; empty &#x27;没有匹配的账号。可以换关键词，或取消「只看有库存角色」。&#x27;; t</span><span class="tag ">Panel 新建账号: toolbar with 登录名 / 姓名 / 初始密码 / 初始角色 select + 新建账号</span><span class="tag ">Panel 重置密码 / 停用账号: 目标账号 select + 新密码 + 重置密码 + 停用 / 启用; hint that you cannot deactivate you</span><span class="tag ">Panel 系统管理员 with &#x27;需系统管理员身份&#x27; warn badge: 目标账号 select + 授予 / 撤销; hint that only a system adm</span><span class="tag ">Panel EDA 插件密钥 with &#x27;明文只显示一次&#x27; warn badge: lead explaining key-per-account auth; toolbar 发给</span><span class="tag ">Panel 立创开放平台密钥 with &#x27;SecretKey 只写不读&#x27; warn badge: lead about per-AppId daily quota; toolbar</span><span class="tag s">Panel 仍需在原生后台完成: list of module upgrade, backup/restore, dev views and the audit note</span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag w">Type 姓名或登录名 in 搜索成员; 搜索; toggle 只看有库存角色; 刷新; 加载更多</span><span class="tag ">Tick/untick the 用户 / 操作员 / 管理员 checkbox on a row — submits immediately, one group per chan</span><span class="tag ">新建账号: 登录名 + 姓名 + 初始密码 + 初始角色 → 新建账号</span><span class="tag ">重置密码 / 停用账号: pick 目标账号, type 新密码 → 重置密码; 停用 / 启用</span><span class="tag ">系统管理员: pick 目标账号 → 授予 / 撤销</span><span class="tag ">EDA 插件密钥: pick 发给谁, 备注, 有效期（天）→ 发放; 吊销 per row</span><span class="tag ">立创开放平台密钥: 备注 + AppId + AccessKey + SecretKey → 添加; 重置超限; per-row remove</span><span class="tag ">Pending-lock region: 用原内容重试 / resolve per role-change lock</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag ">Non-manager: whole page is a 403 page_denied; the role-change guard re-checks can_manage_m</span><span class="tag ">Loading / empty / error with retry on the member list</span><span class="tag ">Role checkbox locked (disabled) while that (user, role) pair has a pending lock; the lock </span><span class="tag ">Pending lock: restored on load without auto-resend; expired lock reports &#x27;未决记录已不存在（可能已过期），</span><span class="tag d">sessionStorage unavailable: &#x27;浏览器没有保存原提交内容（sessionStorage 不可用），无法安全重试；请核对成员列表后显式解除。&#x27; (setti</span><span class="tag ">Account/EDA/LCSC blocks are button-driven toolbars, not forms: no aria-busy on the group, </span><span class="tag ">New EDA token shown once in lc-alert-ok (an unstyled variant — see inconsistencies) and hi</span><span class="tag ">Admin target selects are repopulated from the current member page and keep their selection</span><span class="tag ">SecretKey is write-only: the list shows only AppId</span></span></div>
+<div class="src">controllers/workflow_pages.py:301-304; views/workflow_inventory.xml:358-682; static/src/js/pages/settings.js (29-48 register, 54-60 lock spec, 220-260 role cells/labelCells, 511-531 adminNodes, 572-880 admin/EDA/LCSC)</div>
+</div>
+<div class="card">
+<h3>器件档案 (page_id=materials, template lab_team_web.workflow_inventory_materials)<span class="id">web-materials</span></h3>
+<div><span class="entry">/team/lab/materials and /lab/materials. Route: controllers/workflow_pages.py:306-309. need=&#x27;catalog&#x27;.</span></div>
+<p class="purpose">Local archive vs LCSC code binding: search the catalogue, inspect one row, bind a local SN archive to a C number, or create a local archive from the catalogue. Creating an archive never copies stock.</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag ">lc-toolbar: lc-inline material-search form (检索器件 input + 搜索) + spacer + note &#x27;本地数量来自实验室库存；</span><span class="tag w">lc-split: lc-split-main Panel 检索结果 (head with count badge; loading 检索器件…; empty &#x27;没有匹配的器件。换</span><span class="tag w">lc-split-side Panel 详情 / 绑定 / 建档 (head with target badge &#x27;未选择&#x27;): empty prompt; loading 加载详</span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag w">Type 名称 / MPN / C 编号 / SN in 检索器件; 搜索; 加载更多</span><span class="tag ">Click 详情 on a row to load the archive facts into the side panel; 绑定 on a local row; 建档 on </span><span class="tag ">Pick a 本地档案（SN） in the select, type 绑定立创编号 → 保存绑定</span><span class="tag ">按资料库建档 (from the selected catalog row) or 用选中档案建档 (after resolving an ambiguous C code)</span><span class="tag ">材料候选: 取消 to dismiss</span><span class="tag ">Create lock: 用现有查询核对 / 已核对：仍未建档，允许重新提交 (danger) / 已核对：已经建档，使用现有档案</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag ">Initial: status &#x27;empty&#x27; &#x27;输入名称、MPN、C 编号或 SN 开始检索；建档不会写入任何库存。&#x27; (materials.js:757-761)</span><span class="tag ">Loading: data-lc-loading=materials and material-detail; LC.status.busy for writes</span><span class="tag ">Empty results: &#x27;没有匹配的器件。&#x27; (inline + status &#x27;empty&#x27;)</span><span class="tag ">No archive selected: status &#x27;empty&#x27; &#x27;未选择本地档案：保存前必须选一个具体档案。&#x27; (materials.js:283)</span><span class="tag ">Archive selected: status kind &#x27;info&#x27; — a kind with no CSS rule and no icon (materials.js:2</span><span class="tag ">AMBIGUOUS_MATERIAL: candidate radio list; the first is pre-checked, which contradicts the </span><span class="tag ">Create lock (no idempotency key on catalogCreateMaterial): persisted in sessionStorage per</span><span class="tag ">Bind writes go through LC.rpc, not LC.submit, because the endpoint has no request_key; bin</span><span class="tag ">FORBIDDEN → status &#x27;denied&#x27;; other errors &#x27;error&#x27; with retry</span><span class="tag ">No catalog role: whole page is a 403 page_denied &#x27;需要器件资料权限&#x27;</span><span class="tag ">Narrow screens: results table becomes cards via labelCells()</span></span></div>
+<div class="src">controllers/workflow_pages.py:306-309; views/workflow_inventory.xml:685-845; static/src/js/pages/materials.js (30-56 register, 58-105 sessionStorage lock, 378-398 catalogWrite, 449-460 bind guard)</div>
+</div>
+<div class="card">
+<h3>我的账号 (page_id=account, template lab_team_web.workflow_account_page → workflow_account_account → workflow_account_body)<span class="id">web-account</span></h3>
+<div><span class="entry">/team/account and /account. Route: controllers/workflow_pages.py:314-317. need=&#x27;user&#x27; (any logged-in account).</span></div>
+<p class="purpose">Read-only view of the current session: identity, every project permission bit, and the safety notes. No password change, no second auth system, no browser storage.</p>
+<div class="row"><span class="k">区块</span><span class="v"><span class="tag ">Panel 当前会话身份: head with session badge (&#x27;正在读取会话&#x27;); loading; kv (姓名/登录名/用户编号/公司/会话状态); hint </span><span class="tag ">Panel 项目权限: 11 rows (器件资料/实验室库存（只读）/采购入库/领用/归还/标签打印/代他人领料/库位管理/类别映射/成员角色/库存管理员), each with</span><span class="tag ">Panel 会话与安全: four bullet rules including that password change is not offered here</span><span class="tag ">lc-account-actions: 返回仓库 (primary), 我的领用 (outline, only when can_lab), 重新读取会话 (ghost), 安全退</span></span></div>
+<div class="row"><span class="k">动作</span><span class="v"><span class="tag ">重新读取会话 (forces a fresh /api/team/session and shows a success status)</span><span class="tag ">Click 返回仓库; 我的领用 (only when can_lab)</span><span class="tag ">安全退出 — native POST form to lc_logout_url with a CSRF hidden field, deliberately not interc</span></span></div>
+<div class="row"><span class="k">状态</span><span class="v"><span class="tag ">Loading: &#x27;正在读取会话信息…&#x27; plus the badge reading &#x27;正在读取会话&#x27;</span><span class="tag ">Session valid: badge &#x27;会话有效&#x27; tone ok; 会话状态 &#x27;已登录（会话有效）&#x27;</span><span class="tag ">Session invalid: badge &#x27;会话已失效&#x27; tone bad; 会话状态 &#x27;会话已失效&#x27;</span><span class="tag ">Per-permission badge: &#x27;已授予&#x27; tone ok or &#x27;未授予&#x27; tone warn — all 11 start as &#x27;未获取&#x27; tone warn i</span><span class="tag d">Result unknown: status &#x27;unknown&#x27; &#x27;读取会话结果未知（网络中断或超时），可以安全重试。&#x27; with an explicit retry, never</span><span class="tag ">UNAUTHORIZED: status &#x27;denied&#x27; with a 重新登录 action link carrying ?next= (account.js:124-133)</span><span class="tag ">FORBIDDEN: status &#x27;denied&#x27; &#x27;当前账号没有读取会话信息的权限，请联系库存管理员。&#x27;</span><span class="tag ">Other codes: status &#x27;error&#x27; with LC.errorText and retry</span><span class="tag ">Explicit refresh only: the success status &#x27;会话信息已更新。&#x27; fires only when the user clicked 重新读取</span><span class="tag ">Anonymous: 303 to /login?next=… before the template renders</span></span></div>
+<div class="src">controllers/workflow_pages.py:314-317; views/workflow_account.xml:33-172; static/src/js/pages/account.js:23-183</div>
+</div>
+</div>
+<h2>组件（34）</h2>
+<div class="comp"><b>lc-btn (button)</b>
+<div class="role">All clickable actions; min-height 44px, 8px radius</div>
+<div class="role">变体：lc-btn-primary (lime fill) / lc-btn-outline (transparent + line-strong border) / lc-btn-ghost (transparent, 13px, 14px padding) / lc-btn-danger (red tint) / :disabled / [aria-disabled=true] (opacity .55)</div>
+<div class="where">static/src/css/team.css:274-347 (base + primary/outline/ghost), :2131-2141 (danger)</div>
+<div class="role">Single base class with four variants; no size scale. Touch target min-height 44px on base, but lc-btn-ghost overrides to its own padding/font-size (13px vs 14px) rather than a size token. lc-btn-danger is defined in the P3 shell section (team.css:2131) not next to the other three (team.css:311-347).</div>
+</div>
+<div class="comp"><b>lc-status (six-state status region)</b>
+<div class="role">Single global status banner above page head; role=alert for error/denied, role=status otherwise</div>
+<div class="role">变体：data-kind=loading / empty / denied (gold) / error (red) / unknown (gold) / success (lime)</div>
+<div class="where">static/src/css/team.css:1836-1928; template views/team_templates.xml:31-36; renderer static/src/js/workflow_core.js:676-739</div>
+<div class="role">Rendered only by workflow_core.js LC.status.show(); team_templates.xml:31-36 supplies the empty region. The warehouse page (pages.xml / team.js) does NOT use it — it hand-rolls .lc-alert-error + .lc-loading + .lc-empty instead (team.js:416-453). lc-status uses a 3px left border + tinted background per kind, while lc-alert uses a full 1px border — two different error treatments on the same site.</div>
+</div>
+<div class="comp"><b>lc-panel</b>
+<div class="role">Primary content container for every P3 page section</div>
+<div class="role">变体：lc-panel-head (panel-2 background, bottom line) / lc-panel-body (18px padding, &gt; * + * 14px) / lc-panel .lc-empty (tighter 28px padding)</div>
+<div class="where">static/src/css/team.css:1971-2006</div>
+<div class="role">Only definition; domain CSS never overrides it. Panel head reuses .lc-section-title (team.css:1989).</div>
+</div>
+<div class="comp"><b>lc-toolbar</b>
+<div class="role">Horizontal filter/action bar, bg-soft, 12px radius</div>
+<div class="role">变体：lc-toolbar-spacer (flex 1 1 auto) / lc-toolbar-note (muted 13px)</div>
+<div class="where">static/src/css/team.css:1939-1957</div>
+<div class="role">Used as a filter bar on issues/history/requisitions/projects and as an action bar on receipts/labels/settings. Same class, two jobs.</div>
+</div>
+<div class="comp"><b>lc-table / lc-table-wrap</b>
+<div class="role">Data table with zebra striping + hover; wrap gives horizontal scroll on narrow screens</div>
+<div class="role">变体：lc-table-wrap .lc-table (min-width 560px) / th/td padding and 12px font at &lt;=560px</div>
+<div class="where">static/src/css/team.css:1251-1288 (table), :2049-2057 (wrap)</div>
+<div class="role">lc-table-wrap forces min-width 560px (team.css:2056) so wide tables scroll. Three domains then override that per-table at &lt;=760px to turn rows into cards — see inconsistencies.</div>
+</div>
+<div class="comp"><b>lc-badge</b>
+<div class="role">Small pill for counts, states and permission flags</div>
+<div class="role">变体：data-tone=ok (lime) / warn (gold) / bad (red) / (no tone — neutral panel-2)</div>
+<div class="where">static/src/css/team.css:2062-2092</div>
+<div class="role">Default (no data-tone) is neutral; there is no data-tone=&quot;info&quot; or &quot;neutral&quot; variant. Used for both counts (locations/mappings/members) and status labels.</div>
+</div>
+<div class="comp"><b>lc-field / lc-input / lc-form-grid / lc-inline</b>
+<div class="role">Labelled form field and text input; grid/inline layouts</div>
+<div class="role">变体：lc-field-label / lc-field.is-invalid (label turns #ffd0cb) / lc-field-error (12px red text) / lc-input[data-lc-invalid=true] (red border + tint)</div>
+<div class="where">static/src/css/team.css:558-570 (field/label), :570-599 (#lc-q input), :2100-2129 (form-grid, inline, field-error, invalid)</div>
+<div class="role">lc-form-grid is a 200px-min auto-fit grid; lc-inline is a flex row. Two layout primitives for the same &#x27;put fields in a row&#x27; job. Invalid state is driven by data-lc-invalid on the control plus .is-invalid on the wrapper (set by LC.formError, workflow_core.js:788+).</div>
+</div>
+<div class="comp"><b>lc-check (checkbox + label)</b>
+<div class="role">Checkbox with 20px lime-accented box</div>
+<div class="role">变体：lc-check-cell (44x44 hit area, for table cells) / lc-cell-check (td padding companion)</div>
+<div class="where">static/src/css/team.css:673-692, :2771-2793</div>
+<div class="role">20px graphic. Three separate hit-area solutions exist for table checkboxes — see inconsistencies.</div>
+</div>
+<div class="comp"><b>lc-tabs / lc-tab</b>
+<div class="role">Pill tab strip with ARIA tablist/tab/tabpanel contract</div>
+<div class="role">变体：is-active / [aria-selected=true] (lime tint) / hover</div>
+<div class="where">static/src/css/team.css:2011-2044</div>
+<div class="role">Only two pages use it (receipts, labels). Roving tabindex + arrow keys are hand-written per page (receipts.js:1549-1580 wireTabs; labels.js onKindKey) — not a shared component.</div>
+</div>
+<div class="comp"><b>lc-alert</b>
+<div class="role">Inline message block</div>
+<div class="role">变体：lc-alert-error (only styled variant)</div>
+<div class="where">static/src/css/team.css:1046-1061</div>
+<div class="role">Only lc-alert-error has CSS. views/workflow_inventory.xml:582 uses lc-alert-ok for the new EDA token, and LC.status.show({kind:&#x27;info&#x27;}) is used in materials.js:287 — neither has any styling, so both fall back to the neutral .lc-alert / default .lc-status look.</div>
+</div>
+<div class="comp"><b>lc-loading</b>
+<div class="role">Spinner + monospace label for per-section loading</div>
+<div class="where">static/src/css/team.css:1018-1044</div>
+<div class="role">Per-area loading is toggled by [data-lc-loading=&quot;&lt;name&gt;&quot;] via page-local helpers (e.g. bags.js:31-34). The warehouse page creates its own .lc-loading in JS (team.js:429-441).</div>
+</div>
+<div class="comp"><b>lc-empty</b>
+<div class="role">Dashed-border empty state block</div>
+<div class="role">变体：lc-panel .lc-empty (28px padding override)</div>
+<div class="where">static/src/css/team.css:1063-1072, :2003-2006</div>
+<div class="role">Text set either in the template or by JS (e.g. issues.js:154 rewrites it). The warehouse page creates its own in JS (team.js:443-453).</div>
+</div>
+<div class="comp"><b>lc-kv</b>
+<div class="role">Definition list for facts / detail rows</div>
+<div class="where">static/src/css/team.css:1226-1249</div>
+<div class="role">Becomes stacked label/value pairs at &lt;=560px (team.css:1622-1636). Also used as a JS render target via data-lc-summary (issue_new.js:194, projects.js:404, workflow_project.js:132).</div>
+</div>
+<div class="comp"><b>lc-section / lc-section-title</b>
+<div class="role">Section wrapper with a lime-prefixed heading</div>
+<div class="where">static/src/css/team.css:1202-1224</div>
+<div class="role">Reused inside lc-panel-head at a smaller size (team.css:1989). The warehouse/detail pages (pages.xml) use lc-section; the P3 pages use lc-panel + lc-panel-head instead — two section-header treatments.</div>
+</div>
+<div class="comp"><b>lc-help (collapsible help)</b>
+<div class="role">details/summary disclosure that keeps technical rules to one 12px line</div>
+<div class="role">变体：[open] (marker flips ＋ to －)</div>
+<div class="where">static/src/css/team.css:2661-2716</div>
+<div class="role">Used 3 times: workflow_receipt.xml:103, :343 and workflow_issue.xml:448. The ＋/－ marker is a ::before content glyph, not an icon component.</div>
+</div>
+<div class="comp"><b>lc-combobox + lc-combobox-pop</b>
+<div class="role">Type-ahead suggestion dropdown with keyboard/touch selection and explicit loading/empty/error notes</div>
+<div class="role">变体：data-placement=up (flips above input) / lc-combobox-note[data-kind=loading|empty|error] / lc-combobox-option.is-active / lc-combobox-retry / lc-combobox-viewall</div>
+<div class="where">static/src/css/team.css:2202-2320; factory static/src/js/workflow_core.js:1039-1483</div>
+<div class="role">Single consumer: the receipts material-key input (views/workflow_receipt.xml:114, receipts.js:1961-2010). Every other select on the site is a native &lt;select class=&quot;lc-input&quot;&gt; — 20 of them across the four workflow views. The EDA client has already replaced all native selects with a self-drawn dropdown (commits ea88fc9, 3b14cba); web has not.</div>
+</div>
+<div class="comp"><b>lc-fetch-panel / lc-fetch-candidate</b>
+<div class="role">On-demand LCSC supplier candidate list shown when a keyword search returns nothing locally</div>
+<div class="role">变体：lc-fetch-primary / lc-fetch-meta</div>
+<div class="where">static/src/css/team.css:2323-2392</div>
+<div class="role">JS-created only (receipts.js:1722-1790 ensureFetchPanel/renderCandidates) — no template markup. Styles live in the shared team.css even though only one page uses them.</div>
+</div>
+<div class="comp"><b>lc-lock (pending-submission lock banner)</b>
+<div class="role">Gold-tinted banner for &#x27;result unknown&#x27; writes, with retry / verified-absent / verified-present buttons</div>
+<div class="where">static/src/css/workflow_receipt.css:112-136; markup views/workflow_receipt.xml:81-97, :185-200, :314-330, :438-454; logic static/src/js/pages/receipts.js:26-31, :1619-1626</div>
+<div class="role">Receipt-domain only. Four instances with different scopes (create / material / confirm / update). Compare with lc-inv-lock-* and the issue domain&#x27;s unstyled data-lc-panel=&quot;unknown&quot; — three implementations of the same idea.</div>
+</div>
+<div class="comp"><b>lc-inv-lock-* (inventory pending-lock region)</b>
+<div class="role">Same purpose as lc-lock but for locations/mappings/settings; list of per-object lock cards with retry/resolve</div>
+<div class="role">变体：lc-inv-lock-head / lc-inv-lock-list / lc-inv-lock-item / lc-inv-lock-title</div>
+<div class="where">static/src/css/workflow_inventory.css:224-263; markup views/workflow_inventory.xml:30-36, :206-212, :361-369</div>
+<div class="role">Red-tinted (rgba(255,75,62,.35) border) where lc-lock is gold — the same &#x27;result unknown&#x27; state is red in inventory and gold in receipt. Rendered as a list of items inside an lc-alert-error wrapper, not as a single banner.</div>
+</div>
+<div class="comp"><b>lc-req-dialog (native &lt;dialog&gt;)</b>
+<div class="role">Modal for issuing a bag against a requisition line</div>
+<div class="role">变体：lc-req-dialog-form / lc-form-error[data-kind=unknown]</div>
+<div class="where">static/src/css/workflow_project.css:140-143; factory static/src/js/workflow_project.js:535-717</div>
+<div class="role">The only modal in the whole web client. Created and destroyed in JS (workflow_project.js:535-584, appended to document.body). Its border-color for the unknown state references var(--warn), which is NOT defined anywhere — the rule is a no-op (see inconsistencies). lc-req-dialog is unprefixed (not body.lc-body).</div>
+</div>
+<div class="comp"><b>lc-scanrow / lc-scanrow-field</b>
+<div class="role">Bottom-aligned input+button row for scanner entry</div>
+<div class="where">static/src/css/workflow_receipt.css:16-33; markup views/workflow_receipt.xml:113-124, :363-372, :518-531</div>
+<div class="role">Receipt-domain only; used by scan, receipts (both tabs), bags filter, labels source search.</div>
+</div>
+<div class="comp"><b>lc-issue-metric</b>
+<div class="role">Metric tile for return panel (outstanding vs physical stock)</div>
+<div class="role">变体：data-tone=ok (lime left border + lime-soft bg)</div>
+<div class="where">static/src/css/workflow_issue.css:141-177; markup views/workflow_issue.xml:306-319</div>
+<div class="role">data-tone=ok exists; no warn/bad variants. Structurally the same as lc-req-state (project) and lc-material-picked (receipt) — three card-with-left-accent implementations in three domain CSS files.</div>
+</div>
+<div class="comp"><b>lc-req-state (state counter tile)</b>
+<div class="role">Status breakdown counter grid for requisitions</div>
+<div class="role">变体：data-req-state=submitted|processing|partial|done|cancelled</div>
+<div class="where">static/src/css/workflow_project.css:14-42; markup views/workflow_project.xml:50-72, :201-223</div>
+<div class="role">Five fixed tiles in fixed order. Unprefixed selectors (not body.lc-body). Duplicated verbatim in both requisition templates (workflow_project.xml:50-72 and :201-223).</div>
+</div>
+<div class="comp"><b>lc-proj-board (board card)</b>
+<div class="role">Sub-board card inside project detail</div>
+<div class="role">变体：lc-proj-board-head / lc-proj-board-title / lc-proj-board-code / lc-proj-board-meta (dl)</div>
+<div class="where">static/src/css/workflow_project.css:166-232; markup views/workflow_project.xml:437; renderer static/src/js/pages/projects.js:562-600</div>
+<div class="role">Rendered into [data-lc-cards=&quot;proj-boards&quot;] by projects.js:562-600. The only card component in a P3 page — the warehouse grid card (.lc-item) is separate.</div>
+</div>
+<div class="comp"><b>lc-inv-chip vs lc-chip (chip)</b>
+<div class="role">Small pill button for picking an existing category</div>
+<div class="where">static/src/css/team.css:1318-1345 (lc-chip/lc-chips, unused) and static/src/css/workflow_inventory.css:197-219 (lc-inv-chip, used)</div>
+<div class="role">Two independent implementations of the same pill button: team.css .lc-chip (panel bg, 5px 12px padding, transition) and workflow_inventory.css .lc-inv-chip (panel-2 bg, 4px 12px padding, cursor:pointer, explicit focus-visible). .lc-chip is never used — the mappings template declares &lt;div class=&quot;lc-chips&quot;&gt; but mappings.js:346-352 fills it with .lc-inv-chip buttons.</div>
+</div>
+<div class="comp"><b>lc-inv-tree-node / lc-inv-tree-toggle (location tree)</b>
+<div class="role">Expandable location hierarchy rows inside the locations table</div>
+<div class="role">变体：lc-inv-tree-leaf / lc-inv-tree-cell</div>
+<div class="where">static/src/css/workflow_inventory.css:32-70, :466-482; renderer static/src/js/pages/locations.js:292-410</div>
+<div class="role">Depth indentation via a --lc-inv-depth custom property set inline by locations.js:371 (capped at 8). The only tree UI in the web client; the warehouse category sidebar (.lc-cats, team.css:755-800) is a flat indented list with no expand/collapse.</div>
+</div>
+<div class="comp"><b>lc-inv-role-hit (role checkbox hit area)</b>
+<div class="role">44x44 click target wrapping an 18px role checkbox in the members table</div>
+<div class="where">static/src/css/workflow_inventory.css:85-110; renderer static/src/js/pages/settings.js:220-238</div>
+<div class="role">Third checkbox hit-area pattern: 18px graphic in a 44x44 label, vs .lc-check (20px) and .lc-check-cell (20px in 44x44 label). Also note lc-inv-role-cell input is resized to 22px at &lt;=760px (workflow_inventory.css:72-75) while the base rule says 18px.</div>
+</div>
+<div class="comp"><b>lc-camera / lc-camera-video</b>
+<div class="role">Camera preview for QR scanning via BarcodeDetector</div>
+<div class="where">static/src/css/workflow_receipt.css:200-215; markup views/workflow_receipt.xml:538-546; logic static/src/js/pages/scan.js:28-100, :338-470</div>
+<div class="role">Capability-gated: scan.js:517-531 disables the toggle and relabels it &#x27;摄像头不可用&#x27; when BarcodeDetector or qr_code is missing. Only camera UI in the web client.</div>
+</div>
+<div class="comp"><b>lc-label-plan (layout plan readout)</b>
+<div class="role">Label layout trial result block</div>
+<div class="where">static/src/css/workflow_receipt.css:248-264; markup views/workflow_receipt.xml:258, :867, :1059</div>
+<div class="role">Three different renderers for the same plan object: receipts.js:1255-1280 writes &lt;p&gt; children; labels.js:285-305 writes into a &lt;dl class=&quot;lc-kv&quot; data-lc-plan=&quot;labels&quot;&gt;; bag.js:200-208 writes a single static sentence.</div>
+</div>
+<div class="comp"><b>lc-card (welcome entry card)</b>
+<div class="role">Entry card on the welcome page</div>
+<div class="role">变体：lc-card-available (default) / lc-card-denied (dimmed title) / lc-card-planned (styled, never produced) / lc-card-link / lc-card-link.is-disabled</div>
+<div class="where">static/src/css/team.css:444-519; markup views/pages.xml:133-148</div>
+<div class="role">Only used on the welcome page. .lc-card-planned is styled but the server never emits state=&#x27;planned&#x27; (common.py:658-711 only emits &#x27;available&#x27; and &#x27;denied&#x27;), and .lc-card-denied is applied via the t-attf-class interpolation `lc-card-#{state}` so it does render for denied entries — the grep-based unused check was wrong for that one.</div>
+</div>
+<div class="comp"><b>lc-item (warehouse result card)</b>
+<div class="role">Product result card in the warehouse grid</div>
+<div class="role">变体：lc-item-media / lc-item-img / lc-item-noimg (4:3 placeholder) / lc-item-code / lc-item-name / lc-item-meta / lc-item-foot / lc-stock lc-in-stock / lc-no-stock / lc-item-price / lc-source-badge / lc-supplier-stock (JS-only)</div>
+<div class="where">static/src/css/team.css:826-1016; markup views/pages.xml:254-288; renderer static/src/js/team.js:599-734</div>
+<div class="role">Rendered twice by two code paths: server-side QWeb (views/pages.xml:255-287) and client-side buildCard() (team.js:599-711). The two are not identical — the JS version adds .lc-source-badge, .lc-supplier-stock and a price span that the server template only partially has, and the JS comment at team.js:694-696 notes the template was supposed to be brought in line. At &lt;=560px the card collapses to an </div>
+</div>
+<div class="comp"><b>lc-rail / lc-nav / lc-nav-link (app shell navigation)</b>
+<div class="role">Primary navigation: sticky left rail on desktop, drawer on narrow screens</div>
+<div class="role">变体：lc-nav-link.is-active (2px lime inset bar) / lc-nav-head / lc-nav-close (drawer only) / lc-nav-toggle / lc-nav-toggle-bars / lc-nav-scrim / lc-shell-plain (no nav, for anonymous pages)</div>
+<div class="where">static/src/css/team.css:210-270, :2394-2660; markup views/pages.xml:48-101; logic static/src/js/team.js:1114-1267</div>
+<div class="role">Fixed 236px left rail at &gt;=1024px, off-canvas drawer at &lt;=1023px with scrim, inert/aria-hidden management, focus trap, Escape and a dedicated .lc-nav-close handle (team.js:1114-1267). Nav items are permission-filtered server-side (common.py:473-494) — entries the user lacks are not rendered at all.</div>
+</div>
+<div class="comp"><b>lc-header / lc-brand / lc-account</b>
+<div class="role">Sticky top bar with brand, drawer toggle and account area</div>
+<div class="role">变体：lc-user-name (hidden at &lt;=375px) / lc-logout-form (native POST + CSRF) / lc-brand-text / lc-brand-sub (sub hidden at &lt;=560px)</div>
+<div class="where">static/src/css/team.css:159-270, :2406-2412; markup views/pages.xml:48-74</div>
+<div class="role">Sticky, z-index 100, rgba(7,8,9,.94) + backdrop blur — the blur is hard-coded, not tokenised. .lc-nav-user is styled (team.css:220, :249, :1478) but no template emits it.</div>
+</div>
+<div class="comp"><b>lc-error-page / lc-title-sm / lc-denied</b>
+<div class="role">Full-page error state for 400 / 403 / 404</div>
+<div class="where">static/src/css/team.css:1346-1366; markup views/pages.xml:453-490; controller controllers/common.py:729-749</div>
+<div class="role">One template (page_denied) covers 400 / 403 / 404 with reason-specific copy from WORKFLOW_DENIED_TEXT (common.py:229-236). A separate page_detail_error template covers the 200-with-error case for item detail.</div>
+</div>
+<h2>已知不一致（21）</h2><ul class="inc">
+<li>Three different &#x27;result unknown / pending submission&#x27; UIs. Receipt uses .lc-lock — a gold-tinted banner with three buttons (workflow_receipt.css:112-136). Inventory uses .lc-inv-lock-* — a red-tinted list of per-object cards inside an lc-alert-error (workflow_inventory.css:224-263). Issue uses &lt;section class=&quot;lc-panel&quot; data-lc-panel=&quot;unknown&quot;&gt; with NO CSS at all (views/workflow_issue.xml:156, :348; nothing in workflow_issue.css). Same concept, three colours and three structures.</li>
+<li>Three different table-checkbox hit-area patterns. receipts.js:452-464 and labels.js:203-204 use &lt;td class=&quot;lc-cell-check&quot;&gt;&lt;label class=&quot;lc-check lc-check-cell&quot;&gt; (20px box, 44x44 label). settings.js:220-238 uses &lt;td class=&quot;lc-inv-role-cell&quot;&gt;&lt;label class=&quot;lc-inv-role-hit&quot;&gt; (18px box, 44x44 label, plus a 22px override at &lt;=760px at workflow_inventory.css:72-75). scan.js:190-205 and materials.js:229-240 use bare &lt;input type=&quot;radio&quot;&gt; with no hit-area wrapper at all.</li>
+<li>Two strategies for narrow-screen table-to-card conversion, and neither covers the receipt domain. (a) JS writes data-label per cell by copying thead text: locations.js:294-309, mappings.js:265-280, materials.js:131-146, settings.js:242-257. (b) JS writes data-label inline while building the row: history.js, issue_new.js, issues.js, projects.js, workflow_project.js. Both are then styled by three separate near-identical &lt;=760px blocks (workflow_inventory.css:379-482, workflow_issue.css:257-350, workflow_project.css:58-130 and :290-325). The receipt domain has none of it — receipts, labels, bags, bag detail and scan tables keep min-width 560px and scroll horizontally at 375px.</li>
+<li>Two different loading/empty/error mechanisms for the same states. P3 pages use the shared LC.status six-state region (workflow_core.js:676-739, team.css:1836-1928). The warehouse page (pages.xml + team.js) hand-rolls .lc-alert-error + .lc-loading + .lc-empty and creates the missing ones in JS (team.js:416-453). Result: .lc-status error uses a 3px left border + tint, .lc-alert-error uses a full 1px red border — two error treatments visible on the same site.</li>
+<li>Two card-markup renderers for the warehouse grid that have drifted. views/pages.xml:255-287 (server) vs team.js:599-711 (client buildCard). The client version adds .lc-source-badge, .lc-supplier-stock and a price span; team.js:694-696 explicitly says the server template was supposed to be brought in line. .lc-supplier-count (team.js:561) has no CSS rule at all.</li>
+<li>Two chip components, one of them dead. team.css:1318-1345 defines .lc-chip/.lc-chips; workflow_inventory.css:197-219 defines .lc-inv-chip. mappings.js:346-352 renders .lc-inv-chip into the .lc-chips container, so .lc-chip is never used. They differ in background (--panel vs --panel-2), padding (5px vs 4px), transition and focus-visible handling.</li>
+<li>Two section-header treatments. Legacy pages (pages.xml) use .lc-section + .lc-section-title (team.css:1202-1224). P3 pages use .lc-panel + .lc-panel-head with .lc-section-title shrunk inside it (team.css:1989-1993). The bag detail page mixes both in one template (views/workflow_receipt.xml:759 .lc-section inside a workflow_page).</li>
+<li>Three &#x27;card with a left accent bar&#x27; implementations in three domain files: .lc-issue-metric (workflow_issue.css:141-177), .lc-req-state (workflow_project.css:14-42), .lc-material-picked (workflow_receipt.css:35-48). Different radii (10 vs 12 vs 10), different backgrounds (panel-2 / panel-2 / panel-2) and different accent colours.</li>
+<li>Three renderers for the same label-layout plan object. receipts.js:1255-1280 appends &lt;p&gt; children into a div; labels.js:285-305 writes into a &lt;dl class=&quot;lc-kv&quot;&gt;; bag.js:200-208 writes one hard-coded sentence. The bag version does not read the plan at all.</li>
+<li>Selector-prefix convention is broken in two of five domain stylesheets. team.css, workflow_account.css, workflow_inventory.css and workflow_receipt.css prefix every rule with body.lc-body; workflow_issue.css has 21 of 29 unprefixed and workflow_project.css has 19 of 19 unprefixed (e.g. workflow_project.css:9, :14, :140). team.css:1-12 states the prefix is a hard rule to avoid polluting other Odoo pages.</li>
+<li>Undefined CSS custom properties are referenced. var(--accent) at team.css:821 (.lc-supplier-status) and team.css:951 (.lc-source-badge) — never defined, so both fall back to inherited colour. var(--warn) at workflow_project.css:143 (.lc-req-dialog unknown border) — never defined, so that rule is a no-op. Only --lc-inv-depth is legitimately set at runtime (locations.js:371).</li>
+<li>Unstyled variants that are actually used. .lc-alert-ok is emitted at views/workflow_inventory.xml:582 for the new EDA token but only .lc-alert-error has CSS (team.css:1057). LC.status.show({kind:&#x27;info&#x27;}) is called at materials.js:287 but .lc-status[data-kind=&quot;info&quot;] has no rule and KIND_ICON has no &#x27;info&#x27; entry (workflow_core.js:676-678), so it renders with the default &#x27;·&#x27; mark and neutral border.</li>
+<li>Colour literals bypass the token set. team.css has 73 hard-coded colour values outside the :root block (e.g. #ddff7d at :318-320, #ffd0cb at :605/:1060/:2091/:2114/:2126/:2134, #0a0c0e at :866/:1561, #f0dfb8 at :1896/:1916). The domain files add 13 more (workflow_inventory.css:80-81, :211, :240-242, :284-286; workflow_receipt.css:114-117, :163-165, :208; workflow_issue.css:214) — all repeating the lime/red/gold rgba triples rather than referencing --lime/--red/--gold. Spacing is entirely untokenised: 538 raw px values in team.css and no --space-* tokens at all.</li>
+<li>Native &lt;select&gt; is still the default control across the web client (20 instances across the four workflow views: workflow_inventory.xml 8, workflow_issue.xml 5, workflow_receipt.xml 4, workflow_project.xml 3), while one page uses the self-drawn LC.combobox (views/workflow_receipt.xml:114). The EDA client already replaced every native select with a self-drawn dropdown (commits ea88fc9, 3b14cba) — the two clients have diverged on this.</li>
+<li>Write-path discipline differs by page. locations.js, mappings.js, receipts.js, issues.js, issue_new.js, projects.js, settings.js (role changes) and workflow_project.js use LC.submit (idempotent request_key + core pending lock). materials.js:378-398 deliberately uses LC.rpc for catalogBind/catalogCreateMaterial because those endpoints have no request_key, and adds its own sessionStorage lock for create (materials.js:58-105). settings.js uses LC.rpc for all the admin/EDA/LCSC endpoints (settings.js:572-880) — 14 LC.rpc calls vs 2 LC.submit — so those writes have no idempotency key and no pending lock.</li>
+<li>No-JS fallbacks are uneven. views/workflow_project.xml has 10 &lt;noscript&gt; blocks, workflow_receipt.xml 2, pages.xml 2, and workflow_inventory.xml / workflow_issue.xml / workflow_account.xml / team_templates.xml have none. Eight forms across inventory and project declare method=&quot;post&quot; action=&quot;#&quot; (workflow_inventory.xml:70, :110, :139, :253, :690, :763; workflow_project.xml:489) — without JS they POST to the current URL with no handler.</li>
+<li>Dead and unreachable UI. .lc-card-planned is styled (team.css:469-478) and referenced in the template&#x27;s conditional (pages.xml:143) but the server only ever emits state &#x27;available&#x27; or &#x27;denied&#x27; (common.py:658-711). .lc-page-actions is styled (team.css:1822, :2187) and never used in any template. .lc-nav-user is styled (team.css:220, :249, :1478) and never emitted. .lc-stock-badge.is-empty is styled (team.css:1196) and never set. .lc-chip is styled and never used (see above).</li>
+<li>Navigation highlight is inconsistent by page family. workflow_context passes active_page (common.py:624) so all 16 P3 pages highlight their rail item. pages.py never passes active_page for welcome / login / lab / item detail (pages.py:133, :148, :219, :263, :269), so the 仓库 item is never highlighted on the warehouse page it belongs to. render_denied also defaults active_page=&#x27;&#x27; (common.py:729), so no rail item is highlighted on any 403/404 page.</li>
+<li>Ambiguity resolution (&#x27;same C code, several local SN archives&#x27;) is implemented three ways. scan.js:188-218 uses a table of radios plus an enable-on-select button. materials.js:229-240 uses a &lt;ul&gt; of radios with the first pre-checked. receipts.js:554-581 uses a native &lt;select&gt; and additionally marks indistinguishable archives with &#x27;（与其他档案信息相同，无法区分）&#x27;. The three differ in whether a default is pre-selected, which contradicts the stated rule that the system must not pick for the user.</li>
+<li>Two independent client-side persistence schemes for pending writes. workflow_core.js:301-330 stores idempotency attempts in sessionStorage with a 30-minute TTL. materials.js:76-105 stores its own create-unknown record in sessionStorage with no TTL. Both key by user+company but with different key formats and lifetimes.</li>
+<li>Form submission is handled three ways. LC.guard wraps submit, sets aria-busy and disables the button (workflow_core.js:833-859) — used by issues, issue_new, locations, mappings, materials, settings-role. Plain addEventListener(&#x27;submit&#x27;) is used by bags.js:209, history.js:356, projects.js:800, workflow_project.js:830. The settings admin/EDA/LCSC blocks are not forms at all — they are .lc-toolbar divs with data-lc-action buttons and no submit semantics (views/workflow_inventory.xml:456-485, :498-514, :527-539, :558-578, :617-642), so Enter does nothing and there is no aria-busy on the group.</li>
+</ul>
+<div class="foot">本文件由 <code>docs/design/generate_maps.py</code> 从清点数据生成，不要手改；改 <code>inventory-*.json</code> 后重新生成。</div>
+</div></body></html>
