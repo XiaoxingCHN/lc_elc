@@ -1,0 +1,24 @@
+{
+  "version": "1.4.7+33",
+  "build_number": 33,
+  "release_sequence": 33,
+  "channel": "stable",
+  "source_commit": "dd9388797573f4db98c4231397474174d02c5d94",
+  "source_manifest": "maintenance/registry/source-client-1.4.7-33-20261211.json",
+  "source_tree_sha256": "34a81cef8449a9f2185f05cffad5d728ef365d04d34c4a330b59f587b3e09276",
+  "published_at": "2026-12-11",
+  "backup_path": "/opt/odoo/backups/client-stable-before-1.4.7-33-20261211",
+  "key_id": "release-20261019",
+  "releases": {
+    "windows": {"arch": "x64", "release_id": "windows-1.4.7-build33-20261211", "filename": "LC_ELC-Windows-1.4.7+33-x64.zip", "size": 19087784, "sha256": "28f1e3fbab67fc43c3cc69d6e23d4b651c7219efb94c8731e13bfcf753e72bed"},
+    "android": {"arch": "universal", "release_id": "android-1.4.7-build33-20261211", "filename": "LC_ELC-Android-1.4.7+33.apk", "size": 108255004, "sha256": "e9bb909b91ba701cae881232065db428f37c8dd831524fcfdbf2924fda6f3d21"},
+    "linux": {"arch": "x64", "release_id": "linux-1.4.7-build33-20261211", "filename": "LC_ELC-Linux-1.4.7+33.tar.gz", "size": 16671542, "sha256": "fa7e28a1a60eb3ffcead836bfb54122915f7fd8cfde06bcafc9f1e30c4c01876"}
+  },
+  "builds": {
+    "windows": "C:/lcw/client-windows-20261211T164128322763; Flutter 3.47.7, PDFIUM + ATL Win32 补丁; exit 0",
+    "android": "local/build/client-android-20261211T163800720147; Flutter 3.47.7, JDK 17.0.20_12; exit 0; APK 证书 8b4c2409..ff43 一致",
+    "linux": "WSL ~/lc-linux-build/client-linux-20261211T163808521943; Flutter 3.47.7; exit 0"
+  },
+  "tests": "全量 flutter test：634 通过 / 5 跳过 / 0 失败（exit 0）；新增「点击（待补全）行按 C 码抓取补全并刷新为真名」widget 用例通过。",
+  "verification": "通过 Odoo 端点 /lab/client/updates/manifest 三端取回 HTTP 200，登记公钥 release-20261019 验签通过，1.4.7/build33/filename/size/SHA-256/source_commit 一致；资产匿名 303 登录门。未做真机覆盖安装验收。旧 stable 指针备份至 backup_path。"
+}

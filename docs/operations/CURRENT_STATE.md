@@ -11,7 +11,7 @@
 | 数据库 | `LcHardwareHouse` |
 | Odoo | `lab_workflow 19.0.2.0.10`、`lab_team_web 19.0.1.3.8`、`lab_eda 19.0.1.0.6`、`lab_catalog 19.0.2.0.26`，全部 installed |
 | 网关 | `/var/lib/lc-elc-bore/releases/p3-public-20261203-v1`，148 个精确 `location =`（新增 `/lab/api/eda/plugin/latest`，仅 GET/HEAD） |
-| 客户端 stable | `1.4.6+32`（三端，2026-12-11 发布） |
+| 客户端 stable | `1.4.7+33`（三端，2026-12-11 发布） |
 
 最近两次升级都在 2026-12-03，均退出码 0、0 条 ERROR/CRITICAL/Traceback、`odoo.service`
 active、`/web/login` 200：`lab_team_web` 19.0.1.3.7 → 19.0.1.3.8（修器件详情页 500），
@@ -23,11 +23,11 @@ active、`/web/login` 200：`lab_team_web` 19.0.1.3.7 → 19.0.1.3.8（修器件
 
 | 平台 | 大小 | SHA-256 前 8 位 |
 |---|---|---|
-| Windows | 19,085,258 B | `f4f1f78c` |
-| Android | 108,255,004 B | `eff2406d` |
-| Linux | 16,670,002 B | `60b7e04c` |
+| Windows | 19,087,784 B | `28f1e3fb` |
+| Android | 108,255,004 B | `e9bb909b` |
+| Linux | 16,671,542 B | `fa7e28a1` |
 
-Android versionCode 32 / versionName 1.4.6 / minSdk 24 / targetSdk 36，
+Android versionCode 33 / versionName 1.4.7 / minSdk 24 / targetSdk 36，
 签名证书 SHA-256 `8b4c2409…ff43`（自 1.4.0+26 起未变）。
 三端 `flutter test` 563 通过 / 5 跳过。公网三份签名清单已独立验签。
 
@@ -70,7 +70,7 @@ Chromium 里白底浅灰字）。4.5.3 把「需求总数」改为包含无 C �
 
 - 新增待入库状态「已录入」：制袋后「确定录入系统」→ 袋进入个人持有、**库存仍为 0**（只有归属记录）；
   入库数量默认初始、可改、可多于初始；消耗按 `初始−实际` 记为个人消耗。
-- **客户端（三端）已发布 1.4.6+32**（2026-12-11）：修复器件卡「入库/领料」点击区 28→44px、库存概览统计行 5 格均衡为 3+2；三端构建、Ed25519 签名、推送到 lab-client-updates 通道并经端点验签；APK 证书与既有身份一致。全量 flutter test 633/5/0。真机覆盖安装未验收。
+- **客户端（三端）已发布 1.4.7+33**（2026-12-11）：待入库「（待补全）」记录点标题即按 C 码抓取补全、自动刷新为真名（无需去器件库手动刷新）；三端构建、Ed25519 签名、推送到 lab-client-updates 并经端点验签；APK 证书与既有身份一致。全量 flutter test 634/5/0。真机覆盖安装未验收。
 - 源码尚未 commit/push，server/client 快照 manifest 仍未重登记（`repo_check` frozen-source 会失配）。
 - 交接与证据见 `maintenance/handoffs/2026-12-10-bag-entry-holding.md`。
 
