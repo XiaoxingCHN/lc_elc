@@ -882,7 +882,7 @@ void main() {
     },
   );
 
-  testWidgets('点击（待补全）行按 C 码抓取补全并刷新为真名', (tester) async {
+  testWidgets('（待补全）行自动抓取补全并刷新为真名（无需点击）', (tester) async {
     tester.view.physicalSize = const Size(390, 1200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -933,9 +933,7 @@ void main() {
         child: const MaterialApp(home: PendingReceiptScreen()),
       ),
     );
-    await tester.pumpAndSettle();
-    expect(find.text('立创物料 C2935411（待补全）'), findsOneWidget);
-    await tester.tap(find.text('立创物料 C2935411（待补全）'));
+    // No tap: a stub appearing in the queue auto-fetches and completes.
     await tester.pumpAndSettle();
     final call = fake.onlyParams(LabApiRoutes.catalogFetch);
     expect(call['query'], 'C2935411');

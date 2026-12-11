@@ -116,6 +116,9 @@ class _ReceiptWorkspaceState extends ConsumerState<_ReceiptWorkspace> {
 
   /// 正在按 C 码抓取补全资料的记录 id（逐行进度，不阻塞其它行）。
   final Set<int> _completing = <int>{};
+
+  /// 已经自动尝试过补全的记录 id，避免对真正抓不到的码反复自动重试。
+  final Set<int> _autoTried = <int>{};
   bool _loaded = false;
   int _scanCycle = 0;
 
@@ -293,6 +296,21 @@ class _ReceiptWorkspaceState extends ConsumerState<_ReceiptWorkspace> {
     }
   }
 
+  /// Seamless completion: whenever the queue shows a stub, fetch it in the
+  /// background without the operator tapping. At most once per record id, so a
+  /// genuinely missing code cannot loop; a failed auto-fetch leaves the row for
+  /// a manual retry (tap still works).
+  void _autoCompleteStubs() {
+    for (final record in _records) {
+      if (_isStub(record) &&
+          !_completing.contains(record.id) &&
+          !_autoTried.contains(record.id)) {
+        _autoTried.add(record.id);
+        unawaited(_completeStub(record));
+      }
+    }
+  }
+
   /// Name line for a queue row; a stub is tappable to fetch-and-complete.
   Widget _queueName(ThemeData theme, PendingReceipt record) {
     final stub = _isStub(record);
@@ -353,6 +371,7 @@ class _ReceiptWorkspaceState extends ConsumerState<_ReceiptWorkspace> {
       if (enterCommitted) _enterAttempt = null;
       if (createCommitted) _createAttempt = null;
     });
+    _autoCompleteStubs();
   }
 
   /// Typing is debounced so one keystroke never costs one round trip.
