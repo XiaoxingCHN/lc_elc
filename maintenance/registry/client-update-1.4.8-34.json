@@ -1,0 +1,24 @@
+{
+  "version": "1.4.8+34",
+  "build_number": 34,
+  "release_sequence": 34,
+  "channel": "stable",
+  "source_commit": "37538f31184699926608edd89a2fa238f0de0068",
+  "source_manifest": "maintenance/registry/source-client-1.4.8-34-20261211.json",
+  "source_tree_sha256": "43284f10bc05173a47b710c0d03277f1b5b3f63086d94b895884514c983259ce",
+  "published_at": "2026-12-11",
+  "backup_path": "/opt/odoo/backups/client-stable-before-1.4.8-34-20261211",
+  "key_id": "release-20261019",
+  "releases": {
+    "windows": {"arch": "x64", "release_id": "windows-1.4.8-build34-20261211", "filename": "LC_ELC-Windows-1.4.8+34-x64.zip", "size": 19088251, "sha256": "c37b038adc49c2071e9f8865bca7db4fac9cbca40e97ec32a00ec5ce0bd1502a"},
+    "android": {"arch": "universal", "release_id": "android-1.4.8-build34-20261211", "filename": "LC_ELC-Android-1.4.8+34.apk", "size": 108255004, "sha256": "3697833ab4f210f9e81cecfbc57bfcfb02a469b7c6a4ba38f1af51ee8f138004"},
+    "linux": {"arch": "x64", "release_id": "linux-1.4.8-build34-20261211", "filename": "LC_ELC-Linux-1.4.8+34.tar.gz", "size": 16671864, "sha256": "f6c7bd36a83f45305afb0d09bb35c2e5853cc501ef34065d1c2641a91ca60a6d"}
+  },
+  "builds": {
+    "windows": "C:/lcw/client-windows-20261211T174829771165",
+    "android": "local/build/client-android-20261211T174412339140; APK 证书 8b4c2409..ff43 一致",
+    "linux": "WSL ~/lc-linux-build/client-linux-20261211T174419935758"
+  },
+  "tests": "全量 flutter test 634 通过 / 5 跳过 / 0 失败；含「（待补全）行自动抓取补全（无需点击）」用例。",
+  "verification": "Odoo 端点三端 HTTP 200，登记公钥 release-20261019 验签通过，1.4.8/build34/source_commit 一致；资产匿名 303。未做真机覆盖安装验收。旧指针备份至 backup_path。"
+}
