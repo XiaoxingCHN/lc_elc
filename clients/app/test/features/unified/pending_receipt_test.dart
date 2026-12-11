@@ -881,4 +881,66 @@ void main() {
       expect(find.text('第 1 步 · 扫描库位码'), findsNothing);
     },
   );
+
+  testWidgets('点击（待补全）行按 C 码抓取补全并刷新为真名', (tester) async {
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var shown = '立创物料 C2935411（待补全）';
+    Map<String, dynamic> stubRow() => {
+          'id': 61,
+          'trace_code': 'TRC-00061',
+          'mpn': '',
+          'name': shown,
+          'package': '',
+          'state': 'pending',
+          'quantity': 19,
+          'initial_quantity': 19,
+          'owner_name': '我',
+          'selected': false,
+          'item_key': 'lcsc:C2935411',
+        };
+    final fake = FakeLabApi(onCall: (path, params) async {
+      if (path == LabApiRoutes.pendingList) {
+        return {'records': [stubRow()]};
+      }
+      if (path == LabApiRoutes.inventoryLocations) return {'locations': []};
+      if (path == LabApiRoutes.catalogFetch) {
+        // Server enriched the stub; the next list reload shows the real name.
+        shown = '贴片电容 100nF 50V';
+        return {
+          'request_id': 9,
+          'state': 'done',
+          'query': 'C2935411',
+          'query_kind': 'catalog_code',
+          'catalog_code': 'C2935411',
+          'item_key': 'lcsc:C2935411',
+          'message': '',
+          'candidates': <dynamic>[],
+        };
+      }
+      throw StateError(path);
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          labApiProvider.overrideWithValue(fake.client),
+          sessionScopeSourceProvider.overrideWithValue(
+            const LabSessionScope(uid: 7),
+          ),
+        ],
+        child: const MaterialApp(home: PendingReceiptScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('立创物料 C2935411（待补全）'), findsOneWidget);
+    await tester.tap(find.text('立创物料 C2935411（待补全）'));
+    await tester.pumpAndSettle();
+    final call = fake.onlyParams(LabApiRoutes.catalogFetch);
+    expect(call['query'], 'C2935411');
+    expect(find.text('贴片电容 100nF 50V'), findsOneWidget,
+        reason: '补全后应就地刷新成真名，用户无需去器件库刷新');
+    expect(tester.takeException(), isNull);
+  });
 }

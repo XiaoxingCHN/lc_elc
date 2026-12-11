@@ -113,6 +113,9 @@ class _ReceiptWorkspaceState extends ConsumerState<_ReceiptWorkspace> {
   String? _error;
   String? _notice;
   bool _busy = false;
+
+  /// 正在按 C 码抓取补全资料的记录 id（逐行进度，不阻塞其它行）。
+  final Set<int> _completing = <int>{};
   bool _loaded = false;
   int _scanCycle = 0;
 
@@ -242,6 +245,82 @@ class _ReceiptWorkspaceState extends ConsumerState<_ReceiptWorkspace> {
   }
 
   Future<void> _load() => _run(_reload);
+
+  /// A bag whose material is still the auto-created placeholder
+  /// "立创物料 Cxxx（待补全）" - its LCSC facts were never fetched.
+  bool _isStub(PendingReceipt r) => r.name.contains('（待补全）');
+
+  String? _catalogCodeOf(PendingReceipt r) {
+    final key = (r.raw['item_key'] ?? '').toString();
+    if (key.startsWith('lcsc:')) return key.substring(5);
+    final match = RegExp(r'C\d{4,}').firstMatch(r.name);
+    return match?.group(0);
+  }
+
+  /// Tapping a stub row completes it in place: fetch this one C code from LCSC,
+  /// which makes the server replace the "（待补全）" name with the real facts, then
+  /// reload so the row shows the real name. No trip to the catalog is needed.
+  Future<void> _completeStub(PendingReceipt record) async {
+    final code = _catalogCodeOf(record);
+    if (code == null || _completing.contains(record.id)) return;
+    setState(() {
+      _completing.add(record.id);
+      _error = null;
+      _notice = '正在按 $code 抓取补全资料…';
+    });
+    var done = false;
+    try {
+      var status = await _api.requestCatalogFetch(code);
+      var tries = 0;
+      while (status.isActive && status.requestId != null && tries < 60) {
+        await Future<void>.delayed(const Duration(seconds: 1));
+        status = await _api.catalogFetchStatus(status.requestId!);
+        tries++;
+      }
+      done = status.isDone;
+      if (mounted) {
+        setState(() => _notice = done
+            ? '资料已补全：$code'
+            : '未能补全 $code（${status.message.isEmpty ? status.state : status.message}）');
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = describeLabError(e));
+    } finally {
+      if (mounted) {
+        setState(() => _completing.remove(record.id));
+        if (done) await _reload();
+      }
+    }
+  }
+
+  /// Name line for a queue row; a stub is tappable to fetch-and-complete.
+  Widget _queueName(ThemeData theme, PendingReceipt record) {
+    final stub = _isStub(record);
+    final completing = _completing.contains(record.id);
+    final row = Row(children: <Widget>[
+      Flexible(child: Text(record.name, style: theme.textTheme.titleMedium)),
+      if (stub)
+        Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: completing
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Icon(Icons.refresh, size: 18, color: theme.colorScheme.primary),
+        ),
+    ]);
+    if (!stub) return row;
+    return InkWell(
+      onTap: completing ? null : () => _completeStub(record),
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: row,
+      ),
+    );
+  }
 
   /// Reloads the queue with the current keyword/state filters applied by the
   /// server.  [seq] drops a response that a newer filter already superseded.
@@ -1035,7 +1114,7 @@ class _ReceiptWorkspaceState extends ConsumerState<_ReceiptWorkspace> {
                     ]),
                   for (final record in _records)
                     _section([
-                      Text(record.name, style: theme.textTheme.titleMedium),
+                      _queueName(theme, record),
                       const SizedBox(height: 6),
                       SelectableText(
                         record.traceCode,
