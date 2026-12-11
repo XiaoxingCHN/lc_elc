@@ -11,16 +11,20 @@ import 'package:go_router/go_router.dart';
 
 import '../models/catalog_query.dart';
 import '../models/catalog_supplier.dart';
+import '../models/inventory.dart';
 import '../models/unified_item.dart';
 import '../providers/catalog_providers.dart';
+import '../providers/inventory_providers.dart';
 import '../providers/offline_providers.dart';
 import '../unified_routes.dart';
 import '../widgets/category_sidebar.dart';
+import '../widgets/catalog_search_field.dart';
 import '../widgets/filter_panel.dart';
 import '../widgets/item_card.dart';
 import '../widgets/status_banner.dart';
 import '../widgets/catalog_fetch_panel.dart';
 import '../widgets/status_views.dart';
+import '../widgets/warehouse_operations_sheet.dart';
 import 'offline_views.dart';
 
 /// THE unified component library - the app's single entry point for materials.
@@ -34,6 +38,12 @@ import 'offline_views.dart';
 ///     on the left, grid on the right, filters in an end drawer;
 ///   * width < 900 (phone): grid with a toolbar; the whole filter panel is folded
 ///     into the navigation drawer.
+///
+/// Two things live here because of the 2026-12-06 tray rebuild:
+///   * [CatalogSearchField] - a search box above the grid. The only search field
+///     used to be inside the filter Drawer, so the page itself had none.
+///   * [WarehouseOperationsButton] - the six warehouse operations, which lost
+///     their tab when 作业 was removed. 货架拣货 is reachable from nowhere else.
 class UnifiedCatalogScreen extends ConsumerStatefulWidget {
   const UnifiedCatalogScreen({
     super.key,
@@ -159,12 +169,22 @@ class _UnifiedCatalogScreenState extends ConsumerState<UnifiedCatalogScreen> {
           onToggleView: () => setState(() => _grid = !_grid),
         );
 
+        // Permissions for the operations sheet. `valueOrNull` is null while the
+        // request is in flight or after it failed, and `unknown` keeps every
+        // entry enabled - the rule the removed 作业 screen used.
+        final permissions = ref.watch(inventoryBootstrapProvider).valueOrNull
+                ?.permissions ??
+            InventoryPermissions.unknown;
+
         return Scaffold(
           appBar: LabAppBar(
             title: const Text('仓库'),
             actions: <Widget>[
-              const LanAccelerationButton(),
-              const ClientUpdateButton(),
+              const _MoreMenu(),
+              WarehouseOperationsButton(
+                permissions: permissions,
+                onOpen: (route) => context.push(route),
+              ),
               IconButton(
                 tooltip: _grid ? '切换为列表' : '切换为网格',
                 onPressed: () => setState(() => _grid = !_grid),
@@ -172,8 +192,11 @@ class _UnifiedCatalogScreenState extends ConsumerState<UnifiedCatalogScreen> {
               ),
               IconButton(
                 tooltip: '刷新',
-                onPressed: () =>
-                    unawaited(ref.read(catalogProvider.notifier).refresh()),
+                onPressed: () {
+                  unawaited(ref.read(catalogProvider.notifier).refresh());
+                  // Permissions may be why an entry looked locked.
+                  ref.invalidate(inventoryBootstrapProvider);
+                },
                 icon: const Icon(Icons.refresh),
               ),
               _FilterButton(wide: wide),
@@ -186,11 +209,9 @@ class _UnifiedCatalogScreenState extends ConsumerState<UnifiedCatalogScreen> {
               : const FilterDrawer(child: FilterPanel(showCategories: true)),
           // Desktop: filters stay reachable without stealing grid width.
           endDrawer: wide ? const FilterDrawer(child: FilterPanel()) : null,
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: () => context.push(UnifiedRoutes.pendingReceipt),
-            icon: const Icon(Icons.qr_code_scanner),
-            label: const Text('采购入库'),
-          ),
+          // No floating 采购入库 button: the operations sheet's 入库 entry
+          // opens the same `/receipt/prepare` route, and a sixth app-bar
+          // action is what squeezed the 仓库 title out at 390px.
           body: wide
               ? Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -206,6 +227,62 @@ class _UnifiedCatalogScreenState extends ConsumerState<UnifiedCatalogScreen> {
               : body,
         );
       },
+    );
+  }
+}
+
+/// The two app-level settings, behind ONE app-bar button.
+///
+/// They used to be two icons, one slot each. Measured on the shipped theme:
+/// every app-bar action is a 48px `IconButton`, so the title's budget is
+/// `width - 92 - 48 * actions`. At 390px five actions leave 仓库 its full 40px
+/// and a sixth leaves it 10px, and `AppBar` clips the title silently instead of
+/// overflowing - which is why `findsOneWidget` kept passing.
+///
+/// The operator asked for the 库存操作 button WITHOUT losing the title, so the
+/// two settings share a slot rather than the title losing one. Both keep their
+/// original names and icons inside the menu.
+class _MoreMenu extends StatelessWidget {
+  const _MoreMenu();
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<String>(
+      tooltip: '更多',
+      icon: const Icon(Icons.more_vert),
+      onSelected: (value) {
+        // Safe to open a sheet here: `PopupMenuButton` pops the menu route
+        // first and only then calls `onSelected` (`showMenu(...).then(...)` in
+        // popup_menu.dart), so the sheet lands on the page, not on the menu.
+        switch (value) {
+          case 'lan':
+            showLanAcceleration(context);
+          case 'update':
+            showClientUpdates(context);
+        }
+      },
+      itemBuilder: (context) => const <PopupMenuEntry<String>>[
+        PopupMenuItem<String>(
+          value: 'lan',
+          child: Row(
+            children: <Widget>[
+              Icon(Icons.speed, size: 20),
+              SizedBox(width: 12),
+              Text('服务器与内网加速'),
+            ],
+          ),
+        ),
+        PopupMenuItem<String>(
+          value: 'update',
+          child: Row(
+            children: <Widget>[
+              Icon(Icons.system_update_alt, size: 20),
+              SizedBox(width: 12),
+              Text('关于与更新'),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -257,27 +334,57 @@ class _CatalogBody extends ConsumerWidget {
     final state = ref.watch(catalogProvider);
     final theme = Theme.of(context);
 
+    // The search box is OUTSIDE every state branch below, on purpose: it is the
+    // one control that must stay reachable when the list is loading, empty or
+    // failed, because "type a different term" is the fix for all three. Putting
+    // it inside the `Column` would have hidden it exactly then.
+    final search = const CatalogSearchField();
+
     if (state.loading && state.items.isEmpty) {
-      return const LoadingView(label: '正在检索已采集资料…');
+      return Column(
+        children: <Widget>[
+          search,
+          const Expanded(child: LoadingView(label: '正在检索已采集资料…')),
+        ],
+      );
     }
     if (state.error != null && state.items.isEmpty) {
-      return ErrorView(
-        message: state.error!,
-        code: state.errorCode,
-        onRetry: () => unawaited(ref.read(catalogProvider.notifier).refresh()),
+      return Column(
+        children: <Widget>[
+          search,
+          Expanded(
+            child: ErrorView(
+              message: state.error!,
+              code: state.errorCode,
+              onRetry: () =>
+                  unawaited(ref.read(catalogProvider.notifier).refresh()),
+            ),
+          ),
+        ],
       );
     }
     if (state.items.isEmpty && state.supplierLoading) {
       // The LOCAL half finished with no rows; the supplier is still working.
       // "No result" would be premature until both sources answered.
-      return const LoadingView(label: '本地暂无结果，正在查询立创商城…');
+      return Column(
+        children: <Widget>[
+          search,
+          const Expanded(child: LoadingView(label: '本地暂无结果，正在查询立创商城…')),
+        ],
+      );
     }
     if (state.isEmpty) {
-      return _buildEmpty(context, ref, state);
+      return Column(
+        children: <Widget>[
+          search,
+          Expanded(child: _buildEmpty(context, ref, state)),
+        ],
+      );
     }
 
     return Column(
       children: <Widget>[
+        search,
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
           child: Row(

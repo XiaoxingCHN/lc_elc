@@ -27,7 +27,8 @@
     create: { scope: 'receipts/create', endpoint: 'pendingCreate', label: '建待入库袋' },
     material: { scope: 'receipts/create-material', endpoint: 'pendingCreate', label: '建档并建待入库袋' },
     confirm: { scope: 'receipts/confirm', endpoint: 'pendingConfirm', label: '确认入库' },
-    update: { scope: 'receipts/pending-update', endpoint: 'pendingUpdate', label: '打印选择/取消' }
+    update: { scope: 'receipts/pending-update', endpoint: 'pendingUpdate', label: '打印选择/取消' },
+    enter: { scope: 'receipts/pending-enter', endpoint: 'pendingEnter', label: '确定录入系统' }
   };
 
   /* 未决期间必须禁用的可编辑控件：否则"改料号/数量再提交"会撞 CONFLICT，
@@ -55,7 +56,8 @@
       '[data-lc-action="resolve-pending"]',
       '[data-lc-scan="shelve"]'
     ],
-    update: []
+    update: [],
+    enter: []
   };
 
   var state = {
@@ -64,11 +66,10 @@
     pending: [],
     pendingTotal: 0,
     pendingQuery: '',
-    pendingState: 'pending',
+    pendingState: 'open',
     cursor: null,
     confirm: null,         // {record, recommendations}
-    lastBagId: null,
-    locks: { create: null, material: null, confirm: null, update: null },
+    locks: { create: null, material: null, confirm: null, update: null, enter: null },
     // 解析请求序号：输入/选择一变就递增，晚到的响应据此丢弃（不覆盖当前输入与选择）
     resolveSeq: 0,
     // 多档案里出现"事实完全相同"的档案时为 true：不许自动选，也不许拿 id 冒充区分依据
@@ -140,6 +141,9 @@
       return '待入库 #' + data.pending_id + ' → 库位 #' + data.location_id +
         '、数量 ' + data.quantity;
     }
+    if (name === 'enter') {
+      return '待入库 #' + data.pending_id + '：确定录入系统';
+    }
     if (data.action) {
       return '记录 #' + data.pending_id + '：' +
         (data.action === 'cancel' ? '取消' : ('打印选择=' + (data.selected ? '选' : '不选')));
@@ -153,7 +157,7 @@
         node.disabled = locked;
       });
     });
-    if (name === 'update') renderPending();
+    if (name === 'update' || name === 'enter') renderPending();
   }
 
   /* 读 core 的未决记录并同步 UI（不在加载时提交任何东西）。 */
@@ -262,6 +266,16 @@
     }
     if (name === 'update') {
       LC.status.show({ kind: 'success', message: '未决的打印选择/取消已确认生效，列表已刷新。' });
+      state.cursor = null;
+      loadPending(true);
+    }
+    if (name === 'enter') {
+      var entered = data.record || {};
+      LC.status.show({
+        kind: 'success',
+        message: '未决的「确定录入系统」已确认生效：' + (entered.trace_code || '') +
+          ' 已录入（库存仍为 0），列表已刷新。'
+      });
       state.cursor = null;
       loadPending(true);
     }
@@ -425,7 +439,7 @@
     var select = q('data-lc-field', 'pending_state');
     var apply = LC.debounce(function () {
       state.pendingQuery = input ? String(input.value || '').trim() : '';
-      state.pendingState = select ? String(select.value || 'pending') : 'pending';
+      state.pendingState = select ? String(select.value || 'open') : 'open';
       state.cursor = null;
       loadPending(true);
     }, 250);
@@ -433,21 +447,33 @@
     if (select) select.addEventListener('change', apply);
   }
 
+  /* 状态文案的单一来源：「状态」徽标与「扫码上架」事实区共用，避免一处中文一处英文。 */
+  var STATE_INFO = {
+    pending: { text: '待入库', tone: '' },
+    entered: { text: '已录入', tone: '' },
+    done: { text: '已入库', tone: 'ok' },
+    cancelled: { text: '已取消', tone: 'bad' }
+  };
+
+  function stateInfo(record) {
+    return STATE_INFO[record.state] || { text: record.state || '—', tone: '' };
+  }
+
   function stateBadge(record) {
-    var map = {
-      pending: { text: '待入库', tone: '' },
-      done: { text: '已入库', tone: 'ok' },
-      cancelled: { text: '已取消', tone: 'bad' }
-    };
-    var info = map[record.state] || { text: record.state || '—', tone: '' };
+    var info = stateInfo(record);
     var badge = LC.el('span', { class: 'lc-badge', text: info.text });
     if (info.tone) badge.setAttribute('data-tone', info.tone);
     return badge;
   }
 
+  /* 「待入库」与「已录入」都可取消、也都可勾选打印；已入库 / 已取消不允许。 */
+  function isActionable(record) {
+    return !!record && (record.state === 'pending' || record.state === 'entered');
+  }
+
   function pendingRow(record) {
     var tr = LC.el('tr', { 'data-id': String(record.id) });
-    var writable = canReceipt() && record.state === 'pending';
+    var writable = canReceipt() && isActionable(record);
 
     // 命中区是外层 label（44px，见 team.css .lc-check-cell）：表格里的裸 checkbox
     // 只有 13px，碰不到触控目标；input 自带的 data-lc-action / checked / disabled 不变。
@@ -497,6 +523,15 @@
         class: 'lc-btn lc-btn-ghost', type: 'button',
         'data-lc-action': 'print-one', 'data-id': String(record.id),
         text: '打印标签'
+      }));
+    }
+    if (canReceipt() && record.state === 'pending') {
+      // 确定录入系统：袋进入个人持有，库存仍为 0；只有待入库记录能录入。
+      ops.appendChild(LC.el('button', {
+        class: 'lc-btn lc-btn-ghost', type: 'button',
+        'data-lc-action': 'enter-pending', 'data-id': String(record.id),
+        disabled: !!state.locks.enter,
+        text: '确定录入系统'
       }));
     }
     if (writable) {
@@ -1156,7 +1191,8 @@
       notifyLocked('update', { code: 'CONFLICT', fields: { submit: 'pending_unknown' } });
       return;
     }
-    if (!LC.confirmAction('确认取消待入库袋 ' + record.trace_code + '？取消后不能恢复；' +
+    var noun = record.state === 'entered' ? '已录入袋' : '待入库袋';
+    if (!LC.confirmAction('确认取消' + noun + ' ' + record.trace_code + '？取消后不能恢复；' +
       '该追溯码已印在标签上，取消后标签作废，需要重新建袋并重打标签。')) return;
     LC.submit({
       scope: LOCKS.update.scope,
@@ -1171,11 +1207,47 @@
       renderPending();
       LC.status.show({
         kind: 'success',
-        message: '待入库袋 ' + record.trace_code + ' 已取消（库存未变化，记录保留追溯）。'
+        message: noun + ' ' + record.trace_code + ' 已取消（库存未变化，记录保留追溯）。'
       });
     }).catch(function (err) {
       if (afterSubmitFailure('update', err)) {
         notifyLocked('update', err);
+        return;
+      }
+      showError(err, null);
+    });
+  }
+
+  /* 确定录入系统：只把待入库记录推进到「已录入」，不写任何库存；
+   * 领用人 = 制袋人（服务端 owner_id），入库前库存恒为 0。 */
+  function enterPending(node) {
+    var recordId = node.getAttribute('data-id');
+    var record = findPending(recordId);
+    if (!record || record.state !== 'pending') return;
+    if (state.locks.enter) {
+      notifyLocked('enter', { code: 'CONFLICT', fields: { submit: 'pending_unknown' } });
+      return;
+    }
+    if (!LC.confirmAction('确认将待入库袋 ' + record.trace_code + ' 录入系统？' +
+      '录入后领用人是你，库存仍为 0；需要时仍可取消。')) return;
+    LC.submit({
+      scope: LOCKS.enter.scope,
+      endpoint: LOCKS.enter.endpoint,
+      params: { pending_id: record.id },
+      button: node
+    }).then(function (res) {
+      var updated = (res.data && res.data.record) || null;
+      state.cursor = null;
+      loadPending(true);
+      LC.status.show({
+        kind: 'success',
+        message: '待入库袋 ' + (updated ? updated.trace_code : record.trace_code) +
+          ' 已录入系统（领用人：' + ((updated && updated.owner_name) || '当前账号') +
+          '；库存仍为 0）。'
+      });
+    }).catch(function (err) {
+      if (afterSubmitFailure('enter', err)) {
+        notifyLocked('enter', err);
         return;
       }
       showError(err, null);
@@ -1188,10 +1260,10 @@
       return;
     }
     var targets = state.pending.filter(function (record) {
-      return record.state === 'pending' && !!record.selected !== checked;
+      return isActionable(record) && !!record.selected !== checked;
     });
     if (!targets.length) {
-      LC.status.show({ kind: 'empty', message: '没有需要变更选择的待入库袋。' });
+      LC.status.show({ kind: 'empty', message: '没有需要变更选择的待入库/已录入记录。' });
       return;
     }
     var queue = targets.slice();
@@ -1319,7 +1391,7 @@
 
   function selectedIds() {
     return state.pending.filter(function (record) {
-      return record.state === 'pending' && record.selected;
+      return isActionable(record) && record.selected;
     }).map(function (record) { return record.id; });
   }
 
@@ -1363,7 +1435,6 @@
             detail: '已入库的袋不能再确认一次；如需查看追溯请打开袋详情。'
           });
           setSlot('success-trace', bag.trace_code);
-          state.lastBagId = bag.id;
           var link = slot('success-bag-link');
           if (link) {
             link.setAttribute('href', LC.urls.bag + bag.id);
@@ -1400,7 +1471,17 @@
       setSlot('pending-item', [record.name, record.mpn, record.package].filter(Boolean).join(' · '));
       setSlot('pending-quantity', LC.fmt.quantity(record.quantity) + '（初始 ' +
         LC.fmt.quantity(record.initial_quantity) + '）');
-      setSlot('pending-state', record.state === 'pending' ? '待入库' : (record.state || '—'));
+      setSlot('pending-state', stateInfo(record).text);
+      setSlot('pending-parameters', (record.parameters || []).map(function (param) {
+        var name = param.name || param.code || '';
+        var value = param.value || '';
+        return name && value ? name + '：' + value : (name || value);
+      }).filter(Boolean).join('；'));
+      setSlot('pending-sn', record.sn);
+      setSlot('pending-owner', record.owner_name);
+      setSlot('pending-zero-note', record.state === 'entered'
+        ? '已录入个人持有：尚未入库，库存为 0。'
+        : '尚未入库：库存为 0。');
       renderRecommendations(state.confirm.recommendations);
       fillLocationSelect(slot('location-select'), state.locations, state.confirm.recommendations);
       var confirmForm = LC.qs('[data-lc-form="pending-confirm"]');
@@ -1483,7 +1564,6 @@
     setSlot('success-total', LC.fmt.quantity(data.lab_quantity));
 
     var bagId = bag ? bag.id : (record && record.bag_id ? record.bag_id : null);
-    state.lastBagId = bagId;
     var link = slot('success-bag-link');
     if (link) {
       if (bagId) {
@@ -1614,6 +1694,7 @@
       if (action === 'pending-more') { ev.preventDefault(); loadPending(false); return; }
       if (action === 'toggle-select') { toggleSelect(node); return; }
       if (action === 'cancel-pending') { ev.preventDefault(); cancelPending(node); return; }
+      if (action === 'enter-pending') { ev.preventDefault(); enterPending(node); return; }
       if (action === 'resolve-pending') { ev.preventDefault(); resolvePending(); return; }
       if (action === 'lock-retry' || action === 'lock-absent' || action === 'lock-present') {
         ev.preventDefault();
@@ -1634,15 +1715,6 @@
           if (input.focus) input.focus();
         }
         LC.status.clear();
-        return;
-      }
-      if (action === 'print-last') {
-        ev.preventDefault();
-        if (!state.lastBagId) {
-          LC.status.show({ kind: 'error', message: '还没有可重打的袋。' });
-          return;
-        }
-        submitPdf('bag', [state.lastBagId], 1, LABEL_FIELDS_BAG, 60, 40);
         return;
       }
     });

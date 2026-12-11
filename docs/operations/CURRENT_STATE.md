@@ -1,6 +1,6 @@
 # 当前状态与已知限制
 
-更新于 **2026-12-03**。历史逐日记录已并入 TOMC 记忆（`lc-elc-production-state-*`），
+更新于 **2026-12-10**。历史逐日记录已并入 TOMC 记忆（`lc-elc-production-state-*`），
 本文件只描述「现在是什么样」。
 
 ## 生产
@@ -9,7 +9,7 @@
 |---|---|
 | 站点 | `https://team.l-creation.club`（Cloudflare Tunnel → nginx `127.0.0.1:18443` → Odoo `8069`） |
 | 数据库 | `LcHardwareHouse` |
-| Odoo | `lab_workflow 19.0.2.0.9`、`lab_team_web 19.0.1.3.8`、`lab_eda 19.0.1.0.6`、`lab_catalog 19.0.2.0.26`，全部 installed |
+| Odoo | `lab_workflow 19.0.2.0.10`、`lab_team_web 19.0.1.3.8`、`lab_eda 19.0.1.0.6`、`lab_catalog 19.0.2.0.26`，全部 installed |
 | 网关 | `/var/lib/lc-elc-bore/releases/p3-public-20261203-v1`，148 个精确 `location =`（新增 `/lab/api/eda/plugin/latest`，仅 GET/HEAD） |
 | 客户端 stable | `1.4.4+30`（三端） |
 
@@ -61,6 +61,19 @@ Chromium 里白底浅灰字）。4.5.3 把「需求总数」改为包含无 C �
 5. 仓库现在只有 `main` 一个分支，本地与远端同步于 `40920b8`；合并前的功能分支与工作树已清理，
    未提交内容备份在 `F:/lc_elc_presync_backup_20261130`（Git 之外）。
 
+## 制袋后「确定录入系统」与个人持有（2026-12-10 已上线服务端）
+
+2026-12-10 已把服务端 `lab_workflow`（19.0.2.0.9→19.0.2.0.10）与 `lab_team_web` 升级到生产，
+经 `upgrade_modules.sh`：备份→停服→换码→`-u`→启动，退出码 0、0 条 ERROR/CRITICAL/Traceback、
+`odoo.service` active、`/web/login` 200。上线前已在服务器隔离 scratch 库（真实 Odoo19/cp312）
+跑过本模块测试：`0 failures of 132`（另 3 个 HttpCase 因离线 `--stop-after-init` 绑不到端口而 setUpClass 报错，与功能无关）。
+
+- 新增待入库状态「已录入」：制袋后「确定录入系统」→ 袋进入个人持有、**库存仍为 0**（只有归属记录）；
+  入库数量默认初始、可改、可多于初始；消耗按 `初始−实际` 记为个人消耗。
+- **客户端（三端）尚未发布**：Flutter 侧改动只在源码，需另行构建+签名+推送应用内更新后才到用户。
+- 源码尚未 commit/push，server/client 快照 manifest 仍未重登记（`repo_check` frozen-source 会失配）。
+- 交接与证据见 `maintenance/handoffs/2026-12-10-bag-entry-holding.md`。
+
 ## 运维注意
 
 - **公网入口是 Cloudflare Tunnel，不是 bore。** `lc-bore-public` / `lc-bore-netlify` 是废弃
@@ -75,6 +88,7 @@ Chromium 里白底浅灰字）。4.5.3 把「需求总数」改为包含无 C �
 
 | 对象 | 位置 |
 |---|---|
+| 服务端升级前（2026-12-10 lab_workflow+lab_team_web） | `/var/backups/lc-elc/20261210T122059Z-before-upgrade` |
 | 服务端升级前（2026-12-03 lab_eda） | `/var/backups/lc-elc/20261203T104735Z-before-upgrade` |
 | 服务端升级前（2026-12-03 lab_team_web） | `/var/backups/lc-elc/20261203T021338Z-before-upgrade` |
 | 网关 | 各 release 目录下的 `rollback-lc-bore-public.conf.before` |

@@ -42,6 +42,11 @@ class LabPendingReceiptController(http.Controller):
     def pending_update(self, **kwargs):
         return request.env['lab.workflow.common'].lab_pending_update(params())
 
+    @http.route(API + '/inventory/pending/enter', type='jsonrpc', auth='user', methods=POST, csrf=False)
+    @envelope
+    def pending_enter(self, **kwargs):
+        return request.env['lab.workflow.common'].lab_pending_enter(params())
+
     @http.route(API + '/inventory/pending/resolve', type='jsonrpc', auth='user', methods=POST, csrf=False)
     @envelope
     def pending_resolve(self, **kwargs):

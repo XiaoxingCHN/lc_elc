@@ -188,6 +188,8 @@ class LabWorkflowTransactionTest(TransactionCase):
         pending = self.env['lab.pending.receipt'].browse(record['id'])
         self.assertEqual(pending.initial_quantity, 10)
         self.assertEqual(pending.quantity, 8)
+        # 从未录入就直接入库：不记个人消耗（供应商少发不算消耗）。
+        self.assertEqual(pending.consumed_quantity, 0)
 
     def test_pending_cancel_prevents_confirm(self):
         record = self._pending()[0]
@@ -197,6 +199,232 @@ class LabWorkflowTransactionTest(TransactionCase):
             common.lab_pending_confirm({'request_key': _key(), 'pending_id': record['id'],
                 'location_id': self.location_a.id, 'quantity': 10})
         self.assertFalse(self.env['lab.bag'].search([('trace_code', '=', record['trace_code'])]))
+
+    # ------------------------------------------------------------------
+    # 「确定录入系统」（entered）：个人持有，但不写任何库存
+    # ------------------------------------------------------------------
+    def test_pending_enter_writes_no_stock(self):
+        record = self._pending()[0]
+        common = self.common.with_user(self.operator)
+        before_quantity = self.template._lab_quantity()
+        before_moves = self.env['stock.move'].search_count([])
+        before_lots = self.env['stock.lot'].search_count([])
+        before_quants = self.env['stock.quant'].search_count([])
+        data = common.lab_pending_enter({
+            'request_key': _key('enter'), 'pending_id': record['id']})
+        self.assertEqual(data['record']['state'], 'entered')
+        self.assertEqual(data['record']['owner_id'], self.operator.id)
+        self.assertTrue(data['record']['entered_at'])
+        self.assertEqual(data['record']['consumed_quantity'], 0)
+        # 录入不建袋、不建批次、不产生任何 stock.move / quant。
+        self.assertEqual(self.template._lab_quantity(), before_quantity)
+        self.assertEqual(self.env['stock.move'].search_count([]), before_moves)
+        self.assertEqual(self.env['stock.lot'].search_count([]), before_lots)
+        self.assertEqual(self.env['stock.quant'].search_count([]), before_quants)
+        self.assertFalse(self.env['lab.bag'].search(
+            [('trace_code', '=', record['trace_code'])]))
+
+    def test_pending_enter_is_idempotent_and_keeps_entered_at(self):
+        record = self._pending()[0]
+        common = self.common.with_user(self.operator)
+        payload = {'request_key': _key('enter'), 'pending_id': record['id']}
+        first = common.lab_pending_enter(payload)
+        entered_at = first['record']['entered_at']
+        self.assertTrue(entered_at)
+        # 同一 request_key 重放。
+        self.assertEqual(common.lab_pending_enter(payload)['record']['entered_at'], entered_at)
+        # 新的 request_key 不是重放，但状态已是 entered，幂等返回且不覆盖 entered_at。
+        second = common.lab_pending_enter({
+            'request_key': _key('enter2'), 'pending_id': record['id']})
+        self.assertEqual(second['record']['state'], 'entered')
+        self.assertEqual(second['record']['entered_at'], entered_at)
+        self.assertEqual(
+            fields.Datetime.to_string(
+                self.env['lab.pending.receipt'].browse(record['id']).entered_at),
+            entered_at)
+
+    def test_pending_enter_refuses_done_and_cancelled(self):
+        common = self.common.with_user(self.operator)
+        done = self._pending()[0]
+        common.lab_pending_confirm({
+            'request_key': _key('confirm'), 'pending_id': done['id'],
+            'location_id': self.location_a.id, 'quantity': 10})
+        with self.assertRaises(LabApiError):
+            common.lab_pending_enter({
+                'request_key': _key('enter'), 'pending_id': done['id']})
+        cancelled = self._pending()[0]
+        common.lab_pending_update(
+            {'pending_id': cancelled['id'], 'action': 'cancel'})
+        with self.assertRaises(LabApiError):
+            common.lab_pending_enter({
+                'request_key': _key('enter'), 'pending_id': cancelled['id']})
+        pending = self.env['lab.pending.receipt'].browse(cancelled['id'])
+        self.assertEqual(pending.state, 'cancelled')
+        self.assertFalse(pending.entered_at)
+
+    def test_pending_entered_can_cancel_and_clears_entered_at(self):
+        record = self._pending()[0]
+        common = self.common.with_user(self.operator)
+        common.lab_pending_enter({
+            'request_key': _key('enter'), 'pending_id': record['id']})
+        pending = self.env['lab.pending.receipt'].browse(record['id'])
+        self.assertTrue(pending.entered_at)
+        data = common.lab_pending_update(
+            {'pending_id': record['id'], 'action': 'cancel'})
+        self.assertEqual(data['record']['state'], 'cancelled')
+        self.assertFalse(data['record']['entered_at'])
+        pending.invalidate_recordset()
+        self.assertFalse(pending.entered_at)
+
+    def test_pending_entered_shelving_records_consumption(self):
+        record = self._pending()[0]
+        common = self.common.with_user(self.operator)
+        entered = common.lab_pending_enter({
+            'request_key': _key('enter'), 'pending_id': record['id']})
+        entered_at = entered['record']['entered_at']
+        data = common.lab_pending_confirm({
+            'request_key': _key('confirm'), 'pending_id': record['id'],
+            'location_id': self.location_a.id, 'quantity': 8})
+        pending = self.env['lab.pending.receipt'].browse(record['id'])
+        self.assertEqual(pending.state, 'done')
+        self.assertEqual(pending.initial_quantity, 10)
+        self.assertEqual(pending.quantity, 8)
+        self.assertEqual(pending.consumed_quantity, 2)
+        # 消耗有归属：owner_id 与 entered_at 都保留。
+        self.assertEqual(pending.owner_id.id, self.operator.id)
+        self.assertTrue(pending.entered_at)
+        self.assertEqual(data['record']['consumed_quantity'], 2)
+        self.assertEqual(data['record']['entered_at'], entered_at)
+
+    def test_pending_entered_shelving_accepts_quantity_above_initial(self):
+        record = self._pending()[0]
+        common = self.common.with_user(self.operator)
+        common.lab_pending_enter({
+            'request_key': _key('enter'), 'pending_id': record['id']})
+        common.lab_pending_confirm({
+            'request_key': _key('confirm'), 'pending_id': record['id'],
+            'location_id': self.location_a.id, 'quantity': 12})
+        pending = self.env['lab.pending.receipt'].browse(record['id'])
+        self.assertEqual(pending.state, 'done')
+        self.assertEqual(pending.initial_quantity, 10)
+        self.assertEqual(pending.quantity, 12)
+        # 实际入库多于初始：消耗按 max(0, 初始 − 实际) = 0。
+        self.assertEqual(pending.consumed_quantity, 0)
+
+    def test_pending_entered_list_state_and_owner_scope(self):
+        record = self._pending()[0]
+        self.common.with_user(self.operator).lab_pending_enter({
+            'request_key': _key('enter'), 'pending_id': record['id']})
+        mine = self.common.with_user(self.operator).lab_pending_list(state='entered')
+        self.assertEqual(mine['total'], 1)
+        self.assertEqual(mine['records'][0]['id'], record['id'])
+        self.assertEqual(mine['records'][0]['owner_id'], self.operator.id)
+        # 其他账号（含库存管理员）仍然看不到别人持有的袋。
+        for user in (self.other_operator, self.manager):
+            other = self.common.with_user(user)
+            self.assertEqual(other.lab_pending_list(state='entered')['total'], 0)
+            with self.assertRaises(LabApiError):
+                other.lab_pending_enter({
+                    'request_key': _key('enter'), 'pending_id': record['id']})
+
+    def test_pending_resolve_works_on_entered_record(self):
+        record = self._pending()[0]
+        common = self.common.with_user(self.operator)
+        common.lab_pending_enter({
+            'request_key': _key('enter'), 'pending_id': record['id']})
+        before_moves = self.env['stock.move'].search_count([])
+        resolved = common.lab_pending_resolve(record['payload'])
+        entered = resolved['record']
+        self.assertEqual(entered['state'], 'entered')
+        self.assertFalse(entered['bag_id'])
+        self.assertEqual(entered['owner_id'], self.operator.id)
+        self.assertEqual(entered['owner_name'], self.operator.name)
+        self.assertEqual(entered['initial_quantity'], 10)
+        self.assertTrue(entered['parameters'])
+        # 扫已录入袋只返回详情，不建袋、不产生入库移动。
+        self.assertFalse(self.env['lab.bag'].search(
+            [('trace_code', '=', record['trace_code'])]))
+        self.assertEqual(self.env['stock.move'].search_count([]), before_moves)
+
+    def test_pending_entered_can_print_label(self):
+        record = self._pending()[0]
+        common = self.common.with_user(self.operator)
+        common.lab_pending_enter({
+            'request_key': _key('enter'), 'pending_id': record['id']})
+        pdf = common.lab_labels_preview(
+            kind='pending', ids=[record['id']], width_mm=60, height_mm=40,
+            fields=['trace_code', 'name', 'mpn', 'catalog_code', 'package'])
+        self.assertTrue(pdf.get('pdf_base64'))
+
+    def test_pending_done_cannot_be_cancelled_or_entered(self):
+        record = self._pending()[0]
+        common = self.common.with_user(self.operator)
+        common.lab_pending_confirm({
+            'request_key': _key('confirm'), 'pending_id': record['id'],
+            'location_id': self.location_a.id, 'quantity': 10})
+        pending = self.env['lab.pending.receipt'].browse(record['id'])
+        self.assertEqual(pending.state, 'done')
+        # 已入库只能走库存纠错，不能取消。
+        with self.assertRaises(LabApiError) as cancel_ctx:
+            common.lab_pending_update(
+                {'pending_id': record['id'], 'action': 'cancel'})
+        self.assertIn('已入库', str(cancel_ctx.exception))
+        self.assertIn('库存纠错', str(cancel_ctx.exception))
+        # 已入库也不能再「确定录入系统」。
+        with self.assertRaises(LabApiError):
+            common.lab_pending_enter({
+                'request_key': _key('enter'), 'pending_id': record['id']})
+        # 状态与袋都没有被改写。
+        pending.invalidate_recordset()
+        self.assertEqual(pending.state, 'done')
+        self.assertTrue(pending.bag_id)
+
+    def test_pending_list_open_returns_pending_and_entered(self):
+        records = self._pending(2)
+        common = self.common.with_user(self.operator)
+        # records[0] 录入，records[1] 保持待入库。
+        common.lab_pending_enter({
+            'request_key': _key('enter'), 'pending_id': records[0]['id']})
+        # Web 默认队列（state=open）必须同时显示「待入库」和「已录入」。
+        open_states = common.lab_pending_list(state='open')
+        self.assertEqual(open_states['total'], 2)
+        self.assertEqual({row['id'] for row in open_states['records']},
+                         {records[0]['id'], records[1]['id']})
+        pending = common.lab_pending_list(state='pending')
+        self.assertEqual(pending['total'], 1)
+        self.assertEqual(pending['records'][0]['id'], records[1]['id'])
+        self.assertEqual(pending['records'][0]['state'], 'pending')
+        entered = common.lab_pending_list(state='entered')
+        self.assertEqual(entered['total'], 1)
+        self.assertEqual(entered['records'][0]['id'], records[0]['id'])
+        self.assertEqual(entered['records'][0]['state'], 'entered')
+        with self.assertRaises(LabApiError) as ctx:
+            common.lab_pending_list(state='unknown')
+        self.assertEqual(ctx.exception.code, 'VALIDATION_ERROR')
+
+    def test_pending_enter_rejected_carries_chinese_reason(self):
+        record = self._pending()[0]
+        common = self.common.with_user(self.operator)
+        common.lab_pending_update(
+            {'pending_id': record['id'], 'action': 'cancel'})
+        with self.assertRaises(LabApiError) as ctx:
+            common.lab_pending_enter({
+                'request_key': _key('enter'), 'pending_id': record['id']})
+        self.assertIn('不能录入', str(ctx.exception))
+        self.assertEqual(ctx.exception.code, 'PRECONDITION_FAILED')
+
+    def test_pending_resolve_hides_entered_record_from_others(self):
+        record = self._pending()[0]
+        self.common.with_user(self.operator).lab_pending_enter({
+            'request_key': _key('enter'), 'pending_id': record['id']})
+        # 他人（即使同为操作员）扫同一个袋码：可能拿到袋分支或直接报错，
+        # 但绝不能把别人持有的已录入记录返回出来。
+        try:
+            resolved = self.common.with_user(
+                self.other_operator).lab_pending_resolve(record['payload'])
+        except LabApiError:
+            resolved = {'record': None}
+        self.assertIsNone(resolved.get('record'))
 
     def test_pending_recommends_same_code_across_archives(self):
         record = self._pending()[0]

@@ -1,0 +1,4134 @@
+{
+ "meta": {
+  "version": "Flutter 1.4.4+30",
+  "generated_from": [
+   "app-ui-logic.json",
+   "源码实测"
+  ],
+  "note": "节点 id 用路由路径；边来自源码逐行核对，不是从文档推算。"
+ },
+ "screens": [
+  {
+   "id": "/splash",
+   "title": "启动页",
+   "group": "auth",
+   "route": "/splash",
+   "file": "clients/app/lib/screens/splash_screen.dart",
+   "purpose": "进程入口；先把记住的账号与自动登录解析掉，再决定去哪儿",
+   "hot": false,
+   "layer": 0,
+   "hotReason": null
+  },
+  {
+   "id": "/login",
+   "title": "登录页",
+   "group": "auth",
+   "route": "/login",
+   "file": "clients/app/lib/screens/login_screen.dart",
+   "purpose": "未认证时的默认落点；也是离线只读入口唯一的按钮所在",
+   "hot": true,
+   "layer": 0,
+   "hotReason": "离线入口唯一写入点"
+  },
+  {
+   "id": "/stock",
+   "title": "库存速览",
+   "group": "shell",
+   "route": "/stock",
+   "file": "clients/app/lib/features/warehouse/screens/stock_overview_screen.dart",
+   "purpose": "壳层第 0 分区；登录后的落点之一",
+   "hot": false,
+   "layer": 1,
+   "hotReason": null
+  },
+  {
+   "id": "/stock/locations",
+   "title": "仓位速览",
+   "group": "shell",
+   "route": "/stock/locations",
+   "file": "clients/app/lib/features/warehouse/screens/location_overview_screen.dart",
+   "purpose": "壳层第 1 分区；库位树，新建/移动库位在这里",
+   "hot": true,
+   "layer": 1,
+   "hotReason": "权限未知时保持只读"
+  },
+  {
+   "id": "/stock/locations/:id",
+   "title": "仓位内容",
+   "group": "shell",
+   "route": "/stock/locations/:id",
+   "file": "clients/app/lib/features/warehouse/screens/location_contents_screen.dart",
+   "purpose": "壳层第 1 分区的子路由；一个库位里的袋",
+   "hot": false,
+   "layer": 2,
+   "hotReason": null
+  },
+  {
+   "id": "/catalog",
+   "title": "器件库",
+   "group": "shell",
+   "route": "/catalog",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "purpose": "壳层第 2 分区；在线与离线共用同一个屏，靠 offline 标志切换",
+   "hot": true,
+   "layer": 1,
+   "hotReason": "离线分支与在线分支同屏"
+  },
+  {
+   "id": "/stock/manage",
+   "title": "库存管理（作业）",
+   "group": "shell",
+   "route": "/stock/manage",
+   "file": "clients/app/lib/features/warehouse/screens/inventory_manage_screen.dart",
+   "purpose": "壳层第 3 分区；只是六个操作页的启动器",
+   "hot": true,
+   "layer": 1,
+   "hotReason": "权限未知时保持可用"
+  },
+  {
+   "id": "/catalog/item",
+   "title": "器件详情",
+   "group": "op",
+   "route": "/catalog/item",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "purpose": "壳层之外全屏推入；在线与离线共用同一个屏",
+   "hot": true,
+   "layer": 2,
+   "hotReason": "在线/离线同屏"
+  },
+  {
+   "id": "/receipt/prepare",
+   "title": "待入库工作台",
+   "group": "op",
+   "route": "/receipt/prepare",
+   "file": "clients/app/lib/features/unified/screens/pending_receipt_screen.dart",
+   "purpose": "制袋贴标 + 确认入库两段；幂等键生命周期最密集的一页",
+   "hot": true,
+   "layer": 3,
+   "hotReason": "幂等键与确认重试"
+  },
+  {
+   "id": "/receipt",
+   "title": "入库表单",
+   "group": "op",
+   "route": "/receipt",
+   "file": "clients/app/lib/features/unified/screens/receipt_screen.dart",
+   "purpose": "写库存；失败时必须保留同一个 request_key",
+   "hot": true,
+   "layer": 3,
+   "hotReason": "失败保留 request_key"
+  },
+  {
+   "id": "/issue",
+   "title": "领料表单",
+   "group": "op",
+   "route": "/issue",
+   "file": "clients/app/lib/features/unified/screens/issue_screen.dart",
+   "purpose": "写库存；扫到袋码会用 pushReplacement 替换自己",
+   "hot": true,
+   "layer": 3,
+   "hotReason": "失败保留 request_key"
+  },
+  {
+   "id": "/return",
+   "title": "归还表单",
+   "group": "op",
+   "route": "/return",
+   "file": "clients/app/lib/features/unified/screens/return_screen.dart",
+   "purpose": "写库存；归还必须关联原领料",
+   "hot": true,
+   "layer": 3,
+   "hotReason": "失败保留 request_key"
+  },
+  {
+   "id": "/pick",
+   "title": "货架拣货",
+   "group": "op",
+   "route": "/pick",
+   "file": "clients/app/lib/features/unified/screens/picking_screen.dart",
+   "purpose": "写库存；按袋码拣货",
+   "hot": false,
+   "layer": 3,
+   "hotReason": null
+  },
+  {
+   "id": "/labels",
+   "title": "标签打印",
+   "group": "op",
+   "route": "/labels",
+   "file": "clients/app/lib/features/unified/screens/labels_screen.dart",
+   "purpose": "打印标签；入库/领料/归还都不走这里",
+   "hot": false,
+   "layer": 3,
+   "hotReason": null
+  },
+  {
+   "id": "/history",
+   "title": "历史追溯",
+   "group": "op",
+   "route": "/history",
+   "file": "clients/app/lib/features/unified/screens/history_screen.dart",
+   "purpose": "只读；按器件或袋看流水",
+   "hot": false,
+   "layer": 3,
+   "hotReason": null
+  },
+  {
+   "id": "camera-scan",
+   "title": "摄像头扫码",
+   "group": "aux",
+   "route": "",
+   "file": "clients/app/lib/features/unified/screens/camera_scan_screen.dart",
+   "purpose": "不是 go_router 路由，是 MaterialPageRoute；四个屏共用一个入口",
+   "hot": false,
+   "layer": 4,
+   "hotReason": null
+  },
+  {
+   "id": "offline-catalog",
+   "title": "离线器件库",
+   "group": "offline",
+   "route": "",
+   "file": "clients/app/lib/features/unified/screens/offline_views.dart",
+   "purpose": "由 /catalog 在 offline 时内嵌渲染；只读公开资料",
+   "hot": true,
+   "layer": 2,
+   "hotReason": "只读边界"
+  },
+  {
+   "id": "offline-item-detail",
+   "title": "离线器件详情",
+   "group": "offline",
+   "route": "",
+   "file": "clients/app/lib/features/unified/screens/offline_views.dart",
+   "purpose": "由 /catalog/item 在 offline 时内嵌渲染；只读",
+   "hot": true,
+   "layer": 3,
+   "hotReason": "只读边界"
+  }
+ ],
+ "navEdges": [
+  {
+   "from": "/login",
+   "to": "/splash",
+   "kind": "redirect",
+   "trigger": "任何非 /splash 路由：认证初始化中",
+   "file": "clients/app/lib/routes/app_router.dart",
+   "line": 55,
+   "offline": false
+  },
+  {
+   "from": "/splash",
+   "to": "/stock",
+   "kind": "redirect",
+   "trigger": "自动登录成功（已认证且停在 splash）",
+   "file": "clients/app/lib/routes/app_router.dart",
+   "line": 63,
+   "offline": false
+  },
+  {
+   "from": "/login",
+   "to": "/stock",
+   "kind": "redirect",
+   "trigger": "已认证（会话恢复）且停在登录页",
+   "file": "clients/app/lib/routes/app_router.dart",
+   "line": 63,
+   "offline": false
+  },
+  {
+   "from": "/catalog",
+   "to": "/login",
+   "kind": "redirect",
+   "trigger": "未认证且无 offline=1 标志（任何受保护路由）",
+   "file": "clients/app/lib/routes/app_router.dart",
+   "line": 77,
+   "offline": false
+  },
+  {
+   "from": "/login",
+   "to": "/catalog",
+   "kind": "go",
+   "trigger": "登录成功（authProvider 变为已认证）",
+   "file": "clients/app/lib/screens/login_screen.dart",
+   "line": 364,
+   "offline": false
+  },
+  {
+   "from": "/login",
+   "to": "/catalog",
+   "kind": "offline",
+   "trigger": "点「查看本机缓存资料」（无需登录）",
+   "file": "clients/app/lib/screens/login_screen.dart",
+   "line": 676,
+   "offline": true
+  },
+  {
+   "from": "/stock",
+   "to": "/stock",
+   "kind": "shell",
+   "trigger": "分区切换器选「库存」",
+   "file": "clients/app/lib/features/warehouse/warehouse_shell.dart",
+   "line": 45,
+   "offline": false
+  },
+  {
+   "from": "/stock",
+   "to": "/stock/locations",
+   "kind": "shell",
+   "trigger": "分区切换器选「仓位」",
+   "file": "clients/app/lib/features/warehouse/warehouse_shell.dart",
+   "line": 45,
+   "offline": false
+  },
+  {
+   "from": "/stock",
+   "to": "/catalog",
+   "kind": "shell",
+   "trigger": "分区切换器选「器件库」",
+   "file": "clients/app/lib/features/warehouse/warehouse_shell.dart",
+   "line": 45,
+   "offline": false
+  },
+  {
+   "from": "/stock",
+   "to": "/stock/manage",
+   "kind": "shell",
+   "trigger": "分区切换器选「作业」",
+   "file": "clients/app/lib/features/warehouse/warehouse_shell.dart",
+   "line": 45,
+   "offline": false
+  },
+  {
+   "from": "/stock/locations",
+   "to": "/stock",
+   "kind": "shell",
+   "trigger": "分区切换器选「库存」",
+   "file": "clients/app/lib/features/warehouse/warehouse_shell.dart",
+   "line": 45,
+   "offline": false
+  },
+  {
+   "from": "/stock/locations",
+   "to": "/stock/locations",
+   "kind": "shell",
+   "trigger": "再次点「仓位」回到列表（initialLocation）",
+   "file": "clients/app/lib/features/warehouse/warehouse_shell.dart",
+   "line": 45,
+   "offline": false
+  },
+  {
+   "from": "/stock/locations",
+   "to": "/catalog",
+   "kind": "shell",
+   "trigger": "分区切换器选「器件库」",
+   "file": "clients/app/lib/features/warehouse/warehouse_shell.dart",
+   "line": 45,
+   "offline": false
+  },
+  {
+   "from": "/stock/locations",
+   "to": "/stock/manage",
+   "kind": "shell",
+   "trigger": "分区切换器选「作业」",
+   "file": "clients/app/lib/features/warehouse/warehouse_shell.dart",
+   "line": 45,
+   "offline": false
+  },
+  {
+   "from": "/stock/locations/:id",
+   "to": "/stock",
+   "kind": "shell",
+   "trigger": "分区切换器选「库存」",
+   "file": "clients/app/lib/features/warehouse/warehouse_shell.dart",
+   "line": 45,
+   "offline": false
+  },
+  {
+   "from": "/stock/locations/:id",
+   "to": "/stock/locations",
+   "kind": "shell",
+   "trigger": "分区切换器选「仓位」",
+   "file": "clients/app/lib/features/warehouse/warehouse_shell.dart",
+   "line": 45,
+   "offline": false
+  },
+  {
+   "from": "/stock/locations/:id",
+   "to": "/catalog",
+   "kind": "shell",
+   "trigger": "分区切换器选「器件库」",
+   "file": "clients/app/lib/features/warehouse/warehouse_shell.dart",
+   "line": 45,
+   "offline": false
+  },
+  {
+   "from": "/stock/locations/:id",
+   "to": "/stock/manage",
+   "kind": "shell",
+   "trigger": "分区切换器选「作业」",
+   "file": "clients/app/lib/features/warehouse/warehouse_shell.dart",
+   "line": 45,
+   "offline": false
+  },
+  {
+   "from": "/catalog",
+   "to": "/stock",
+   "kind": "shell",
+   "trigger": "分区切换器选「库存」",
+   "file": "clients/app/lib/features/warehouse/warehouse_shell.dart",
+   "line": 45,
+   "offline": false
+  },
+  {
+   "from": "/catalog",
+   "to": "/stock/locations",
+   "kind": "shell",
+   "trigger": "分区切换器选「仓位」",
+   "file": "clients/app/lib/features/warehouse/warehouse_shell.dart",
+   "line": 45,
+   "offline": false
+  },
+  {
+   "from": "/catalog",
+   "to": "/catalog",
+   "kind": "shell",
+   "trigger": "再次点「器件库」回到列表（initialLocation）",
+   "file": "clients/app/lib/features/warehouse/warehouse_shell.dart",
+   "line": 45,
+   "offline": false
+  },
+  {
+   "from": "/catalog",
+   "to": "/stock/manage",
+   "kind": "shell",
+   "trigger": "分区切换器选「作业」",
+   "file": "clients/app/lib/features/warehouse/warehouse_shell.dart",
+   "line": 45,
+   "offline": false
+  },
+  {
+   "from": "/stock/manage",
+   "to": "/stock",
+   "kind": "shell",
+   "trigger": "分区切换器选「库存」",
+   "file": "clients/app/lib/features/warehouse/warehouse_shell.dart",
+   "line": 45,
+   "offline": false
+  },
+  {
+   "from": "/stock/manage",
+   "to": "/stock/locations",
+   "kind": "shell",
+   "trigger": "分区切换器选「仓位」",
+   "file": "clients/app/lib/features/warehouse/warehouse_shell.dart",
+   "line": 45,
+   "offline": false
+  },
+  {
+   "from": "/stock/manage",
+   "to": "/catalog",
+   "kind": "shell",
+   "trigger": "分区切换器选「器件库」",
+   "file": "clients/app/lib/features/warehouse/warehouse_shell.dart",
+   "line": 45,
+   "offline": false
+  },
+  {
+   "from": "/stock/manage",
+   "to": "/stock/manage",
+   "kind": "shell",
+   "trigger": "再次点「作业」回到根（initialLocation）",
+   "file": "clients/app/lib/features/warehouse/warehouse_shell.dart",
+   "line": 45,
+   "offline": false
+  },
+  {
+   "from": "/stock",
+   "to": "/catalog",
+   "kind": "go",
+   "trigger": "空库存时点「打开器件库」按钮",
+   "file": "clients/app/lib/features/warehouse/screens/stock_overview_screen.dart",
+   "line": 55,
+   "offline": false
+  },
+  {
+   "from": "/stock",
+   "to": "/stock/locations",
+   "kind": "go",
+   "trigger": "仓位分布面板点「全部仓位」",
+   "file": "clients/app/lib/features/warehouse/screens/stock_overview_screen.dart",
+   "line": 119,
+   "offline": false
+  },
+  {
+   "from": "/stock",
+   "to": "/catalog",
+   "kind": "go",
+   "trigger": "有库存器件标题栏点「打开器件库」",
+   "file": "clients/app/lib/features/warehouse/screens/stock_overview_screen.dart",
+   "line": 165,
+   "offline": false
+  },
+  {
+   "from": "/stock",
+   "to": "/catalog/item",
+   "kind": "push",
+   "trigger": "点有库存器件行（ItemListTile）",
+   "file": "clients/app/lib/features/warehouse/screens/stock_overview_screen.dart",
+   "line": 185,
+   "offline": false
+  },
+  {
+   "from": "/stock",
+   "to": "/receipt",
+   "kind": "push",
+   "trigger": "器件行「入库」动作（带 item_key/name）",
+   "file": "clients/app/lib/features/warehouse/screens/stock_overview_screen.dart",
+   "line": 186,
+   "offline": false
+  },
+  {
+   "from": "/stock",
+   "to": "/issue",
+   "kind": "push",
+   "trigger": "器件行「领料」动作（带 item_key/name）",
+   "file": "clients/app/lib/features/warehouse/screens/stock_overview_screen.dart",
+   "line": 187,
+   "offline": false
+  },
+  {
+   "from": "/stock/locations",
+   "to": "/stock/locations/:id",
+   "kind": "push",
+   "trigger": "点库位树中某个叶子库位行",
+   "file": "clients/app/lib/features/warehouse/screens/location_overview_screen.dart",
+   "line": 163,
+   "offline": false
+  },
+  {
+   "from": "/stock/locations/:id",
+   "to": "/labels",
+   "kind": "push",
+   "trigger": "应用栏「打印仓位标签」（kind=location）",
+   "file": "clients/app/lib/features/warehouse/screens/location_contents_screen.dart",
+   "line": 76,
+   "offline": false
+  },
+  {
+   "from": "/stock/locations/:id",
+   "to": "/receipt",
+   "kind": "push",
+   "trigger": "悬浮按钮「录入库存」（带 location_id）",
+   "file": "clients/app/lib/features/warehouse/screens/location_contents_screen.dart",
+   "line": 97,
+   "offline": false
+  },
+  {
+   "from": "/stock/locations/:id",
+   "to": "/receipt",
+   "kind": "push",
+   "trigger": "空仓位提示里的「录入库存」（带 location_id）",
+   "file": "clients/app/lib/features/warehouse/screens/location_contents_screen.dart",
+   "line": 144,
+   "offline": false
+  },
+  {
+   "from": "/stock/manage",
+   "to": "/receipt/prepare",
+   "kind": "push",
+   "trigger": "「入库」卡片（需 canReceipt 权限）",
+   "file": "clients/app/lib/features/warehouse/screens/inventory_manage_screen.dart",
+   "line": 40,
+   "offline": false
+  },
+  {
+   "from": "/stock/manage",
+   "to": "/issue",
+   "kind": "push",
+   "trigger": "「领料」卡片（需 canIssue 权限）",
+   "file": "clients/app/lib/features/warehouse/screens/inventory_manage_screen.dart",
+   "line": 48,
+   "offline": false
+  },
+  {
+   "from": "/stock/manage",
+   "to": "/pick",
+   "kind": "push",
+   "trigger": "「货架拣货」卡片（始终可用）",
+   "file": "clients/app/lib/features/warehouse/screens/inventory_manage_screen.dart",
+   "line": 55,
+   "offline": false
+  },
+  {
+   "from": "/stock/manage",
+   "to": "/return",
+   "kind": "push",
+   "trigger": "「归还」卡片（需 canReturn 权限）",
+   "file": "clients/app/lib/features/warehouse/screens/inventory_manage_screen.dart",
+   "line": 63,
+   "offline": false
+  },
+  {
+   "from": "/stock/manage",
+   "to": "/labels",
+   "kind": "push",
+   "trigger": "「标签打印」卡片（需 canPrintLabels 权限）",
+   "file": "clients/app/lib/features/warehouse/screens/inventory_manage_screen.dart",
+   "line": 71,
+   "offline": false
+  },
+  {
+   "from": "/stock/manage",
+   "to": "/history",
+   "kind": "push",
+   "trigger": "「历史追溯」卡片（始终可用）",
+   "file": "clients/app/lib/features/warehouse/screens/inventory_manage_screen.dart",
+   "line": 78,
+   "offline": false
+  },
+  {
+   "from": "/catalog",
+   "to": "/receipt/prepare",
+   "kind": "push",
+   "trigger": "悬浮按钮「采购入库」",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 190,
+   "offline": false
+  },
+  {
+   "from": "/catalog",
+   "to": "/catalog/item",
+   "kind": "push",
+   "trigger": "点器件卡片或列表行（网格与列表共用）",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 402,
+   "offline": false
+  },
+  {
+   "from": "/catalog",
+   "to": "/receipt",
+   "kind": "push",
+   "trigger": "网格卡片「入库」动作（带 item_key/name）",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 424,
+   "offline": false
+  },
+  {
+   "from": "/catalog",
+   "to": "/issue",
+   "kind": "push",
+   "trigger": "网格卡片「领料」动作（带 item_key/name）",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 425,
+   "offline": false
+  },
+  {
+   "from": "/catalog",
+   "to": "/receipt",
+   "kind": "push",
+   "trigger": "列表行「入库」动作（带 item_key/name）",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 443,
+   "offline": false
+  },
+  {
+   "from": "/catalog",
+   "to": "/issue",
+   "kind": "push",
+   "trigger": "列表行「领料」动作（带 item_key/name）",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 444,
+   "offline": false
+  },
+  {
+   "from": "/catalog",
+   "to": "/login",
+   "kind": "go",
+   "trigger": "离线模式下点返回且无可回退栈",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 135,
+   "offline": false
+  },
+  {
+   "from": "/catalog/item",
+   "to": "/receipt/prepare",
+   "kind": "push",
+   "trigger": "「制袋贴标」按钮（带 item_key）",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 270,
+   "offline": false
+  },
+  {
+   "from": "/catalog/item",
+   "to": "/receipt",
+   "kind": "push",
+   "trigger": "「入库」按钮（带 item_key/name）",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 280,
+   "offline": false
+  },
+  {
+   "from": "/catalog/item",
+   "to": "/issue",
+   "kind": "push",
+   "trigger": "「领料」按钮（带 item_key/name）",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 287,
+   "offline": false
+  },
+  {
+   "from": "/catalog/item",
+   "to": "/return",
+   "kind": "push",
+   "trigger": "「归还」按钮（不带参数）",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 294,
+   "offline": false
+  },
+  {
+   "from": "/catalog/item",
+   "to": "/labels",
+   "kind": "push",
+   "trigger": "「打印标签」按钮（首个袋 kind=bag）",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 301,
+   "offline": false
+  },
+  {
+   "from": "/catalog/item",
+   "to": "/history",
+   "kind": "push",
+   "trigger": "操作区「历史追溯」按钮（带 item_key）",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 308,
+   "offline": false
+  },
+  {
+   "from": "/catalog/item",
+   "to": "/labels",
+   "kind": "push",
+   "trigger": "追溯袋区块「打标签」链接（首个袋）",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 403,
+   "offline": false
+  },
+  {
+   "from": "/catalog/item",
+   "to": "/issue",
+   "kind": "push",
+   "trigger": "袋行「整袋领用」（bag_id + whole=1）",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 443,
+   "offline": false
+  },
+  {
+   "from": "/catalog/item",
+   "to": "/labels",
+   "kind": "push",
+   "trigger": "点某个袋整行（该袋 kind=bag）",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 452,
+   "offline": false
+  },
+  {
+   "from": "/catalog/item",
+   "to": "/history",
+   "kind": "push",
+   "trigger": "最近操作区块「查看全部」（带 item_key）",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 502,
+   "offline": false
+  },
+  {
+   "from": "/catalog/item",
+   "to": "/catalog",
+   "kind": "go",
+   "trigger": "点返回且无可回退栈（在线模式兜底）",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 102,
+   "offline": false
+  },
+  {
+   "from": "/catalog/item",
+   "to": "/catalog",
+   "kind": "offline",
+   "trigger": "离线详情点返回且无可回退栈",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 89,
+   "offline": true
+  },
+  {
+   "from": "/receipt/prepare",
+   "to": "/labels",
+   "kind": "push",
+   "trigger": "「打印已选待入库袋」（kind=pending）",
+   "file": "clients/app/lib/features/unified/screens/pending_receipt_screen.dart",
+   "line": 610,
+   "offline": false
+  },
+  {
+   "from": "/receipt/prepare",
+   "to": "/receipt",
+   "kind": "push",
+   "trigger": "「未制袋标签？直接入库」",
+   "file": "clients/app/lib/features/unified/screens/pending_receipt_screen.dart",
+   "line": 1193,
+   "offline": false
+  },
+  {
+   "from": "/receipt/prepare",
+   "to": "/catalog",
+   "kind": "go",
+   "trigger": "点返回且无可回退栈（LabBackButton 兜底）",
+   "file": "clients/app/lib/features/unified/screens/pending_receipt_screen.dart",
+   "line": 643,
+   "offline": false
+  },
+  {
+   "from": "/receipt/prepare",
+   "to": "camera-scan",
+   "kind": "push",
+   "trigger": "扫码框「用摄像头扫码」（仅 Android）",
+   "file": "clients/app/lib/features/unified/widgets/scan_input.dart",
+   "line": 85,
+   "offline": false
+  },
+  {
+   "from": "/receipt",
+   "to": "/labels",
+   "kind": "push",
+   "trigger": "入库完成卡片「打印该袋标签」（kind=bag）",
+   "file": "clients/app/lib/features/unified/screens/receipt_screen.dart",
+   "line": 767,
+   "offline": false
+  },
+  {
+   "from": "/receipt",
+   "to": "/catalog/item",
+   "kind": "push",
+   "trigger": "入库完成卡片「查看器件」",
+   "file": "clients/app/lib/features/unified/screens/receipt_screen.dart",
+   "line": 776,
+   "offline": false
+  },
+  {
+   "from": "/receipt",
+   "to": "camera-scan",
+   "kind": "push",
+   "trigger": "扫码框「用摄像头扫码」（仅 Android）",
+   "file": "clients/app/lib/features/unified/widgets/scan_input.dart",
+   "line": 85,
+   "offline": false
+  },
+  {
+   "from": "/receipt",
+   "to": "/catalog",
+   "kind": "go",
+   "trigger": "点返回且无可回退栈（LabPageFrame 兜底）",
+   "file": "clients/app/lib/features/unified/unified_routes.dart",
+   "line": 182,
+   "offline": false
+  },
+  {
+   "from": "/issue",
+   "to": "/issue",
+   "kind": "replace",
+   "trigger": "扫到实物袋码：整袋领用（pushReplacement 替换自己）",
+   "file": "clients/app/lib/features/unified/screens/issue_screen.dart",
+   "line": 110,
+   "offline": false
+  },
+  {
+   "from": "/issue",
+   "to": "/return",
+   "kind": "push",
+   "trigger": "领料完成卡片「归还」",
+   "file": "clients/app/lib/features/unified/screens/issue_screen.dart",
+   "line": 756,
+   "offline": false
+  },
+  {
+   "from": "/issue",
+   "to": "/history",
+   "kind": "push",
+   "trigger": "领料完成卡片「历史追溯」",
+   "file": "clients/app/lib/features/unified/screens/issue_screen.dart",
+   "line": 761,
+   "offline": false
+  },
+  {
+   "from": "/issue",
+   "to": "camera-scan",
+   "kind": "push",
+   "trigger": "扫码框「用摄像头扫码」（仅 Android）",
+   "file": "clients/app/lib/features/unified/widgets/scan_input.dart",
+   "line": 85,
+   "offline": false
+  },
+  {
+   "from": "/issue",
+   "to": "/catalog",
+   "kind": "go",
+   "trigger": "点返回且无可回退栈（LabPageFrame 兜底）",
+   "file": "clients/app/lib/features/unified/unified_routes.dart",
+   "line": 200,
+   "offline": false
+  },
+  {
+   "from": "/return",
+   "to": "/catalog",
+   "kind": "go",
+   "trigger": "点返回且无可回退栈（LabPageFrame 兜底）",
+   "file": "clients/app/lib/features/unified/unified_routes.dart",
+   "line": 216,
+   "offline": false
+  },
+  {
+   "from": "/pick",
+   "to": "camera-scan",
+   "kind": "push",
+   "trigger": "扫码框「用摄像头扫码」（仅 Android）",
+   "file": "clients/app/lib/features/unified/widgets/scan_input.dart",
+   "line": 85,
+   "offline": false
+  },
+  {
+   "from": "/pick",
+   "to": "/catalog",
+   "kind": "go",
+   "trigger": "点返回且无可回退栈（LabPageFrame 兜底）",
+   "file": "clients/app/lib/features/unified/unified_routes.dart",
+   "line": 229,
+   "offline": false
+  },
+  {
+   "from": "/labels",
+   "to": "/receipt/prepare",
+   "kind": "push",
+   "trigger": "待入库标签「在制袋列表管理打印选择」",
+   "file": "clients/app/lib/features/unified/screens/labels_screen.dart",
+   "line": 299,
+   "offline": false
+  },
+  {
+   "from": "/labels",
+   "to": "/catalog",
+   "kind": "go",
+   "trigger": "点返回且无可回退栈（LabPageFrame 兜底）",
+   "file": "clients/app/lib/features/unified/unified_routes.dart",
+   "line": 240,
+   "offline": false
+  },
+  {
+   "from": "/history",
+   "to": "/catalog",
+   "kind": "go",
+   "trigger": "点返回且无可回退栈（LabPageFrame 兜底）",
+   "file": "clients/app/lib/features/unified/unified_routes.dart",
+   "line": 254,
+   "offline": false
+  },
+  {
+   "from": "camera-scan",
+   "to": "/catalog",
+   "kind": "go",
+   "trigger": "点返回且无可回退栈（LabAppBar 兜底）",
+   "file": "clients/app/lib/features/unified/screens/camera_scan_screen.dart",
+   "line": 88,
+   "offline": false
+  },
+  {
+   "from": "/catalog/item",
+   "to": "/catalog",
+   "kind": "go",
+   "trigger": "缺少器件标识时点返回（:77 的独立兜底）",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 77,
+   "offline": false
+  },
+  {
+   "from": "/login",
+   "to": "/catalog",
+   "kind": "compat",
+   "trigger": "旧深链 /home · /products · /products/:id",
+   "file": "clients/app/lib/routes/app_router.dart",
+   "line": 110,
+   "offline": false
+  },
+  {
+   "from": "/catalog",
+   "to": "offline-catalog",
+   "kind": "offline",
+   "trigger": "offline=1 时同屏换成只读视图",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 74,
+   "offline": true
+  },
+  {
+   "from": "/catalog/item",
+   "to": "offline-item-detail",
+   "kind": "offline",
+   "trigger": "offline=1 时同屏换成只读视图",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 89,
+   "offline": true
+  },
+  {
+   "from": "offline-item-detail",
+   "to": "offline-catalog",
+   "kind": "go",
+   "trigger": "离线详情点返回（无可回退栈）",
+   "file": "clients/app/lib/features/unified/screens/offline_views.dart",
+   "line": 89,
+   "offline": true
+  },
+  {
+   "from": "/login",
+   "to": "/stock",
+   "kind": "redirect",
+   "trigger": "⚠ 与上面的 /catalog 竞争",
+   "file": "clients/app/lib/routes/app_router.dart",
+   "line": 63,
+   "offline": false
+  }
+ ],
+ "screenProviders": [
+  {
+   "screen": "/splash",
+   "provider": "authProvider",
+   "how": "read",
+   "file": "clients/app/lib/screens/splash_screen.dart",
+   "line": 27,
+   "hot": true
+  },
+  {
+   "screen": "/login",
+   "provider": "authProvider",
+   "how": "read",
+   "file": "clients/app/lib/screens/login_screen.dart",
+   "line": 67,
+   "hot": true
+  },
+  {
+   "screen": "/stock",
+   "provider": "stockOverviewProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/warehouse/screens/stock_overview_screen.dart",
+   "line": 27,
+   "hot": false
+  },
+  {
+   "screen": "/stock/locations",
+   "provider": "inventoryLocationTreeProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/warehouse/screens/location_overview_screen.dart",
+   "line": 51,
+   "hot": false
+  },
+  {
+   "screen": "/stock/locations",
+   "provider": "inventoryBootstrapProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/warehouse/screens/location_overview_screen.dart",
+   "line": 52,
+   "hot": false
+  },
+  {
+   "screen": "/stock/locations",
+   "provider": "inventoryLocationsProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/warehouse/screens/location_overview_screen.dart",
+   "line": 350,
+   "hot": false
+  },
+  {
+   "screen": "/stock/locations",
+   "provider": "inventoryLocationsWithStatsProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/warehouse/screens/location_overview_screen.dart",
+   "line": 351,
+   "hot": false
+  },
+  {
+   "screen": "/stock/locations",
+   "provider": "locationCreateProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/warehouse/screens/location_overview_screen.dart",
+   "line": 606,
+   "hot": false
+  },
+  {
+   "screen": "/stock/locations",
+   "provider": "locationMoveProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/warehouse/screens/location_overview_screen.dart",
+   "line": 736,
+   "hot": false
+  },
+  {
+   "screen": "/stock/locations/:id",
+   "provider": "locationBagsProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/warehouse/screens/location_contents_screen.dart",
+   "line": 53,
+   "hot": false
+  },
+  {
+   "screen": "/stock/locations/:id",
+   "provider": "inventoryLocationsWithStatsProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/warehouse/screens/location_contents_screen.dart",
+   "line": 63,
+   "hot": false
+  },
+  {
+   "screen": "/catalog",
+   "provider": "offlineCatalogModeProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 74,
+   "hot": true
+  },
+  {
+   "screen": "/catalog",
+   "provider": "catalogProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 94,
+   "hot": false
+  },
+  {
+   "screen": "/catalog",
+   "provider": "catalogQueryProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 95,
+   "hot": false
+  },
+  {
+   "screen": "/catalog",
+   "provider": "offlineCatalogEntriesProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 140,
+   "hot": false
+  },
+  {
+   "screen": "/catalog",
+   "provider": "catalogCategoriesProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/unified/widgets/category_sidebar.dart",
+   "line": 25,
+   "hot": false
+  },
+  {
+   "screen": "/catalog",
+   "provider": "catalogFacetsProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/unified/widgets/filter_panel.dart",
+   "line": 90,
+   "hot": false
+  },
+  {
+   "screen": "/stock/manage",
+   "provider": "inventoryBootstrapProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/warehouse/screens/inventory_manage_screen.dart",
+   "line": 23,
+   "hot": false
+  },
+  {
+   "screen": "/catalog/item",
+   "provider": "catalogCacheWriterProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 67,
+   "hot": false
+  },
+  {
+   "screen": "/catalog/item",
+   "provider": "catalogDetailProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 97,
+   "hot": false
+  },
+  {
+   "screen": "/catalog/item",
+   "provider": "catalogRowProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 98,
+   "hot": false
+  },
+  {
+   "screen": "/catalog/item",
+   "provider": "materialActionProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 646,
+   "hot": false
+  },
+  {
+   "screen": "/catalog/item",
+   "provider": "labApiProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 842,
+   "hot": true
+  },
+  {
+   "screen": "/catalog/item",
+   "provider": "effectiveAssetCacheProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/widgets/media_view.dart",
+   "line": 173,
+   "hot": false
+  },
+  {
+   "screen": "/receipt/prepare",
+   "provider": "effectiveSessionScopeProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/unified/screens/pending_receipt_screen.dart",
+   "line": 38,
+   "hot": true
+  },
+  {
+   "screen": "/receipt/prepare",
+   "provider": "labApiProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/pending_receipt_screen.dart",
+   "line": 154,
+   "hot": true
+  },
+  {
+   "screen": "/receipt/prepare",
+   "provider": "inventoryLocationsProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/pending_receipt_screen.dart",
+   "line": 533,
+   "hot": false
+  },
+  {
+   "screen": "/receipt/prepare",
+   "provider": "dataRevisionProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/pending_receipt_screen.dart",
+   "line": 559,
+   "hot": true
+  },
+  {
+   "screen": "/receipt/prepare",
+   "provider": "catalogSupplierSearchProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/widgets/catalog_suggest_search.dart",
+   "line": 557,
+   "hot": false
+  },
+  {
+   "screen": "/receipt/prepare",
+   "provider": "scannerCapabilitiesProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/unified/widgets/scan_input.dart",
+   "line": 94,
+   "hot": false
+  },
+  {
+   "screen": "/receipt",
+   "provider": "labApiProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/receipt_screen.dart",
+   "line": 88,
+   "hot": true
+  },
+  {
+   "screen": "/receipt",
+   "provider": "receiptControllerProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/receipt_screen.dart",
+   "line": 107,
+   "hot": false
+  },
+  {
+   "screen": "/receipt",
+   "provider": "inventoryBootstrapProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/receipt_screen.dart",
+   "line": 114,
+   "hot": false
+  },
+  {
+   "screen": "/receipt",
+   "provider": "locationCreateProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/receipt_screen.dart",
+   "line": 241,
+   "hot": false
+  },
+  {
+   "screen": "/receipt",
+   "provider": "catalogDetailProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/unified/screens/receipt_screen.dart",
+   "line": 270,
+   "hot": false
+  },
+  {
+   "screen": "/receipt",
+   "provider": "catalogSupplierSearchProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/widgets/catalog_suggest_search.dart",
+   "line": 557,
+   "hot": false
+  },
+  {
+   "screen": "/receipt",
+   "provider": "scannerCapabilitiesProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/unified/widgets/scan_input.dart",
+   "line": 94,
+   "hot": false
+  },
+  {
+   "screen": "/issue",
+   "provider": "issueControllerProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/issue_screen.dart",
+   "line": 65,
+   "hot": false
+  },
+  {
+   "screen": "/issue",
+   "provider": "labApiProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/issue_screen.dart",
+   "line": 106,
+   "hot": true
+  },
+  {
+   "screen": "/issue",
+   "provider": "inventoryBootstrapProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/issue_screen.dart",
+   "line": 147,
+   "hot": false
+  },
+  {
+   "screen": "/issue",
+   "provider": "catalogDetailProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/unified/screens/issue_screen.dart",
+   "line": 196,
+   "hot": false
+  },
+  {
+   "screen": "/issue",
+   "provider": "currentUidProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/unified/screens/issue_screen.dart",
+   "line": 326,
+   "hot": false
+  },
+  {
+   "screen": "/issue",
+   "provider": "issueProjectsProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/unified/screens/issue_screen.dart",
+   "line": 609,
+   "hot": false
+  },
+  {
+   "screen": "/issue",
+   "provider": "scannerCapabilitiesProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/unified/widgets/scan_input.dart",
+   "line": 94,
+   "hot": false
+  },
+  {
+   "screen": "/return",
+   "provider": "returnControllerProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/return_screen.dart",
+   "line": 43,
+   "hot": false
+  },
+  {
+   "screen": "/pick",
+   "provider": "labApiProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/picking_screen.dart",
+   "line": 100,
+   "hot": true
+  },
+  {
+   "screen": "/pick",
+   "provider": "requestKeyFactoryProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/picking_screen.dart",
+   "line": 251,
+   "hot": true
+  },
+  {
+   "screen": "/pick",
+   "provider": "scannerCapabilitiesProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/unified/widgets/scan_input.dart",
+   "line": 94,
+   "hot": false
+  },
+  {
+   "screen": "/labels",
+   "provider": "labelDesignerProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/labels_screen.dart",
+   "line": 62,
+   "hot": false
+  },
+  {
+   "screen": "/labels",
+   "provider": "catalogDetailProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/labels_screen.dart",
+   "line": 98,
+   "hot": false
+  },
+  {
+   "screen": "/labels",
+   "provider": "niimbotLabelPrinterProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/labels_screen.dart",
+   "line": 183,
+   "hot": false
+  },
+  {
+   "screen": "/labels",
+   "provider": "inventoryLocationsProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/unified/screens/labels_screen.dart",
+   "line": 315,
+   "hot": false
+  },
+  {
+   "screen": "/labels",
+   "provider": "niimbotAvailableProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/unified/screens/labels_screen.dart",
+   "line": 559,
+   "hot": false
+  },
+  {
+   "screen": "/labels",
+   "provider": "androidPrinterProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/unified/screens/labels_screen.dart",
+   "line": 651,
+   "hot": false
+  },
+  {
+   "screen": "/labels",
+   "provider": "labApiProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/widgets/item_picker.dart",
+   "line": 114,
+   "hot": true
+  },
+  {
+   "screen": "/labels",
+   "provider": "pdfOutputProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/widgets/label_preview.dart",
+   "line": 46,
+   "hot": false
+  },
+  {
+   "screen": "/history",
+   "provider": "historyProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/history_screen.dart",
+   "line": 52,
+   "hot": false
+  },
+  {
+   "screen": "/history",
+   "provider": "labApiProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/history_screen.dart",
+   "line": 87,
+   "hot": true
+  },
+  {
+   "screen": "offline-catalog",
+   "provider": "offlineCatalogQueryProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/offline_views.dart",
+   "line": 76,
+   "hot": false
+  },
+  {
+   "screen": "offline-catalog",
+   "provider": "offlineCatalogProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/unified/screens/offline_views.dart",
+   "line": 101,
+   "hot": false
+  },
+  {
+   "screen": "offline-catalog",
+   "provider": "offlineCatalogFacetsProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/unified/screens/offline_views.dart",
+   "line": 102,
+   "hot": false
+  },
+  {
+   "screen": "offline-catalog",
+   "provider": "offlineCatalogEntriesProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/screens/offline_views.dart",
+   "line": 193,
+   "hot": false
+  },
+  {
+   "screen": "offline-item-detail",
+   "provider": "offlineCatalogDetailProvider",
+   "how": "watch",
+   "file": "clients/app/lib/features/unified/screens/offline_views.dart",
+   "line": 275,
+   "hot": false
+  },
+  {
+   "screen": "offline-item-detail",
+   "provider": "effectiveAssetCacheProvider",
+   "how": "read",
+   "file": "clients/app/lib/features/unified/widgets/media_view.dart",
+   "line": 173,
+   "hot": false
+  }
+ ],
+ "screenWidgets": [
+  {
+   "screen": "/login",
+   "widget": "LabAppBar",
+   "file": "clients/app/lib/screens/login_screen.dart",
+   "line": 391
+  },
+  {
+   "screen": "/login",
+   "widget": "ClientUpdateButton",
+   "file": "clients/app/lib/screens/login_screen.dart",
+   "line": 341
+  },
+  {
+   "screen": "/login",
+   "widget": "GlassPanel",
+   "file": "clients/app/lib/screens/login_screen.dart",
+   "line": 422
+  },
+  {
+   "screen": "/stock",
+   "widget": "LabAppBar",
+   "file": "clients/app/lib/features/warehouse/screens/stock_overview_screen.dart",
+   "line": 32
+  },
+  {
+   "screen": "/stock",
+   "widget": "LoadingView",
+   "file": "clients/app/lib/features/warehouse/screens/stock_overview_screen.dart",
+   "line": 43
+  },
+  {
+   "screen": "/stock",
+   "widget": "ErrorView",
+   "file": "clients/app/lib/features/warehouse/screens/stock_overview_screen.dart",
+   "line": 44
+  },
+  {
+   "screen": "/stock",
+   "widget": "EmptyView",
+   "file": "clients/app/lib/features/warehouse/screens/stock_overview_screen.dart",
+   "line": 50
+  },
+  {
+   "screen": "/stock",
+   "widget": "GlassPanel",
+   "file": "clients/app/lib/features/warehouse/screens/stock_overview_screen.dart",
+   "line": 64
+  },
+  {
+   "screen": "/stock",
+   "widget": "StatRow",
+   "file": "clients/app/lib/features/warehouse/screens/stock_overview_screen.dart",
+   "line": 70
+  },
+  {
+   "screen": "/stock",
+   "widget": "StatTile",
+   "file": "clients/app/lib/features/warehouse/screens/stock_overview_screen.dart",
+   "line": 72
+  },
+  {
+   "screen": "/stock",
+   "widget": "ItemListTile",
+   "file": "clients/app/lib/features/warehouse/screens/stock_overview_screen.dart",
+   "line": 183
+  },
+  {
+   "screen": "/stock/locations",
+   "widget": "LabAppBar",
+   "file": "clients/app/lib/features/warehouse/screens/location_overview_screen.dart",
+   "line": 65
+  },
+  {
+   "screen": "/stock/locations",
+   "widget": "LoadingView",
+   "file": "clients/app/lib/features/warehouse/screens/location_overview_screen.dart",
+   "line": 84
+  },
+  {
+   "screen": "/stock/locations",
+   "widget": "ErrorView",
+   "file": "clients/app/lib/features/warehouse/screens/location_overview_screen.dart",
+   "line": 85
+  },
+  {
+   "screen": "/stock/locations",
+   "widget": "EmptyView",
+   "file": "clients/app/lib/features/warehouse/screens/location_overview_screen.dart",
+   "line": 91
+  },
+  {
+   "screen": "/stock/locations",
+   "widget": "GlassPanel",
+   "file": "clients/app/lib/features/warehouse/screens/location_overview_screen.dart",
+   "line": 421
+  },
+  {
+   "screen": "/stock/locations/:id",
+   "widget": "LabAppBar",
+   "file": "clients/app/lib/features/warehouse/screens/location_contents_screen.dart",
+   "line": 71
+  },
+  {
+   "screen": "/stock/locations/:id",
+   "widget": "LoadingView",
+   "file": "clients/app/lib/features/warehouse/screens/location_contents_screen.dart",
+   "line": 119
+  },
+  {
+   "screen": "/stock/locations/:id",
+   "widget": "ErrorView",
+   "file": "clients/app/lib/features/warehouse/screens/location_contents_screen.dart",
+   "line": 125
+  },
+  {
+   "screen": "/stock/locations/:id",
+   "widget": "EmptyView",
+   "file": "clients/app/lib/features/warehouse/screens/location_contents_screen.dart",
+   "line": 139
+  },
+  {
+   "screen": "/stock/locations/:id",
+   "widget": "GlassPanel",
+   "file": "clients/app/lib/features/warehouse/screens/location_contents_screen.dart",
+   "line": 228
+  },
+  {
+   "screen": "/catalog",
+   "widget": "LabAppBar",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 134
+  },
+  {
+   "screen": "/catalog",
+   "widget": "LabBackButton",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 135
+  },
+  {
+   "screen": "/catalog",
+   "widget": "OfflineCatalogView",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 145
+  },
+  {
+   "screen": "/catalog",
+   "widget": "LanAccelerationButton",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 166
+  },
+  {
+   "screen": "/catalog",
+   "widget": "ClientUpdateButton",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 167
+  },
+  {
+   "screen": "/catalog",
+   "widget": "FilterPanel",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 186
+  },
+  {
+   "screen": "/catalog",
+   "widget": "FilterDrawer",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 186
+  },
+  {
+   "screen": "/catalog",
+   "widget": "CategorySidebar",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 198
+  },
+  {
+   "screen": "/catalog",
+   "widget": "LoadingView",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 261
+  },
+  {
+   "screen": "/catalog",
+   "widget": "ErrorView",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 264
+  },
+  {
+   "screen": "/catalog",
+   "widget": "StatusBanner",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 318
+  },
+  {
+   "screen": "/catalog",
+   "widget": "ItemCard",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 420
+  },
+  {
+   "screen": "/catalog",
+   "widget": "ItemListTile",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 440
+  },
+  {
+   "screen": "/catalog",
+   "widget": "EmptyView",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 535
+  },
+  {
+   "screen": "/catalog",
+   "widget": "CatalogFetchPanel",
+   "file": "clients/app/lib/features/unified/screens/unified_catalog_screen.dart",
+   "line": 577
+  },
+  {
+   "screen": "/stock/manage",
+   "widget": "NavCard",
+   "file": "clients/app/lib/features/warehouse/screens/inventory_manage_screen.dart",
+   "line": 34
+  },
+  {
+   "screen": "/stock/manage",
+   "widget": "LabAppBar",
+   "file": "clients/app/lib/features/warehouse/screens/inventory_manage_screen.dart",
+   "line": 84
+  },
+  {
+   "screen": "/catalog/item",
+   "widget": "LabAppBar",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 75
+  },
+  {
+   "screen": "/catalog/item",
+   "widget": "ErrorView",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 79
+  },
+  {
+   "screen": "/catalog/item",
+   "widget": "OfflineItemDetailView",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 93
+  },
+  {
+   "screen": "/catalog/item",
+   "widget": "LoadingView",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 115
+  },
+  {
+   "screen": "/catalog/item",
+   "widget": "CachedMediaImage",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 169
+  },
+  {
+   "screen": "/catalog/item",
+   "widget": "ManualList",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 495
+  },
+  {
+   "screen": "/catalog/item",
+   "widget": "StatusBanner",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 726
+  },
+  {
+   "screen": "/catalog/item",
+   "widget": "CatalogFetchRunning",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 899
+  },
+  {
+   "screen": "/catalog/item",
+   "widget": "CatalogFetchPanel",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "line": 900
+  },
+  {
+   "screen": "/receipt/prepare",
+   "widget": "ItemPickerDialog",
+   "file": "clients/app/lib/features/unified/screens/pending_receipt_screen.dart",
+   "line": 264
+  },
+  {
+   "screen": "/receipt/prepare",
+   "widget": "LabAppBar",
+   "file": "clients/app/lib/features/unified/screens/pending_receipt_screen.dart",
+   "line": 641
+  },
+  {
+   "screen": "/receipt/prepare",
+   "widget": "LabBackButton",
+   "file": "clients/app/lib/features/unified/screens/pending_receipt_screen.dart",
+   "line": 643
+  },
+  {
+   "screen": "/receipt/prepare",
+   "widget": "GlassSegmentedControl",
+   "file": "clients/app/lib/features/unified/screens/pending_receipt_screen.dart",
+   "line": 687
+  },
+  {
+   "screen": "/receipt/prepare",
+   "widget": "StatusBanner",
+   "file": "clients/app/lib/features/unified/screens/pending_receipt_screen.dart",
+   "line": 714
+  },
+  {
+   "screen": "/receipt/prepare",
+   "widget": "CatalogSuggestField",
+   "file": "clients/app/lib/features/unified/screens/pending_receipt_screen.dart",
+   "line": 741
+  },
+  {
+   "screen": "/receipt/prepare",
+   "widget": "CatalogFetchRunning",
+   "file": "clients/app/lib/features/unified/screens/pending_receipt_screen.dart",
+   "line": 756
+  },
+  {
+   "screen": "/receipt/prepare",
+   "widget": "CatalogFetchPanel",
+   "file": "clients/app/lib/features/unified/screens/pending_receipt_screen.dart",
+   "line": 757
+  },
+  {
+   "screen": "/receipt/prepare",
+   "widget": "ScanInputField",
+   "file": "clients/app/lib/features/unified/screens/pending_receipt_screen.dart",
+   "line": 1080
+  },
+  {
+   "screen": "/receipt",
+   "widget": "ItemPickerDialog",
+   "file": "clients/app/lib/features/unified/screens/receipt_screen.dart",
+   "line": 144
+  },
+  {
+   "screen": "/receipt",
+   "widget": "LabAppBar",
+   "file": "clients/app/lib/features/unified/screens/receipt_screen.dart",
+   "line": 290
+  },
+  {
+   "screen": "/receipt",
+   "widget": "ScanInputField",
+   "file": "clients/app/lib/features/unified/screens/receipt_screen.dart",
+   "line": 316
+  },
+  {
+   "screen": "/receipt",
+   "widget": "CatalogSuggestField",
+   "file": "clients/app/lib/features/unified/screens/receipt_screen.dart",
+   "line": 355
+  },
+  {
+   "screen": "/receipt",
+   "widget": "CatalogFetchRunning",
+   "file": "clients/app/lib/features/unified/screens/receipt_screen.dart",
+   "line": 366
+  },
+  {
+   "screen": "/receipt",
+   "widget": "CatalogFetchPanel",
+   "file": "clients/app/lib/features/unified/screens/receipt_screen.dart",
+   "line": 367
+  },
+  {
+   "screen": "/receipt",
+   "widget": "ErrorView",
+   "file": "clients/app/lib/features/unified/screens/receipt_screen.dart",
+   "line": 418
+  },
+  {
+   "screen": "/receipt",
+   "widget": "StatusBanner",
+   "file": "clients/app/lib/features/unified/screens/receipt_screen.dart",
+   "line": 796
+  },
+  {
+   "screen": "/issue",
+   "widget": "ItemPickerDialog",
+   "file": "clients/app/lib/features/unified/screens/issue_screen.dart",
+   "line": 132
+  },
+  {
+   "screen": "/issue",
+   "widget": "LabAppBar",
+   "file": "clients/app/lib/features/unified/screens/issue_screen.dart",
+   "line": 199
+  },
+  {
+   "screen": "/issue",
+   "widget": "ScanInputField",
+   "file": "clients/app/lib/features/unified/screens/issue_screen.dart",
+   "line": 224
+  },
+  {
+   "screen": "/issue",
+   "widget": "ErrorView",
+   "file": "clients/app/lib/features/unified/screens/issue_screen.dart",
+   "line": 279
+  },
+  {
+   "screen": "/issue",
+   "widget": "StatusBanner",
+   "file": "clients/app/lib/features/unified/screens/issue_screen.dart",
+   "line": 781
+  },
+  {
+   "screen": "/return",
+   "widget": "LabAppBar",
+   "file": "clients/app/lib/features/unified/screens/return_screen.dart",
+   "line": 98
+  },
+  {
+   "screen": "/return",
+   "widget": "ErrorView",
+   "file": "clients/app/lib/features/unified/screens/return_screen.dart",
+   "line": 149
+  },
+  {
+   "screen": "/return",
+   "widget": "EmptyView",
+   "file": "clients/app/lib/features/unified/screens/return_screen.dart",
+   "line": 159
+  },
+  {
+   "screen": "/return",
+   "widget": "StatusBanner",
+   "file": "clients/app/lib/features/unified/screens/return_screen.dart",
+   "line": 369
+  },
+  {
+   "screen": "/pick",
+   "widget": "LabAppBar",
+   "file": "clients/app/lib/features/unified/screens/picking_screen.dart",
+   "line": 399
+  },
+  {
+   "screen": "/pick",
+   "widget": "StatusBanner",
+   "file": "clients/app/lib/features/unified/screens/picking_screen.dart",
+   "line": 406
+  },
+  {
+   "screen": "/pick",
+   "widget": "LoadingView",
+   "file": "clients/app/lib/features/unified/screens/picking_screen.dart",
+   "line": 467
+  },
+  {
+   "screen": "/pick",
+   "widget": "ErrorView",
+   "file": "clients/app/lib/features/unified/screens/picking_screen.dart",
+   "line": 474
+  },
+  {
+   "screen": "/pick",
+   "widget": "EmptyView",
+   "file": "clients/app/lib/features/unified/screens/picking_screen.dart",
+   "line": 482
+  },
+  {
+   "screen": "/pick",
+   "widget": "ScanInputField",
+   "file": "clients/app/lib/features/unified/screens/picking_screen.dart",
+   "line": 588
+  },
+  {
+   "screen": "/labels",
+   "widget": "ItemPickerDialog",
+   "file": "clients/app/lib/features/unified/screens/labels_screen.dart",
+   "line": 96
+  },
+  {
+   "screen": "/labels",
+   "widget": "LabelPdfDialog",
+   "file": "clients/app/lib/features/unified/screens/labels_screen.dart",
+   "line": 172
+  },
+  {
+   "screen": "/labels",
+   "widget": "LabAppBar",
+   "file": "clients/app/lib/features/unified/screens/labels_screen.dart",
+   "line": 196
+  },
+  {
+   "screen": "/labels",
+   "widget": "ErrorView",
+   "file": "clients/app/lib/features/unified/screens/labels_screen.dart",
+   "line": 321
+  },
+  {
+   "screen": "/labels",
+   "widget": "LabelLayoutPreview",
+   "file": "clients/app/lib/features/unified/screens/labels_screen.dart",
+   "line": 506
+  },
+  {
+   "screen": "/labels",
+   "widget": "StatusBanner",
+   "file": "clients/app/lib/features/unified/screens/labels_screen.dart",
+   "line": 543
+  },
+  {
+   "screen": "/history",
+   "widget": "ItemPickerDialog",
+   "file": "clients/app/lib/features/unified/screens/history_screen.dart",
+   "line": 74
+  },
+  {
+   "screen": "/history",
+   "widget": "LabAppBar",
+   "file": "clients/app/lib/features/unified/screens/history_screen.dart",
+   "line": 116
+  },
+  {
+   "screen": "/history",
+   "widget": "LoadingView",
+   "file": "clients/app/lib/features/unified/screens/history_screen.dart",
+   "line": 193
+  },
+  {
+   "screen": "/history",
+   "widget": "ErrorView",
+   "file": "clients/app/lib/features/unified/screens/history_screen.dart",
+   "line": 196
+  },
+  {
+   "screen": "/history",
+   "widget": "EmptyView",
+   "file": "clients/app/lib/features/unified/screens/history_screen.dart",
+   "line": 203
+  },
+  {
+   "screen": "/history",
+   "widget": "OperationTile",
+   "file": "clients/app/lib/features/unified/screens/history_screen.dart",
+   "line": 264
+  },
+  {
+   "screen": "camera-scan",
+   "widget": "LabAppBar",
+   "file": "clients/app/lib/features/unified/screens/camera_scan_screen.dart",
+   "line": 88
+  },
+  {
+   "screen": "offline-catalog",
+   "widget": "LoadingView",
+   "file": "clients/app/lib/features/unified/screens/offline_views.dart",
+   "line": 190
+  },
+  {
+   "screen": "offline-catalog",
+   "widget": "ErrorView",
+   "file": "clients/app/lib/features/unified/screens/offline_views.dart",
+   "line": 191
+  },
+  {
+   "screen": "offline-catalog",
+   "widget": "EmptyView",
+   "file": "clients/app/lib/features/unified/screens/offline_views.dart",
+   "line": 197
+  },
+  {
+   "screen": "offline-catalog",
+   "widget": "ItemCard",
+   "file": "clients/app/lib/features/unified/screens/offline_views.dart",
+   "line": 243
+  },
+  {
+   "screen": "offline-item-detail",
+   "widget": "LoadingView",
+   "file": "clients/app/lib/features/unified/screens/offline_views.dart",
+   "line": 283
+  },
+  {
+   "screen": "offline-item-detail",
+   "widget": "ErrorView",
+   "file": "clients/app/lib/features/unified/screens/offline_views.dart",
+   "line": 284
+  },
+  {
+   "screen": "offline-item-detail",
+   "widget": "EmptyView",
+   "file": "clients/app/lib/features/unified/screens/offline_views.dart",
+   "line": 292
+  },
+  {
+   "screen": "offline-item-detail",
+   "widget": "CachedMediaImage",
+   "file": "clients/app/lib/features/unified/screens/offline_views.dart",
+   "line": 307
+  },
+  {
+   "screen": "offline-item-detail",
+   "widget": "ManualList",
+   "file": "clients/app/lib/features/unified/screens/offline_views.dart",
+   "line": 402
+  }
+ ],
+ "widgets": [
+  {
+   "id": "LabAppBar",
+   "title": "LabAppBar",
+   "group": "widget",
+   "file": "clients/app/lib/widgets/lab_ui.dart",
+   "usedBy": 15
+  },
+  {
+   "id": "ErrorView",
+   "title": "ErrorView",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/widgets/status_views.dart",
+   "usedBy": 13
+  },
+  {
+   "id": "EmptyView",
+   "title": "EmptyView",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/widgets/status_views.dart",
+   "usedBy": 9
+  },
+  {
+   "id": "LoadingView",
+   "title": "LoadingView",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/widgets/status_views.dart",
+   "usedBy": 9
+  },
+  {
+   "id": "StatusBanner",
+   "title": "StatusBanner",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/widgets/status_banner.dart",
+   "usedBy": 8
+  },
+  {
+   "id": "ItemPickerDialog",
+   "title": "ItemPickerDialog",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/widgets/item_picker.dart",
+   "usedBy": 5
+  },
+  {
+   "id": "GlassPanel",
+   "title": "GlassPanel",
+   "group": "widget",
+   "file": "clients/app/lib/ui/glass/glass_chrome.dart",
+   "usedBy": 4
+  },
+  {
+   "id": "ScanInputField",
+   "title": "ScanInputField",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/widgets/scan_input.dart",
+   "usedBy": 4
+  },
+  {
+   "id": "CatalogFetchPanel",
+   "title": "CatalogFetchPanel",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/widgets/catalog_fetch_panel.dart",
+   "usedBy": 4
+  },
+  {
+   "id": "CatalogFetchRunning",
+   "title": "CatalogFetchRunning",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/widgets/catalog_fetch_panel.dart",
+   "usedBy": 3
+  },
+  {
+   "id": "LabBackButton",
+   "title": "LabBackButton",
+   "group": "widget",
+   "file": "clients/app/lib/widgets/lab_ui.dart",
+   "usedBy": 2
+  },
+  {
+   "id": "ClientUpdateButton",
+   "title": "ClientUpdateButton",
+   "group": "widget",
+   "file": "clients/app/lib/updates/update_ui.dart",
+   "usedBy": 2
+  },
+  {
+   "id": "ItemCard",
+   "title": "ItemCard",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/widgets/item_card.dart",
+   "usedBy": 2
+  },
+  {
+   "id": "ItemListTile",
+   "title": "ItemListTile",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/widgets/item_card.dart",
+   "usedBy": 2
+  },
+  {
+   "id": "CatalogSuggestField",
+   "title": "CatalogSuggestField",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/widgets/catalog_suggest_search.dart",
+   "usedBy": 2
+  },
+  {
+   "id": "CachedMediaImage",
+   "title": "CachedMediaImage",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/widgets/media_view.dart",
+   "usedBy": 2
+  },
+  {
+   "id": "ManualList",
+   "title": "ManualList",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/widgets/media_view.dart",
+   "usedBy": 2
+  },
+  {
+   "id": "GlassSegmentedControl",
+   "title": "GlassSegmentedControl",
+   "group": "widget",
+   "file": "clients/app/lib/ui/glass/glass_controls.dart",
+   "usedBy": 1
+  },
+  {
+   "id": "LanAccelerationButton",
+   "title": "LanAccelerationButton",
+   "group": "widget",
+   "file": "clients/app/lib/screens/lan_acceleration_sheet.dart",
+   "usedBy": 1
+  },
+  {
+   "id": "CategorySidebar",
+   "title": "CategorySidebar",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/widgets/category_sidebar.dart",
+   "usedBy": 1
+  },
+  {
+   "id": "FilterPanel",
+   "title": "FilterPanel",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/widgets/filter_panel.dart",
+   "usedBy": 1
+  },
+  {
+   "id": "FilterDrawer",
+   "title": "FilterDrawer",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/widgets/filter_panel.dart",
+   "usedBy": 1
+  },
+  {
+   "id": "LabelPdfDialog",
+   "title": "LabelPdfDialog",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/widgets/label_preview.dart",
+   "usedBy": 1
+  },
+  {
+   "id": "LabelLayoutPreview",
+   "title": "LabelLayoutPreview",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/widgets/label_preview.dart",
+   "usedBy": 1
+  },
+  {
+   "id": "StatTile",
+   "title": "StatTile",
+   "group": "widget",
+   "file": "clients/app/lib/features/warehouse/widgets/stat_tile.dart",
+   "usedBy": 1
+  },
+  {
+   "id": "StatRow",
+   "title": "StatRow",
+   "group": "widget",
+   "file": "clients/app/lib/features/warehouse/widgets/stat_tile.dart",
+   "usedBy": 1
+  },
+  {
+   "id": "NavCard",
+   "title": "NavCard",
+   "group": "widget",
+   "file": "clients/app/lib/features/warehouse/widgets/stat_tile.dart",
+   "usedBy": 1
+  },
+  {
+   "id": "OperationTile",
+   "title": "OperationTile",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/screens/unified_item_detail_screen.dart",
+   "usedBy": 1
+  },
+  {
+   "id": "OfflineCatalogView",
+   "title": "OfflineCatalogView",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/screens/offline_views.dart",
+   "usedBy": 1
+  },
+  {
+   "id": "OfflineItemDetailView",
+   "title": "OfflineItemDetailView",
+   "group": "widget",
+   "file": "clients/app/lib/features/unified/screens/offline_views.dart",
+   "usedBy": 1
+  }
+ ],
+ "providers": [
+  {
+   "id": "androidPrinterProvider",
+   "title": "androidPrinterProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "appRouterProvider",
+   "title": "appRouterProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "assetAuthenticatedFetcherProvider",
+   "title": "assetAuthenticatedFetcherProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "assetCacheDirectoryProvider",
+   "title": "assetCacheDirectoryProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "assetCacheProvider",
+   "title": "assetCacheProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "authGatewayProvider",
+   "title": "authGatewayProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "authProvider",
+   "title": "authProvider",
+   "group": "data",
+   "hot": true,
+   "file": "clients/app/lib/providers/auth_provider.dart:69"
+  },
+  {
+   "id": "catalogCacheWriterProvider",
+   "title": "catalogCacheWriterProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "catalogCategoriesProvider",
+   "title": "catalogCategoriesProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "catalogDetailProvider",
+   "title": "catalogDetailProvider",
+   "group": "data",
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart:577"
+  },
+  {
+   "id": "catalogFacetsProvider",
+   "title": "catalogFacetsProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "catalogProvider",
+   "title": "catalogProvider",
+   "group": "data",
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart:501"
+  },
+  {
+   "id": "catalogQueryProvider",
+   "title": "catalogQueryProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "catalogRowProvider",
+   "title": "catalogRowProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "catalogSupplierSearchProvider",
+   "title": "catalogSupplierSearchProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "clockProvider",
+   "title": "clockProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "companyScopeProvider",
+   "title": "companyScopeProvider",
+   "group": "data",
+   "hot": true,
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart:35"
+  },
+  {
+   "id": "createProductProvider",
+   "title": "createProductProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "currentUidProvider",
+   "title": "currentUidProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "dataRevisionProvider",
+   "title": "dataRevisionProvider",
+   "group": "data",
+   "hot": true,
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart:104"
+  },
+  {
+   "id": "effectiveAssetCacheProvider",
+   "title": "effectiveAssetCacheProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "effectiveSessionScopeProvider",
+   "title": "effectiveSessionScopeProvider",
+   "group": "data",
+   "hot": true,
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart:44"
+  },
+  {
+   "id": "historyProvider",
+   "title": "historyProvider",
+   "group": "data",
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart:1518"
+  },
+  {
+   "id": "inventoryBootstrapProvider",
+   "title": "inventoryBootstrapProvider",
+   "group": "data",
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart:21"
+  },
+  {
+   "id": "inventoryLocationTreeProvider",
+   "title": "inventoryLocationTreeProvider",
+   "group": "data",
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart:61"
+  },
+  {
+   "id": "inventoryLocationsProvider",
+   "title": "inventoryLocationsProvider",
+   "group": "data",
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart:34"
+  },
+  {
+   "id": "inventoryLocationsWithStatsProvider",
+   "title": "inventoryLocationsWithStatsProvider",
+   "group": "data",
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart:61"
+  },
+  {
+   "id": "issueControllerProvider",
+   "title": "issueControllerProvider",
+   "group": "data",
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart:1489"
+  },
+  {
+   "id": "issueProjectsProvider",
+   "title": "issueProjectsProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "labApiProvider",
+   "title": "labApiProvider",
+   "group": "data",
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart:55"
+  },
+  {
+   "id": "labelDesignerProvider",
+   "title": "labelDesignerProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "lanSettingsProvider",
+   "title": "lanSettingsProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "locationBagsProvider",
+   "title": "locationBagsProvider",
+   "group": "data",
+   "hot": false,
+   "file": "clients/app/lib/features/warehouse/providers/warehouse_providers.dart:227"
+  },
+  {
+   "id": "locationCreateProvider",
+   "title": "locationCreateProvider",
+   "group": "data",
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart:1531"
+  },
+  {
+   "id": "locationMoveProvider",
+   "title": "locationMoveProvider",
+   "group": "data",
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart:1664"
+  },
+  {
+   "id": "loginMemoryStoreProvider",
+   "title": "loginMemoryStoreProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "materialActionProvider",
+   "title": "materialActionProvider",
+   "group": "data",
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/material_providers.dart:133"
+  },
+  {
+   "id": "niimbotAndroidPrinterProvider",
+   "title": "niimbotAndroidPrinterProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "niimbotAvailableProvider",
+   "title": "niimbotAvailableProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "niimbotLabelPrinterProvider",
+   "title": "niimbotLabelPrinterProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "odooBaseUriProvider",
+   "title": "odooBaseUriProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "odooClientProvider",
+   "title": "odooClientProvider",
+   "group": "data",
+   "hot": false,
+   "file": "clients/app/lib/providers/auth_provider.dart:36"
+  },
+  {
+   "id": "offlineAssetCacheProvider",
+   "title": "offlineAssetCacheProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "offlineCatalogDetailProvider",
+   "title": "offlineCatalogDetailProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "offlineCatalogEntriesProvider",
+   "title": "offlineCatalogEntriesProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "offlineCatalogFacetsProvider",
+   "title": "offlineCatalogFacetsProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "offlineCatalogModeProvider",
+   "title": "offlineCatalogModeProvider",
+   "group": "data",
+   "hot": true,
+   "file": "clients/app/lib/features/unified/providers/offline_providers.dart:19"
+  },
+  {
+   "id": "offlineCatalogProvider",
+   "title": "offlineCatalogProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "offlineCatalogQueryProvider",
+   "title": "offlineCatalogQueryProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "pdfOutputProvider",
+   "title": "pdfOutputProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "productDetailProvider",
+   "title": "productDetailProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "productsProvider",
+   "title": "productsProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "publicCatalogStoreProvider",
+   "title": "publicCatalogStoreProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "receiptControllerProvider",
+   "title": "receiptControllerProvider",
+   "group": "data",
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart:1478"
+  },
+  {
+   "id": "requestKeyFactoryProvider",
+   "title": "requestKeyFactoryProvider",
+   "group": "data",
+   "hot": true,
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart:113"
+  },
+  {
+   "id": "returnControllerProvider",
+   "title": "returnControllerProvider",
+   "group": "data",
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart:1500"
+  },
+  {
+   "id": "scannerCapabilitiesProvider",
+   "title": "scannerCapabilitiesProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "secretBackendProvider",
+   "title": "secretBackendProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "sessionIdentityProvider",
+   "title": "sessionIdentityProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "sessionScopeSourceProvider",
+   "title": "sessionScopeSourceProvider",
+   "group": "data",
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart:16"
+  },
+  {
+   "id": "stockOverviewProvider",
+   "title": "stockOverviewProvider",
+   "group": "data",
+   "hot": false,
+   "file": "clients/app/lib/features/warehouse/providers/warehouse_providers.dart:69"
+  },
+  {
+   "id": "updateControllerProvider",
+   "title": "updateControllerProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "updatePlatformProvider",
+   "title": "updatePlatformProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "updateProductProvider",
+   "title": "updateProductProvider",
+   "group": "data",
+   "hot": false,
+   "file": ""
+  }
+ ],
+ "providerDeps": [
+  {
+   "provider": "catalogCacheWriterProvider",
+   "dependsOn": "assetCacheProvider",
+   "file": "clients/app/lib/features/unified/providers/cache_writer_providers.dart",
+   "line": 70,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "catalogCacheWriterProvider",
+   "dependsOn": "publicCatalogStoreProvider",
+   "file": "clients/app/lib/features/unified/providers/cache_writer_providers.dart",
+   "line": 71,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "catalogSupplierSearchProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart",
+   "line": 493,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "catalogSupplierSearchProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart",
+   "line": 494,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "catalogProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart",
+   "line": 504,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "catalogProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart",
+   "line": 505,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "catalogProvider",
+   "dependsOn": "catalogCacheWriterProvider",
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart",
+   "line": 506,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "catalogProvider",
+   "dependsOn": "catalogSupplierSearchProvider",
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart",
+   "line": 513,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "catalogQueryProvider",
+   "dependsOn": "catalogProvider",
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart",
+   "line": 525,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "catalogCategoriesProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart",
+   "line": 531,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "catalogCategoriesProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart",
+   "line": 532,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "catalogFacetsProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart",
+   "line": 541,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "catalogFacetsProvider",
+   "dependsOn": "catalogProvider",
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart",
+   "line": 542,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "catalogFacetsProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart",
+   "line": 543,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "catalogDetailProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart",
+   "line": 581,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "catalogDetailProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart",
+   "line": 582,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "catalogDetailProvider",
+   "dependsOn": "assetCacheProvider",
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart",
+   "line": 583,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "catalogDetailProvider",
+   "dependsOn": "catalogCacheWriterProvider",
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart",
+   "line": 590,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "catalogRowProvider",
+   "dependsOn": "catalogProvider",
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart",
+   "line": 613,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "inventoryBootstrapProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 25,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "inventoryBootstrapProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 26,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "inventoryLocationsProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 38,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "inventoryLocationsProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 39,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "inventoryLocationsWithStatsProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 51,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "inventoryLocationsWithStatsProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 52,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "inventoryLocationTreeProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 65,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "inventoryLocationTreeProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 66,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "issueProjectsProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 76,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "issueProjectsProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 77,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "receiptControllerProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1473,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "receiptControllerProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1475,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "receiptControllerProvider",
+   "dependsOn": "requestKeyFactoryProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1476,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "issueControllerProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1484,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "issueControllerProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1486,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "issueControllerProvider",
+   "dependsOn": "requestKeyFactoryProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1487,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "returnControllerProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1495,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "returnControllerProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1497,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "returnControllerProvider",
+   "dependsOn": "requestKeyFactoryProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1498,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "historyProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1510,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "historyProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1511,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "locationCreateProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1527,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "locationCreateProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1529,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "locationMoveProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1659,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "locationMoveProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1661,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "locationMoveProvider",
+   "dependsOn": "requestKeyFactoryProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1662,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "androidPrinterProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/unified/providers/label_providers.dart",
+   "line": 320,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "androidPrinterProvider",
+   "dependsOn": "niimbotAndroidPrinterProvider",
+   "file": "clients/app/lib/features/unified/providers/label_providers.dart",
+   "line": 321,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "labelDesignerProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/label_providers.dart",
+   "line": 688,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "labelDesignerProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/unified/providers/label_providers.dart",
+   "line": 690,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "labelDesignerProvider",
+   "dependsOn": "pdfOutputProvider",
+   "file": "clients/app/lib/features/unified/providers/label_providers.dart",
+   "line": 691,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "materialActionProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/material_providers.dart",
+   "line": 129,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "materialActionProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/unified/providers/material_providers.dart",
+   "line": 131,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "publicCatalogStoreProvider",
+   "dependsOn": "assetCacheDirectoryProvider",
+   "file": "clients/app/lib/features/unified/providers/offline_providers.dart",
+   "line": 30,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "offlineAssetCacheProvider",
+   "dependsOn": "assetCacheDirectoryProvider",
+   "file": "clients/app/lib/features/unified/providers/offline_providers.dart",
+   "line": 41,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "effectiveAssetCacheProvider",
+   "dependsOn": "offlineCatalogModeProvider",
+   "file": "clients/app/lib/features/unified/providers/offline_providers.dart",
+   "line": 59,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "effectiveAssetCacheProvider",
+   "dependsOn": "offlineAssetCacheProvider",
+   "file": "clients/app/lib/features/unified/providers/offline_providers.dart",
+   "line": 60,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "effectiveAssetCacheProvider",
+   "dependsOn": "assetCacheProvider",
+   "file": "clients/app/lib/features/unified/providers/offline_providers.dart",
+   "line": 62,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "offlineCatalogEntriesProvider",
+   "dependsOn": "publicCatalogStoreProvider",
+   "file": "clients/app/lib/features/unified/providers/offline_providers.dart",
+   "line": 71,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "offlineCatalogProvider",
+   "dependsOn": "offlineCatalogQueryProvider",
+   "file": "clients/app/lib/features/unified/providers/offline_providers.dart",
+   "line": 106,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "offlineCatalogProvider",
+   "dependsOn": "offlineCatalogEntriesProvider",
+   "file": "clients/app/lib/features/unified/providers/offline_providers.dart",
+   "line": 107,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "offlineCatalogFacetsProvider",
+   "dependsOn": "offlineCatalogEntriesProvider",
+   "file": "clients/app/lib/features/unified/providers/offline_providers.dart",
+   "line": 135,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "offlineCatalogDetailProvider",
+   "dependsOn": "publicCatalogStoreProvider",
+   "file": "clients/app/lib/features/unified/providers/offline_providers.dart",
+   "line": 173,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "sessionScopeSourceProvider",
+   "dependsOn": "authProvider",
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart",
+   "line": 17,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "effectiveSessionScopeProvider",
+   "dependsOn": "sessionScopeSourceProvider",
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart",
+   "line": 45,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "effectiveSessionScopeProvider",
+   "dependsOn": "companyScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart",
+   "line": 46,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "labApiProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart",
+   "line": 56,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "labApiProvider",
+   "dependsOn": "odooClientProvider",
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart",
+   "line": 57,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "currentUidProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart",
+   "line": 66,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "dataRevisionProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart",
+   "line": 107,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "odooBaseUriProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart",
+   "line": 143,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "odooBaseUriProvider",
+   "dependsOn": "odooClientProvider",
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart",
+   "line": 144,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "assetCacheProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart",
+   "line": 161,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "assetCacheProvider",
+   "dependsOn": "assetCacheDirectoryProvider",
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart",
+   "line": 163,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "assetCacheProvider",
+   "dependsOn": "assetAuthenticatedFetcherProvider",
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart",
+   "line": 169,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "assetCacheProvider",
+   "dependsOn": "odooBaseUriProvider",
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart",
+   "line": 170,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "stockOverviewProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/warehouse/providers/warehouse_providers.dart",
+   "line": 71,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "stockOverviewProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/warehouse/providers/warehouse_providers.dart",
+   "line": 72,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "locationBagsProvider",
+   "dependsOn": "effectiveSessionScopeProvider",
+   "file": "clients/app/lib/features/warehouse/providers/warehouse_providers.dart",
+   "line": 229,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "locationBagsProvider",
+   "dependsOn": "labApiProvider",
+   "file": "clients/app/lib/features/warehouse/providers/warehouse_providers.dart",
+   "line": 231,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "loginMemoryStoreProvider",
+   "dependsOn": "secretBackendProvider",
+   "file": "clients/app/lib/providers/auth_provider.dart",
+   "line": 23,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "loginMemoryStoreProvider",
+   "dependsOn": "clockProvider",
+   "file": "clients/app/lib/providers/auth_provider.dart",
+   "line": 24,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "authGatewayProvider",
+   "dependsOn": "odooClientProvider",
+   "file": "clients/app/lib/providers/auth_provider.dart",
+   "line": 50,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "sessionIdentityProvider",
+   "dependsOn": "authProvider",
+   "file": "clients/app/lib/providers/auth_provider.dart",
+   "line": 65,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "authProvider",
+   "dependsOn": "authGatewayProvider",
+   "file": "clients/app/lib/providers/auth_provider.dart",
+   "line": 70,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "authProvider",
+   "dependsOn": "loginMemoryStoreProvider",
+   "file": "clients/app/lib/providers/auth_provider.dart",
+   "line": 73,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "authProvider",
+   "dependsOn": "clockProvider",
+   "file": "clients/app/lib/providers/auth_provider.dart",
+   "line": 74,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "lanSettingsProvider",
+   "dependsOn": "authProvider",
+   "file": "clients/app/lib/providers/lan_acceleration_provider.dart",
+   "line": 22,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "productsProvider",
+   "dependsOn": "authProvider",
+   "file": "clients/app/lib/providers/products_provider.dart",
+   "line": 8,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "productsProvider",
+   "dependsOn": "odooClientProvider",
+   "file": "clients/app/lib/providers/products_provider.dart",
+   "line": 14,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "productDetailProvider",
+   "dependsOn": "authProvider",
+   "file": "clients/app/lib/providers/products_provider.dart",
+   "line": 60,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "productDetailProvider",
+   "dependsOn": "odooClientProvider",
+   "file": "clients/app/lib/providers/products_provider.dart",
+   "line": 66,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "createProductProvider",
+   "dependsOn": "odooClientProvider",
+   "file": "clients/app/lib/providers/products_provider.dart",
+   "line": 107,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "updateProductProvider",
+   "dependsOn": "odooClientProvider",
+   "file": "clients/app/lib/providers/products_provider.dart",
+   "line": 221,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "appRouterProvider",
+   "dependsOn": "authProvider",
+   "file": "clients/app/lib/routes/app_router.dart",
+   "line": 49,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "updateControllerProvider",
+   "dependsOn": "odooClientProvider",
+   "file": "clients/app/lib/updates/update_ui.dart",
+   "line": 24,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "updateControllerProvider",
+   "dependsOn": "authProvider",
+   "file": "clients/app/lib/updates/update_ui.dart",
+   "line": 25,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "updateControllerProvider",
+   "dependsOn": "updatePlatformProvider",
+   "file": "clients/app/lib/updates/update_ui.dart",
+   "line": 34,
+   "trigger": "ref.watch"
+  },
+  {
+   "provider": "catalogProvider",
+   "dependsOn": "dataRevisionProvider",
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart",
+   "line": 516,
+   "trigger": "ref.listen 刷新总线"
+  },
+  {
+   "provider": "catalogDetailProvider",
+   "dependsOn": "dataRevisionProvider",
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart",
+   "line": 578,
+   "trigger": "ref.watch 刷新总线"
+  },
+  {
+   "provider": "inventoryBootstrapProvider",
+   "dependsOn": "dataRevisionProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 24,
+   "trigger": "ref.watch 刷新总线"
+  },
+  {
+   "provider": "inventoryLocationsProvider",
+   "dependsOn": "dataRevisionProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 37,
+   "trigger": "ref.watch 刷新总线"
+  },
+  {
+   "provider": "inventoryLocationsWithStatsProvider",
+   "dependsOn": "dataRevisionProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 50,
+   "trigger": "ref.watch 刷新总线"
+  },
+  {
+   "provider": "inventoryLocationTreeProvider",
+   "dependsOn": "dataRevisionProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 64,
+   "trigger": "ref.watch 刷新总线"
+  },
+  {
+   "provider": "historyProvider",
+   "dependsOn": "dataRevisionProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1518,
+   "trigger": "ref.listen 刷新总线"
+  },
+  {
+   "provider": "stockOverviewProvider",
+   "dependsOn": "dataRevisionProvider",
+   "file": "clients/app/lib/features/warehouse/providers/warehouse_providers.dart",
+   "line": 70,
+   "trigger": "ref.watch 刷新总线"
+  },
+  {
+   "provider": "locationBagsProvider",
+   "dependsOn": "dataRevisionProvider",
+   "file": "clients/app/lib/features/warehouse/providers/warehouse_providers.dart",
+   "line": 236,
+   "trigger": "ref.listen 刷新总线"
+  }
+ ],
+ "providerWriters": [
+  {
+   "provider": "dataRevisionProvider",
+   "writer": "receiptControllerProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1478,
+   "trigger": "bump 写库成功后"
+  },
+  {
+   "provider": "dataRevisionProvider",
+   "writer": "issueControllerProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1489,
+   "trigger": "bump 写库成功后"
+  },
+  {
+   "provider": "dataRevisionProvider",
+   "writer": "returnControllerProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1500,
+   "trigger": "bump 写库成功后"
+  },
+  {
+   "provider": "dataRevisionProvider",
+   "writer": "locationCreateProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1531,
+   "trigger": "bump 写库成功后"
+  },
+  {
+   "provider": "dataRevisionProvider",
+   "writer": "locationMoveProvider",
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart",
+   "line": 1664,
+   "trigger": "bump 写库成功后"
+  },
+  {
+   "provider": "dataRevisionProvider",
+   "writer": "materialActionProvider",
+   "file": "clients/app/lib/features/unified/providers/material_providers.dart",
+   "line": 133,
+   "trigger": "bump 写库成功后"
+  },
+  {
+   "provider": "dataRevisionProvider",
+   "writer": "pendingReceiptScreen",
+   "file": "clients/app/lib/features/unified/screens/pending_receipt_screen.dart",
+   "line": 559,
+   "trigger": "bump 写库成功后"
+  }
+ ],
+ "coreNodes": [
+  {
+   "id": "authProvider",
+   "title": "authProvider",
+   "group": "data",
+   "layer": 0,
+   "hot": true,
+   "file": "clients/app/lib/providers/auth_provider.dart:69"
+  },
+  {
+   "id": "odooClientProvider",
+   "title": "odooClientProvider",
+   "group": "data",
+   "layer": 0,
+   "hot": false,
+   "file": "clients/app/lib/providers/auth_provider.dart:36"
+  },
+  {
+   "id": "companyScopeProvider",
+   "title": "companyScopeProvider",
+   "group": "data",
+   "layer": 1,
+   "hot": true,
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart:35"
+  },
+  {
+   "id": "sessionScopeSourceProvider",
+   "title": "sessionScopeSourceProvider",
+   "group": "data",
+   "layer": 1,
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart:16"
+  },
+  {
+   "id": "effectiveSessionScopeProvider",
+   "title": "effectiveSessionScopeProvider",
+   "group": "data",
+   "layer": 2,
+   "hot": true,
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart:44"
+  },
+  {
+   "id": "currentUidProvider",
+   "title": "currentUidProvider",
+   "group": "data",
+   "layer": 3,
+   "hot": false,
+   "file": ""
+  },
+  {
+   "id": "dataRevisionProvider",
+   "title": "dataRevisionProvider",
+   "group": "data",
+   "layer": 3,
+   "hot": true,
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart:104"
+  },
+  {
+   "id": "labApiProvider",
+   "title": "labApiProvider",
+   "group": "data",
+   "layer": 3,
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart:55"
+  },
+  {
+   "id": "offlineCatalogModeProvider",
+   "title": "offlineCatalogModeProvider",
+   "group": "data",
+   "layer": 3,
+   "hot": true,
+   "file": "clients/app/lib/features/unified/providers/offline_providers.dart:19"
+  },
+  {
+   "id": "requestKeyFactoryProvider",
+   "title": "requestKeyFactoryProvider",
+   "group": "data",
+   "layer": 3,
+   "hot": true,
+   "file": "clients/app/lib/features/unified/providers/unified_providers.dart:113"
+  },
+  {
+   "id": "catalogDetailProvider",
+   "title": "catalogDetailProvider",
+   "group": "data",
+   "layer": 4,
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart:577"
+  },
+  {
+   "id": "catalogProvider",
+   "title": "catalogProvider",
+   "group": "data",
+   "layer": 4,
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/catalog_providers.dart:501"
+  },
+  {
+   "id": "historyProvider",
+   "title": "historyProvider",
+   "group": "data",
+   "layer": 4,
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart:1518"
+  },
+  {
+   "id": "inventoryBootstrapProvider",
+   "title": "inventoryBootstrapProvider",
+   "group": "data",
+   "layer": 4,
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart:21"
+  },
+  {
+   "id": "inventoryLocationTreeProvider",
+   "title": "inventoryLocationTreeProvider",
+   "group": "data",
+   "layer": 4,
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart:61"
+  },
+  {
+   "id": "inventoryLocationsProvider",
+   "title": "inventoryLocationsProvider",
+   "group": "data",
+   "layer": 4,
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart:34"
+  },
+  {
+   "id": "inventoryLocationsWithStatsProvider",
+   "title": "inventoryLocationsWithStatsProvider",
+   "group": "data",
+   "layer": 4,
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart:61"
+  },
+  {
+   "id": "issueControllerProvider",
+   "title": "issueControllerProvider",
+   "group": "data",
+   "layer": 4,
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart:1489"
+  },
+  {
+   "id": "locationBagsProvider",
+   "title": "locationBagsProvider",
+   "group": "data",
+   "layer": 4,
+   "hot": false,
+   "file": "clients/app/lib/features/warehouse/providers/warehouse_providers.dart:227"
+  },
+  {
+   "id": "locationCreateProvider",
+   "title": "locationCreateProvider",
+   "group": "data",
+   "layer": 4,
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart:1531"
+  },
+  {
+   "id": "locationMoveProvider",
+   "title": "locationMoveProvider",
+   "group": "data",
+   "layer": 4,
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart:1664"
+  },
+  {
+   "id": "materialActionProvider",
+   "title": "materialActionProvider",
+   "group": "data",
+   "layer": 4,
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/material_providers.dart:133"
+  },
+  {
+   "id": "pendingReceiptScreen",
+   "title": "pendingReceiptScreen",
+   "group": "op",
+   "layer": 4,
+   "hot": false,
+   "file": "clients/app/lib/features/unified/screens/pending_receipt_screen.dart:559"
+  },
+  {
+   "id": "receiptControllerProvider",
+   "title": "receiptControllerProvider",
+   "group": "data",
+   "layer": 4,
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart:1478"
+  },
+  {
+   "id": "returnControllerProvider",
+   "title": "returnControllerProvider",
+   "group": "data",
+   "layer": 4,
+   "hot": false,
+   "file": "clients/app/lib/features/unified/providers/inventory_providers.dart:1500"
+  },
+  {
+   "id": "stockOverviewProvider",
+   "title": "stockOverviewProvider",
+   "group": "data",
+   "layer": 4,
+   "hot": false,
+   "file": "clients/app/lib/features/warehouse/providers/warehouse_providers.dart:69"
+  }
+ ],
+ "coreEdges": [
+  {
+   "from": "catalogProvider",
+   "to": "effectiveSessionScopeProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "catalogProvider",
+   "to": "labApiProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "catalogDetailProvider",
+   "to": "effectiveSessionScopeProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "catalogDetailProvider",
+   "to": "labApiProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "inventoryBootstrapProvider",
+   "to": "effectiveSessionScopeProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "inventoryBootstrapProvider",
+   "to": "labApiProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "inventoryLocationsProvider",
+   "to": "effectiveSessionScopeProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "inventoryLocationsProvider",
+   "to": "labApiProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "inventoryLocationsWithStatsProvider",
+   "to": "effectiveSessionScopeProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "inventoryLocationsWithStatsProvider",
+   "to": "labApiProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "inventoryLocationTreeProvider",
+   "to": "effectiveSessionScopeProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "inventoryLocationTreeProvider",
+   "to": "labApiProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "receiptControllerProvider",
+   "to": "effectiveSessionScopeProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "receiptControllerProvider",
+   "to": "labApiProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "receiptControllerProvider",
+   "to": "requestKeyFactoryProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "issueControllerProvider",
+   "to": "effectiveSessionScopeProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "issueControllerProvider",
+   "to": "labApiProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "issueControllerProvider",
+   "to": "requestKeyFactoryProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "returnControllerProvider",
+   "to": "effectiveSessionScopeProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "returnControllerProvider",
+   "to": "labApiProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "returnControllerProvider",
+   "to": "requestKeyFactoryProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "historyProvider",
+   "to": "effectiveSessionScopeProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "historyProvider",
+   "to": "labApiProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "locationCreateProvider",
+   "to": "effectiveSessionScopeProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "locationCreateProvider",
+   "to": "labApiProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "locationMoveProvider",
+   "to": "effectiveSessionScopeProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "locationMoveProvider",
+   "to": "labApiProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "locationMoveProvider",
+   "to": "requestKeyFactoryProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "materialActionProvider",
+   "to": "effectiveSessionScopeProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "materialActionProvider",
+   "to": "labApiProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "sessionScopeSourceProvider",
+   "to": "authProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "effectiveSessionScopeProvider",
+   "to": "sessionScopeSourceProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "effectiveSessionScopeProvider",
+   "to": "companyScopeProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "labApiProvider",
+   "to": "effectiveSessionScopeProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "labApiProvider",
+   "to": "odooClientProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "currentUidProvider",
+   "to": "effectiveSessionScopeProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "dataRevisionProvider",
+   "to": "effectiveSessionScopeProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "stockOverviewProvider",
+   "to": "effectiveSessionScopeProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "stockOverviewProvider",
+   "to": "labApiProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "locationBagsProvider",
+   "to": "effectiveSessionScopeProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "locationBagsProvider",
+   "to": "labApiProvider",
+   "kind": "depends",
+   "trigger": "ref.watch"
+  },
+  {
+   "from": "catalogProvider",
+   "to": "dataRevisionProvider",
+   "kind": "depends",
+   "trigger": "ref.listen 刷新总线"
+  },
+  {
+   "from": "catalogDetailProvider",
+   "to": "dataRevisionProvider",
+   "kind": "depends",
+   "trigger": "ref.watch 刷新总线"
+  },
+  {
+   "from": "inventoryBootstrapProvider",
+   "to": "dataRevisionProvider",
+   "kind": "depends",
+   "trigger": "ref.watch 刷新总线"
+  },
+  {
+   "from": "inventoryLocationsProvider",
+   "to": "dataRevisionProvider",
+   "kind": "depends",
+   "trigger": "ref.watch 刷新总线"
+  },
+  {
+   "from": "inventoryLocationsWithStatsProvider",
+   "to": "dataRevisionProvider",
+   "kind": "depends",
+   "trigger": "ref.watch 刷新总线"
+  },
+  {
+   "from": "inventoryLocationTreeProvider",
+   "to": "dataRevisionProvider",
+   "kind": "depends",
+   "trigger": "ref.watch 刷新总线"
+  },
+  {
+   "from": "historyProvider",
+   "to": "dataRevisionProvider",
+   "kind": "depends",
+   "trigger": "ref.listen 刷新总线"
+  },
+  {
+   "from": "stockOverviewProvider",
+   "to": "dataRevisionProvider",
+   "kind": "depends",
+   "trigger": "ref.watch 刷新总线"
+  },
+  {
+   "from": "locationBagsProvider",
+   "to": "dataRevisionProvider",
+   "kind": "depends",
+   "trigger": "ref.listen 刷新总线"
+  },
+  {
+   "from": "receiptControllerProvider",
+   "to": "dataRevisionProvider",
+   "kind": "watch",
+   "trigger": "bump 写库成功后"
+  },
+  {
+   "from": "issueControllerProvider",
+   "to": "dataRevisionProvider",
+   "kind": "watch",
+   "trigger": "bump 写库成功后"
+  },
+  {
+   "from": "returnControllerProvider",
+   "to": "dataRevisionProvider",
+   "kind": "watch",
+   "trigger": "bump 写库成功后"
+  },
+  {
+   "from": "locationCreateProvider",
+   "to": "dataRevisionProvider",
+   "kind": "watch",
+   "trigger": "bump 写库成功后"
+  },
+  {
+   "from": "locationMoveProvider",
+   "to": "dataRevisionProvider",
+   "kind": "watch",
+   "trigger": "bump 写库成功后"
+  },
+  {
+   "from": "materialActionProvider",
+   "to": "dataRevisionProvider",
+   "kind": "watch",
+   "trigger": "bump 写库成功后"
+  },
+  {
+   "from": "pendingReceiptScreen",
+   "to": "dataRevisionProvider",
+   "kind": "watch",
+   "trigger": "bump 写库成功后"
+  },
+  {
+   "from": "pendingReceiptScreen",
+   "to": "dataRevisionProvider",
+   "kind": "watch",
+   "trigger": "bump（界面直接写）"
+  }
+ ]
+}

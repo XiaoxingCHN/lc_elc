@@ -214,8 +214,8 @@ void main() {
       expect(find.text('库存速览'), findsOneWidget);
       // The overview reads the same contract endpoints as the library ...
       expect(api.requestedPaths, contains('/lab/api/catalog/search'));
-      // ... and the four sections are all reachable from here.
-      for (final label in <String>['库存', '仓位', '器件库', '作业']) {
+      // ... and the four tray tabs are all reachable from here.
+      for (final label in <String>['库存概览', '器件库', '仓位', '项目']) {
         expect(find.text(label), findsWidgets, reason: label);
       }
       // The automatic sign-in happened exactly once, reusing the stored secret.
@@ -301,7 +301,7 @@ void main() {
     for (final route in <String>[
       '/catalog',
       '/stock',
-      '/stock/manage',
+      '/stock/projects',
       '/stock/locations',
       '/stock',
     ]) {
@@ -422,10 +422,10 @@ void main() {
       await settleRoute(tester);
 
       expect(find.byType(UnifiedCatalogScreen), findsOneWidget);
-      // Offering 仓位 / 作业 to a signed-out visitor would lead straight into
-      // routes the router refuses, so the shell must not render the switcher.
+      // Offering 仓位 / 项目 to a signed-out visitor would lead straight into
+      // routes the router refuses, so the shell must not render the tray.
       expect(find.byType(WarehouseSectionSwitcher), findsNothing);
-      expect(find.text('作业'), findsNothing);
+      expect(find.text('项目'), findsNothing);
       expect(find.text('仓位'), findsNothing);
     },
   );

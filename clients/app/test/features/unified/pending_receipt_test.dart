@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lab_inventory_client/features/unified/models/labels.dart';
+import 'package:lab_inventory_client/features/unified/models/pending_receipt.dart';
 import 'package:lab_inventory_client/features/unified/models/session_scope.dart';
 import 'package:lab_inventory_client/features/unified/providers/unified_providers.dart';
 import 'package:lab_inventory_client/features/unified/screens/pending_receipt_screen.dart';
@@ -74,6 +75,26 @@ void main() {
     final plain = unfiltered.onlyParams(LabApiRoutes.pendingList);
     expect(plain.containsKey('query'), isFalse);
     expect(plain.containsKey('state'), isFalse);
+  });
+
+  test('entered records parse the holding fields and status', () {
+    final record = PendingReceipt.fromJson({
+      'id': 5,
+      'trace_code': 'TRC-5',
+      'state': 'entered',
+      'quantity': 10,
+      'initial_quantity': 12,
+      'owner_name': '小王',
+      'entered_at': '2026-12-10 09:30:00',
+      'consumed_quantity': 2,
+    });
+    expect(record.isEntered, isTrue);
+    expect(record.isPending, isFalse);
+    expect(record.status, '已录入');
+    expect(record.initialQuantity, 12);
+    expect(record.ownerName, '小王');
+    expect(record.enteredAt, DateTime(2026, 12, 10, 9, 30));
+    expect(record.consumedQuantity, 2);
   });
 
   test('pending label defaults omit volatile location and quantity', () {
@@ -165,6 +186,203 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('previous-account-private-bag'), findsNothing);
+  });
+
+  testWidgets('default queue keeps an entered record visible with 已录入', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final pending = {
+      'id': 20,
+      'trace_code': 'TRC-00020',
+      'mpn': 'C-100N',
+      'name': '贴片电容',
+      'package': '0402',
+      'state': 'pending',
+      'quantity': 50,
+      'initial_quantity': 50,
+      'selected': false,
+    };
+    final entered = {
+      'id': 21,
+      'trace_code': 'TRC-00021',
+      'mpn': 'R-10K',
+      'name': '贴片电阻',
+      'package': '0603',
+      'state': 'entered',
+      'quantity': 10,
+      'initial_quantity': 10,
+      'owner_name': '小王',
+      'selected': false,
+    };
+    final fake = FakeLabApi(
+      onCall: (path, params) async {
+        if (path == LabApiRoutes.pendingList) {
+          // Distinct rows per server state prove the default view is the
+          // UNION of the two pages, not one page substituted for the other.
+          return {
+            'records': switch (params['state']) {
+              'pending' => [pending],
+              'entered' => [entered],
+              _ => [pending, entered],
+            },
+          };
+        }
+        if (path == LabApiRoutes.inventoryLocations) return {'locations': []};
+        throw StateError(path);
+      },
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          labApiProvider.overrideWithValue(fake.client),
+          sessionScopeSourceProvider.overrideWithValue(
+            const LabSessionScope(uid: 7),
+          ),
+        ],
+        child: const MaterialApp(home: PendingReceiptScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final calls = fake.callsFor(LabApiRoutes.pendingList);
+    // The default view is ONE request: the server's `open` filter returns
+    // pending + entered together.
+    expect(calls.length, 1);
+    expect(calls.single.params['state'], 'open');
+    // Both records render: a pending row and an entered row.
+    expect(find.text('待入库 · 数量 50.0'), findsOneWidget);
+    expect(find.text('已录入 · 数量 10.0'), findsOneWidget);
+    // The entered row carries its 领用人.
+    expect(find.text('领用人：小王'), findsOneWidget);
+    // Only the pending row offers 确定录入系统.
+    expect(find.text('确定录入系统'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('an entered row can be cancelled', (tester) async {
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final entered = {
+      'id': 51,
+      'trace_code': 'TRC-00051',
+      'mpn': 'R-10K',
+      'name': '贴片电阻',
+      'package': '0603',
+      'state': 'entered',
+      'quantity': 10,
+      'initial_quantity': 10,
+      'owner_name': '小王',
+      'selected': false,
+    };
+    final fake = FakeLabApi(
+      onCall: (path, params) async {
+        if (path == LabApiRoutes.pendingList) {
+          return {
+            // The default queue now asks once for `open` (pending + entered).
+            'records': params['state'] == 'entered' || params['state'] == 'open'
+                ? [entered]
+                : [],
+          };
+        }
+        if (path == LabApiRoutes.inventoryLocations) return {'locations': []};
+        if (path == LabApiRoutes.pendingUpdate) return {};
+        throw StateError(path);
+      },
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          labApiProvider.overrideWithValue(fake.client),
+          sessionScopeSourceProvider.overrideWithValue(
+            const LabSessionScope(uid: 7),
+          ),
+        ],
+        child: const MaterialApp(home: PendingReceiptScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('取消此袋'));
+    await tester.tap(find.text('取消此袋'));
+    await tester.pumpAndSettle();
+    // The confirmation dialog repeats the label; the last one is its action.
+    await tester.tap(find.text('取消此袋').last);
+    await tester.pumpAndSettle();
+    final call = fake.onlyParams(LabApiRoutes.pendingUpdate);
+    expect(call['pending_id'], 51);
+    expect(call['action'], 'cancel');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('确定录入系统 calls the enter endpoint and retries safely', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final record = {
+      'id': 31,
+      'trace_code': 'TRC-00031',
+      'mpn': 'R-10K',
+      'name': '贴片电阻',
+      'package': '0603',
+      'state': 'pending',
+      'quantity': 10,
+      'initial_quantity': 10,
+      'selected': false,
+    };
+    var attempts = 0;
+    final fake = FakeLabApi(
+      onCall: (path, params) async {
+        if (path == LabApiRoutes.pendingList) {
+          return {
+            'records': [record],
+          };
+        }
+        if (path == LabApiRoutes.inventoryLocations) return {'locations': []};
+        if (path == LabApiRoutes.pendingEnter) {
+          if (++attempts == 1) throw TimeoutException('模拟响应丢失');
+          return {
+            'record': {...record, 'state': 'entered', 'owner_name': '小王'},
+          };
+        }
+        throw StateError(path);
+      },
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          labApiProvider.overrideWithValue(fake.client),
+          sessionScopeSourceProvider.overrideWithValue(
+            const LabSessionScope(uid: 7),
+          ),
+        ],
+        child: const MaterialApp(home: PendingReceiptScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('确定录入系统'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确定录入系统'));
+    await tester.pumpAndSettle();
+    expect(find.text('重试确定录入'), findsOneWidget);
+    await tester.ensureVisible(find.text('重试确定录入'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('重试确定录入'));
+    await tester.pumpAndSettle();
+    final calls = fake.callsFor(LabApiRoutes.pendingEnter);
+    expect(calls.length, 2);
+    expect(calls[0].params, calls[1].params);
+    expect(calls[0].params['pending_id'], 31);
+    expect(calls[0].params['request_key'], isNotEmpty);
+    expect(find.textContaining('已录入系统'), findsOneWidget);
+    expect(fake.countFor(LabApiRoutes.inventoryReceipt), 0);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(
@@ -298,6 +516,108 @@ void main() {
       final calls = fake.callsFor(LabApiRoutes.pendingConfirm);
       expect(calls.length, 2);
       expect(calls[0].params, calls[1].params);
+      expect(find.textContaining('已入库，请扫描下一袋'), findsOneWidget);
+      expect(fake.countFor(LabApiRoutes.inventoryReceipt), 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'an entered bag shows its holding details and shelves above its initial quantity',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final record = {
+        'id': 41,
+        'trace_code': 'TRC-00041',
+        'mpn': 'R-10K',
+        'name': '贴片电阻',
+        'package': '0603',
+        'sn': 'SN-41',
+        'state': 'entered',
+        'quantity': 10,
+        'initial_quantity': 10,
+        'owner_name': '小王',
+        'selected': false,
+        'parameters': [
+          {'name': '阻值', 'value': '10kΩ'},
+        ],
+      };
+      Map<String, dynamic>? confirmed;
+      final fake = FakeLabApi(
+        onCall: (path, params) async {
+          if (path == LabApiRoutes.pendingList) return {'records': []};
+          if (path == LabApiRoutes.inventoryLocations) {
+            return {
+              'locations': [
+                {'id': 3, 'name': 'R01', 'code': 'K000003'},
+              ],
+            };
+          }
+          if (path == LabApiRoutes.pendingResolve) {
+            return {
+              'record': record,
+              'recommendations': [
+                {'id': 3, 'name': 'R01', 'reason': '相同器件'},
+              ],
+            };
+          }
+          if (path == LabApiRoutes.pendingConfirm) {
+            confirmed = params;
+            return {
+              'record': {...record, 'state': 'done', 'quantity': 12},
+              'inventory_revision': 'after-receipt',
+            };
+          }
+          throw StateError(path);
+        },
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            labApiProvider.overrideWithValue(fake.client),
+            sessionScopeSourceProvider.overrideWithValue(
+              const LabSessionScope(uid: 7),
+            ),
+          ],
+          child: const MaterialApp(home: PendingReceiptScreen(initialTab: 1)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      tester
+          .widget<ScanInputField>(find.byType(ScanInputField).first)
+          .onSubmit('LABB:TRC-00041');
+      await tester.pumpAndSettle();
+
+      // The bag is shown as a personal holding that is NOT in stock.
+      expect(find.textContaining('领用人：小王'), findsOneWidget);
+      expect(find.textContaining('库存为 0'), findsOneWidget);
+      expect(find.textContaining('R-10K · 0603 · SN-41'), findsOneWidget);
+      expect(find.textContaining('10kΩ'), findsOneWidget);
+
+      final quantity = find.byWidgetPredicate(
+        (w) => w is TextField && w.decoration?.labelText == '实际入库数量',
+      );
+      expect(quantity, findsOneWidget);
+      final controller = tester.widget<TextField>(quantity).controller!;
+      expect(double.parse(controller.text), 10);
+
+      await tester.ensureVisible(quantity);
+      await tester.enterText(quantity, '12');
+      await tester.ensureVisible(find.text('R01').first);
+      await tester.tap(find.text('R01').first);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('确认入库').first);
+      await tester.tap(find.text('确认入库').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('确认入库').last);
+      await tester.pumpAndSettle();
+
+      expect(confirmed, isNotNull);
+      expect(confirmed!['pending_id'], 41);
+      expect(confirmed!['quantity'], 12.0);
       expect(find.textContaining('已入库，请扫描下一袋'), findsOneWidget);
       expect(fake.countFor(LabApiRoutes.inventoryReceipt), 0);
       expect(tester.takeException(), isNull);

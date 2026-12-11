@@ -1,0 +1,881 @@
+<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>力创库存系统 · Flutter 客户端 UI 关系图</title>
+<style>
+:root{
+  --bg:#070809; --bg-soft:#0b0d10; --panel:#111418; --panel-2:#161a20;
+  --text:#f2f4ee; --muted:#9aa199; --line:rgba(242,244,238,.12);
+  --line-strong:rgba(242,244,238,.26);
+  --lime-ink:#c9ff3f; --lime-soft:rgba(201,255,63,.14);
+  --red:#ff4b3e; --gold:#d9b46a; --success:#7fe7b0; --cyan:#4fd1c5;
+  --radius-sm:10px; --radius-md:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font-family:"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1680px;margin:0 auto;padding:28px 24px 72px}
+header{margin-bottom:22px}
+h1{margin:0;font-size:26px;font-weight:700;letter-spacing:.02em}
+h1 .v{color:var(--lime-ink);font-weight:500;font-size:14px;margin-left:10px}
+.sub{margin:8px 0 0;color:var(--muted);font-size:13px;max-width:1180px}
+.sub b{color:var(--text)}
+.kpis{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.kpi{border:1px solid var(--line);border-radius:var(--radius-sm);padding:7px 13px;
+  background:var(--panel);font-size:12.5px;color:var(--muted)}
+.kpi b{color:var(--text);font-size:16px;font-weight:650;margin-right:6px}
+h2{margin:34px 0 12px;font-size:17px;font-weight:650;letter-spacing:.03em;
+  padding-bottom:8px;border-bottom:1px solid var(--line)}
+h2 .n{color:var(--muted);font-weight:400;font-size:13px;margin-left:8px}
+.note{border:1px solid rgba(217,180,106,.3);border-radius:var(--radius-sm);
+  background:rgba(217,180,106,.06);padding:10px 13px;font-size:12.5px;color:var(--muted);
+  margin:0 0 14px}
+.note b{color:var(--gold)}
+.danger{border-color:rgba(255,75,62,.34);background:rgba(255,75,62,.05)}
+.danger b{color:var(--red)}
+figure{margin:0 0 8px;border:1px solid var(--line);border-radius:var(--radius-md);
+  background:var(--bg-soft);overflow-x:auto}
+/* Scale down to fit, but never below a legible size: at 390px a 1634px-wide
+   graph scaled to fit becomes 156px tall and unreadable. Below the floor the
+   figure scrolls sideways instead, which is what overflow-x is for. */
+figure svg{display:block;max-width:100%;height:auto;min-width:760px}
+figcaption{padding:10px 16px;border-top:1px solid var(--line);color:var(--muted);
+  font-size:12.5px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);
+  font-size:12px;color:var(--muted);background:var(--panel)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{display:inline-block;flex:0 0 auto}
+.legend .sw{width:26px;height:0;border-top-width:2px;border-top-style:solid}
+.legend .box{width:12px;height:12px;border-radius:3px;border:1px solid var(--line-strong)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(430px,100%),1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel);
+  padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card h3{margin:0;font-size:14.5px;font-weight:650;display:flex;gap:8px;
+  align-items:baseline;flex-wrap:wrap;overflow-wrap:anywhere}
+.card h3 .id{font-family:"Cascadia Mono",Consolas,monospace;font-size:11px;
+  color:var(--muted);font-weight:400}
+.badge{border:1px solid var(--line-strong);border-radius:999px;padding:0 8px;
+  font-size:11px;color:var(--muted);background:var(--panel-2);white-space:nowrap}
+.badge.shell{border-color:rgba(79,209,197,.4);color:var(--cyan)}
+.badge.op{border-color:rgba(217,180,106,.4);color:var(--gold)}
+.badge.auth{border-color:rgba(127,231,176,.4);color:var(--success)}
+.badge.off{border-color:rgba(242,244,238,.3);color:var(--muted)}
+.badge.hot{border-color:rgba(255,75,62,.45);color:var(--red)}
+.purpose{margin:0;color:var(--muted);font-size:12.5px}
+.kv{display:flex;gap:8px;align-items:baseline;font-size:12.5px;min-width:0}
+.kv .k{flex:0 0 54px;color:var(--muted);font-size:11.5px;letter-spacing:.04em}
+.kv .v{flex:1 1 0;min-width:0;display:flex;flex-wrap:wrap;gap:4px}
+.tag{border:1px solid var(--line-strong);border-radius:7px;padding:1px 8px;
+  font-size:11.5px;color:var(--text);background:var(--panel-2);
+  max-width:100%;overflow-wrap:anywhere}
+.tag.out{border-color:rgba(79,209,197,.4);color:var(--cyan)}
+.tag.in{border-color:rgba(201,255,63,.35);color:var(--lime-ink)}
+.tag.hot{border-color:rgba(255,75,62,.45);color:var(--red)}
+.src{font-family:"Cascadia Mono",Consolas,monospace;font-size:10.5px;color:var(--muted);
+  overflow-wrap:anywhere;opacity:.85}
+.foot{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);
+  color:var(--muted);font-size:12px}
+@media (max-width:560px){
+  .wrap{padding:18px 12px 48px}
+  h1{font-size:20px}
+  .kv .k{flex-basis:46px}
+}
+</style></head><body><div class="wrap">
+<header><h1>Flutter 客户端 UI 关系图<span class="v">Flutter 1.4.4+30</span></h1>
+<p class="sub">上一版是按界面列的卡片清单——要逐张读才看得懂。这一版只画<b>关系</b>：谁跳到谁、谁被谁依赖、哪个节点碰不得。节点位置由脚本算好写死在 SVG 里，所以这张图可以直接另存、打印、贴进文档。细节（分支、动作、接缝全文）仍在 <code>app-logic.html</code> 与 <code>app-refactor-seams.md</code>。</p>
+<div class="kpis">
+<div class="kpi"><b>18</b>界面</div>
+<div class="kpi"><b>87</b>跳转</div>
+<div class="kpi"><b>64</b>数据源</div>
+<div class="kpi"><b>30</b>共享组件</div>
+<div class="kpi"><b>64</b>界面→数据源</div>
+<div class="kpi"><b>101</b>界面→组件</div>
+<div class="kpi"><b>106</b>数据源依赖</div>
+<div class="kpi"><b>7</b>写入点</div>
+</div></header>
+<h2>一、跳转关系图<span class="n">用户从哪个界面能到哪个界面 · 87 条边</span></h2>
+<div class="note">箭头方向 = 用户前进的方向。<b>实线</b>是 push（保留返回栈），<b>虚线</b>是 go / redirect（替换整栈）。<b>红框节点</b>是「改 UI 时最容易出事」的地方。鼠标停在任意箭头或节点上有说明；手机上长按。<br><b>⚠ 一处真实缺陷</b>：登录成功后有两个写者抢落点——<code>app_router.dart:63</code> 去 <code>/stock</code>，<code>login_screen.dart:364</code> 去 <code>/catalog</code>，两处注释自相矛盾。哪条生效取决于谁先跑，大改前必须先定一个。</div>
+<figure>
+<div class="legend"><span><i class="sw" style="border-top-color:#4fd1c5;border-top-style:solid"></i>push · 压栈返回</span><span><i class="sw" style="border-top-color:#ff4b3e;border-top-style:dashed"></i>pushReplacement · 先弹再压</span><span><i class="sw" style="border-top-color:#7fe7b0;border-top-style:solid"></i>go · 替换整栈</span><span><i class="sw" style="border-top-color:#9aa199;border-top-style:dashed"></i>redirect · 路由守卫</span><span><i class="sw" style="border-top-color:#c9ff3f;border-top-style:solid"></i>shell · 底部/顶部分区切换</span><span><i class="sw" style="border-top-color:#d9b46a;border-top-style:dashed"></i>offline · 仅离线只读</span><span><i class="sw" style="border-top-color:#9aa199;border-top-style:dashed"></i>compat · 旧路径兼容</span><span><i class="box" style="background:#12241d;border-color:#7fe7b0"></i>登录/启动</span><span><i class="box" style="background:#101c22;border-color:#4fd1c5"></i>四大分区</span><span><i class="box" style="background:#211c12;border-color:#d9b46a"></i>全屏操作页</span><span><i class="box" style="background:#1a1a1a;border-color:#9aa199"></i>离线只读</span><span><i class="box" style="background:#111418;border-color:#9aa199"></i>辅助</span></div>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1634 700" width="1634" height="700" role="img" aria-label="客户端跳转关系图">
+<defs>
+<marker id="nav-push" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4fd1c5"/></marker>
+<marker id="nav-replace" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#ff4b3e"/></marker>
+<marker id="nav-go" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7fe7b0"/></marker>
+<marker id="nav-redirect" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#9aa199"/></marker>
+<marker id="nav-offline" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#d9b46a"/></marker>
+<marker id="nav-shell" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#c9ff3f"/></marker>
+<marker id="nav-dead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#ff4b3e"/></marker>
+<marker id="nav-compat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#9aa199"/></marker>
+<marker id="nav-watch" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4fd1c5"/></marker>
+<marker id="nav-read" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#9aa199"/></marker>
+<marker id="nav-listen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#d9b46a"/></marker>
+<marker id="nav-select" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7fe7b0"/></marker>
+<marker id="nav-uses" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#9aa199"/></marker>
+<marker id="nav-depends" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4fd1c5"/></marker>
+</defs>
+<rect x="0" y="0" width="1634" height="700" fill="#0b0d10"/>
+<path d="M 716.0 82.0 C 716.0 116.0 918.0 116.0 918.0 82.0" fill="none" stroke="#9aa199" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#nav-redirect)" opacity=".7"><title>/login → /splash · 任何非 /splash 路由：认证初始化中</title></path>
+<path d="M 918.0 82.0 C 918.0 128.0 918.0 128.0 918.0 174.0" fill="none" stroke="#9aa199" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#nav-redirect)" opacity=".7"><title>/splash → /stock · 自动登录成功（已认证且停在 splash）</title></path>
+<rect x="850.2" y="115.0" width="135.6" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="918.0" y="128.0" text-anchor="middle" font-size="10.5" fill="#9aa199" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">自动登录成功（已认证且…</text>
+<path d="M 716.0 82.0 C 716.0 128.0 918.0 128.0 918.0 174.0" fill="none" stroke="#9aa199" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#nav-redirect)" opacity=".7"><title>/login → /stock · 已认证（会话恢复）且停在登录页</title></path>
+<rect x="749.2" y="95.0" width="135.6" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="817.0" y="108.0" text-anchor="middle" font-size="10.5" fill="#9aa199" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">已认证（会话恢复）且停…</text>
+<path d="M 716.0 230.0 C 716.0 128.0 716.0 128.0 716.0 26.0" fill="none" stroke="#9aa199" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#nav-redirect)" opacity=".7"><title>/catalog → /login · 未认证且无 offline=1 标志（任何受保护路由）</title></path>
+<rect x="662.9" y="115.0" width="106.2" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="716.0" y="128.0" text-anchor="middle" font-size="10.5" fill="#9aa199" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">未认证且无 offli…</text>
+<path d="M 716.0 82.0 C 716.0 128.0 716.0 128.0 716.0 174.0" fill="none" stroke="#7fe7b0" stroke-width="1.7" marker-end="url(#nav-go)" opacity=".9"><title>/login → /catalog · 登录成功（authProvider 变为已认证）</title></path>
+<rect x="661.4" y="135.0" width="109.1" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="716.0" y="148.0" text-anchor="middle" font-size="10.5" fill="#7fe7b0" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">登录成功（authPr…</text>
+<path d="M 716.0 82.0 C 716.0 128.0 716.0 128.0 716.0 174.0" fill="none" stroke="#d9b46a" stroke-width="1.6" stroke-dasharray="3 4" marker-end="url(#nav-offline)" opacity=".9"><title>/login → /catalog · 点「查看本机缓存资料」（无需登录）</title></path>
+<rect x="648.2" y="155.0" width="135.6" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="716.0" y="168.0" text-anchor="middle" font-size="10.5" fill="#d9b46a" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">点「查看本机缓存资料」…</text>
+<path d="M 918.0 230.0 C 918.0 264.0 918.0 264.0 918.0 230.0" fill="none" stroke="#c9ff3f" stroke-width="1.1" marker-end="url(#nav-shell)" opacity=".3"><title>/stock → /stock · 分区切换器选「库存」</title></path>
+<path d="M 918.0 230.0 C 918.0 264.0 514.0 264.0 514.0 230.0" fill="none" stroke="#c9ff3f" stroke-width="1.1" marker-end="url(#nav-shell)" opacity=".3"><title>/stock → /stock/locations · 分区切换器选「仓位」</title></path>
+<path d="M 918.0 230.0 C 918.0 264.0 716.0 264.0 716.0 230.0" fill="none" stroke="#c9ff3f" stroke-width="1.1" marker-end="url(#nav-shell)" opacity=".3"><title>/stock → /catalog · 分区切换器选「器件库」</title></path>
+<path d="M 918.0 230.0 C 918.0 264.0 1120.0 264.0 1120.0 230.0" fill="none" stroke="#c9ff3f" stroke-width="1.1" marker-end="url(#nav-shell)" opacity=".3"><title>/stock → /stock/manage · 分区切换器选「作业」</title></path>
+<path d="M 514.0 230.0 C 514.0 264.0 918.0 264.0 918.0 230.0" fill="none" stroke="#c9ff3f" stroke-width="1.1" marker-end="url(#nav-shell)" opacity=".3"><title>/stock/locations → /stock · 分区切换器选「库存」</title></path>
+<path d="M 514.0 230.0 C 514.0 264.0 514.0 264.0 514.0 230.0" fill="none" stroke="#c9ff3f" stroke-width="1.1" marker-end="url(#nav-shell)" opacity=".3"><title>/stock/locations → /stock/locations · 再次点「仓位」回到列表（initialLocation）</title></path>
+<path d="M 514.0 230.0 C 514.0 264.0 716.0 264.0 716.0 230.0" fill="none" stroke="#c9ff3f" stroke-width="1.1" marker-end="url(#nav-shell)" opacity=".3"><title>/stock/locations → /catalog · 分区切换器选「器件库」</title></path>
+<path d="M 514.0 230.0 C 514.0 264.0 1120.0 264.0 1120.0 230.0" fill="none" stroke="#c9ff3f" stroke-width="1.1" marker-end="url(#nav-shell)" opacity=".3"><title>/stock/locations → /stock/manage · 分区切换器选「作业」</title></path>
+<path d="M 615.0 378.0 C 615.0 276.0 918.0 276.0 918.0 174.0" fill="none" stroke="#c9ff3f" stroke-width="1.1" marker-end="url(#nav-shell)" opacity=".3"><title>/stock/locations/:id → /stock · 分区切换器选「库存」</title></path>
+<path d="M 615.0 378.0 C 615.0 276.0 514.0 276.0 514.0 174.0" fill="none" stroke="#c9ff3f" stroke-width="1.1" marker-end="url(#nav-shell)" opacity=".3"><title>/stock/locations/:id → /stock/locations · 分区切换器选「仓位」</title></path>
+<path d="M 615.0 378.0 C 615.0 276.0 716.0 276.0 716.0 174.0" fill="none" stroke="#c9ff3f" stroke-width="1.1" marker-end="url(#nav-shell)" opacity=".3"><title>/stock/locations/:id → /catalog · 分区切换器选「器件库」</title></path>
+<path d="M 615.0 378.0 C 615.0 276.0 1120.0 276.0 1120.0 174.0" fill="none" stroke="#c9ff3f" stroke-width="1.1" marker-end="url(#nav-shell)" opacity=".3"><title>/stock/locations/:id → /stock/manage · 分区切换器选「作业」</title></path>
+<path d="M 716.0 230.0 C 716.0 264.0 918.0 264.0 918.0 230.0" fill="none" stroke="#c9ff3f" stroke-width="1.1" marker-end="url(#nav-shell)" opacity=".3"><title>/catalog → /stock · 分区切换器选「库存」</title></path>
+<path d="M 716.0 230.0 C 716.0 264.0 514.0 264.0 514.0 230.0" fill="none" stroke="#c9ff3f" stroke-width="1.1" marker-end="url(#nav-shell)" opacity=".3"><title>/catalog → /stock/locations · 分区切换器选「仓位」</title></path>
+<path d="M 716.0 230.0 C 716.0 264.0 716.0 264.0 716.0 230.0" fill="none" stroke="#c9ff3f" stroke-width="1.1" marker-end="url(#nav-shell)" opacity=".3"><title>/catalog → /catalog · 再次点「器件库」回到列表（initialLocation）</title></path>
+<path d="M 716.0 230.0 C 716.0 264.0 1120.0 264.0 1120.0 230.0" fill="none" stroke="#c9ff3f" stroke-width="1.1" marker-end="url(#nav-shell)" opacity=".3"><title>/catalog → /stock/manage · 分区切换器选「作业」</title></path>
+<path d="M 1120.0 230.0 C 1120.0 264.0 918.0 264.0 918.0 230.0" fill="none" stroke="#c9ff3f" stroke-width="1.1" marker-end="url(#nav-shell)" opacity=".3"><title>/stock/manage → /stock · 分区切换器选「库存」</title></path>
+<path d="M 1120.0 230.0 C 1120.0 264.0 514.0 264.0 514.0 230.0" fill="none" stroke="#c9ff3f" stroke-width="1.1" marker-end="url(#nav-shell)" opacity=".3"><title>/stock/manage → /stock/locations · 分区切换器选「仓位」</title></path>
+<path d="M 1120.0 230.0 C 1120.0 264.0 716.0 264.0 716.0 230.0" fill="none" stroke="#c9ff3f" stroke-width="1.1" marker-end="url(#nav-shell)" opacity=".3"><title>/stock/manage → /catalog · 分区切换器选「器件库」</title></path>
+<path d="M 1120.0 230.0 C 1120.0 264.0 1120.0 264.0 1120.0 230.0" fill="none" stroke="#c9ff3f" stroke-width="1.1" marker-end="url(#nav-shell)" opacity=".3"><title>/stock/manage → /stock/manage · 再次点「作业」回到根（initialLocation）</title></path>
+<path d="M 918.0 230.0 C 918.0 264.0 716.0 264.0 716.0 230.0" fill="none" stroke="#7fe7b0" stroke-width="1.7" marker-end="url(#nav-go)" opacity=".9"><title>/stock → /catalog · 空库存时点「打开器件库」按钮</title></path>
+<path d="M 918.0 230.0 C 918.0 264.0 514.0 264.0 514.0 230.0" fill="none" stroke="#7fe7b0" stroke-width="1.7" marker-end="url(#nav-go)" opacity=".9"><title>/stock → /stock/locations · 仓位分布面板点「全部仓位」</title></path>
+<path d="M 918.0 230.0 C 918.0 264.0 716.0 264.0 716.0 230.0" fill="none" stroke="#7fe7b0" stroke-width="1.7" marker-end="url(#nav-go)" opacity=".9"><title>/stock → /catalog · 有库存器件标题栏点「打开器件库」</title></path>
+<path d="M 918.0 230.0 C 918.0 276.0 1019.0 276.0 1019.0 322.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/stock → /catalog/item · 点有库存器件行（ItemListTile）</title></path>
+<rect x="907.3" y="263.0" width="122.4" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="968.5" y="276.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">点有库存器件行（Ite…</text>
+<path d="M 918.0 230.0 C 918.0 350.0 110.0 350.0 110.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/stock → /receipt · 器件行「入库」动作（带 item_key/name）</title></path>
+<path d="M 918.0 230.0 C 918.0 350.0 1322.0 350.0 1322.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/stock → /issue · 器件行「领料」动作（带 item_key/name）</title></path>
+<path d="M 514.0 230.0 C 514.0 276.0 615.0 276.0 615.0 322.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/stock/locations → /stock/locations/:id · 点库位树中某个叶子库位行</title></path>
+<rect x="494.5" y="263.0" width="140.0" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="564.5" y="276.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">点库位树中某个叶子库位行</text>
+<path d="M 615.0 378.0 C 615.0 424.0 1524.0 424.0 1524.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/stock/locations/:id → /labels · 应用栏「打印仓位标签」（kind=location）</title></path>
+<rect x="1001.7" y="411.0" width="135.6" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="1069.5" y="424.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">应用栏「打印仓位标签」…</text>
+<path d="M 615.0 378.0 C 615.0 424.0 110.0 424.0 110.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/stock/locations/:id → /receipt · 悬浮按钮「录入库存」（带 location_id）</title></path>
+<rect x="294.7" y="411.0" width="135.6" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="362.5" y="424.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">悬浮按钮「录入库存」（…</text>
+<path d="M 615.0 378.0 C 615.0 424.0 110.0 424.0 110.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/stock/locations/:id → /receipt · 空仓位提示里的「录入库存」（带 location_id）</title></path>
+<rect x="294.7" y="391.0" width="135.6" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="362.5" y="404.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">空仓位提示里的「录入库…</text>
+<path d="M 1120.0 230.0 C 1120.0 350.0 514.0 350.0 514.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/stock/manage → /receipt/prepare · 「入库」卡片（需 canReceipt 权限）</title></path>
+<path d="M 1120.0 230.0 C 1120.0 350.0 1322.0 350.0 1322.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/stock/manage → /issue · 「领料」卡片（需 canIssue 权限）</title></path>
+<path d="M 1120.0 230.0 C 1120.0 350.0 312.0 350.0 312.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/stock/manage → /pick · 「货架拣货」卡片（始终可用）</title></path>
+<path d="M 1120.0 230.0 C 1120.0 350.0 1120.0 350.0 1120.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/stock/manage → /return · 「归还」卡片（需 canReturn 权限）</title></path>
+<path d="M 1120.0 230.0 C 1120.0 350.0 1524.0 350.0 1524.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/stock/manage → /labels · 「标签打印」卡片（需 canPrintLabels 权限）</title></path>
+<path d="M 1120.0 230.0 C 1120.0 350.0 918.0 350.0 918.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/stock/manage → /history · 「历史追溯」卡片（始终可用）</title></path>
+<path d="M 716.0 230.0 C 716.0 350.0 514.0 350.0 514.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/catalog → /receipt/prepare · 悬浮按钮「采购入库」</title></path>
+<path d="M 716.0 230.0 C 716.0 276.0 1019.0 276.0 1019.0 322.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/catalog → /catalog/item · 点器件卡片或列表行（网格与列表共用）</title></path>
+<rect x="799.7" y="243.0" width="135.6" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="867.5" y="256.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">点器件卡片或列表行（网…</text>
+<path d="M 716.0 230.0 C 716.0 350.0 110.0 350.0 110.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/catalog → /receipt · 网格卡片「入库」动作（带 item_key/name）</title></path>
+<path d="M 716.0 230.0 C 716.0 350.0 1322.0 350.0 1322.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/catalog → /issue · 网格卡片「领料」动作（带 item_key/name）</title></path>
+<path d="M 716.0 230.0 C 716.0 350.0 110.0 350.0 110.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/catalog → /receipt · 列表行「入库」动作（带 item_key/name）</title></path>
+<path d="M 716.0 230.0 C 716.0 350.0 1322.0 350.0 1322.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/catalog → /issue · 列表行「领料」动作（带 item_key/name）</title></path>
+<path d="M 716.0 230.0 C 716.0 128.0 716.0 128.0 716.0 26.0" fill="none" stroke="#7fe7b0" stroke-width="1.7" marker-end="url(#nav-go)" opacity=".9"><title>/catalog → /login · 离线模式下点返回且无可回退栈</title></path>
+<path d="M 1019.0 378.0 C 1019.0 424.0 514.0 424.0 514.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/catalog/item → /receipt/prepare · 「制袋贴标」按钮（带 item_key）</title></path>
+<rect x="702.4" y="411.0" width="128.2" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="766.5" y="424.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">「制袋贴标」按钮（带 …</text>
+<path d="M 1019.0 378.0 C 1019.0 424.0 110.0 424.0 110.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/catalog/item → /receipt · 「入库」按钮（带 item_key/name）</title></path>
+<rect x="504.8" y="411.0" width="119.4" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="564.5" y="424.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">「入库」按钮（带 it…</text>
+<path d="M 1019.0 378.0 C 1019.0 424.0 1322.0 424.0 1322.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/catalog/item → /issue · 「领料」按钮（带 item_key/name）</title></path>
+<rect x="1110.8" y="391.0" width="119.4" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="1170.5" y="404.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">「领料」按钮（带 it…</text>
+<path d="M 1019.0 378.0 C 1019.0 424.0 1120.0 424.0 1120.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/catalog/item → /return · 「归还」按钮（不带参数）</title></path>
+<rect x="999.5" y="431.0" width="140.0" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="1069.5" y="444.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">「归还」按钮（不带参数）</text>
+<path d="M 1019.0 378.0 C 1019.0 424.0 1524.0 424.0 1524.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/catalog/item → /labels · 「打印标签」按钮（首个袋 kind=bag）</title></path>
+<rect x="1203.7" y="411.0" width="135.6" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="1271.5" y="424.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">「打印标签」按钮（首个…</text>
+<path d="M 1019.0 378.0 C 1019.0 424.0 918.0 424.0 918.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/catalog/item → /history · 操作区「历史追溯」按钮（带 item_key）</title></path>
+<rect x="900.7" y="391.0" width="135.6" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="968.5" y="404.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">操作区「历史追溯」按钮…</text>
+<path d="M 1019.0 378.0 C 1019.0 424.0 1524.0 424.0 1524.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/catalog/item → /labels · 追溯袋区块「打标签」链接（首个袋）</title></path>
+<rect x="1203.7" y="431.0" width="135.6" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="1271.5" y="444.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">追溯袋区块「打标签」链…</text>
+<path d="M 1019.0 378.0 C 1019.0 424.0 1322.0 424.0 1322.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/catalog/item → /issue · 袋行「整袋领用」（bag_id + whole=1）</title></path>
+<rect x="1107.1" y="371.0" width="126.8" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="1170.5" y="384.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">袋行「整袋领用」（ba…</text>
+<path d="M 1019.0 378.0 C 1019.0 424.0 1524.0 424.0 1524.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/catalog/item → /labels · 点某个袋整行（该袋 kind=bag）</title></path>
+<rect x="1209.6" y="451.0" width="123.8" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="1271.5" y="464.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">点某个袋整行（该袋 k…</text>
+<path d="M 1019.0 378.0 C 1019.0 424.0 918.0 424.0 918.0 470.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/catalog/item → /history · 最近操作区块「查看全部」（带 item_key）</title></path>
+<rect x="900.7" y="451.0" width="135.6" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="968.5" y="464.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">最近操作区块「查看全部…</text>
+<path d="M 1019.0 378.0 C 1019.0 276.0 716.0 276.0 716.0 174.0" fill="none" stroke="#7fe7b0" stroke-width="1.7" marker-end="url(#nav-go)" opacity=".9"><title>/catalog/item → /catalog · 点返回且无可回退栈（在线模式兜底）</title></path>
+<rect x="799.7" y="283.0" width="135.6" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="867.5" y="296.0" text-anchor="middle" font-size="10.5" fill="#7fe7b0" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">点返回且无可回退栈（在…</text>
+<path d="M 1019.0 378.0 C 1019.0 276.0 716.0 276.0 716.0 174.0" fill="none" stroke="#d9b46a" stroke-width="1.6" stroke-dasharray="3 4" marker-end="url(#nav-offline)" opacity=".9"><title>/catalog/item → /catalog · 离线详情点返回且无可回退栈</title></path>
+<rect x="799.7" y="303.0" width="135.6" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="867.5" y="316.0" text-anchor="middle" font-size="10.5" fill="#d9b46a" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">离线详情点返回且无可回…</text>
+<path d="M 514.0 526.0 C 514.0 560.0 1524.0 560.0 1524.0 526.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/receipt/prepare → /labels · 「打印已选待入库袋」（kind=pending）</title></path>
+<path d="M 514.0 526.0 C 514.0 560.0 110.0 560.0 110.0 526.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/receipt/prepare → /receipt · 「未制袋标签？直接入库」</title></path>
+<path d="M 514.0 526.0 C 514.0 350.0 716.0 350.0 716.0 174.0" fill="none" stroke="#7fe7b0" stroke-width="1.7" marker-end="url(#nav-go)" opacity=".9"><title>/receipt/prepare → /catalog · 点返回且无可回退栈（LabBackButton 兜底）</title></path>
+<path d="M 514.0 526.0 C 514.0 572.0 817.0 572.0 817.0 618.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/receipt/prepare → camera-scan · 扫码框「用摄像头扫码」（仅 Android）</title></path>
+<rect x="597.7" y="559.0" width="135.6" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="665.5" y="572.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">扫码框「用摄像头扫码」…</text>
+<path d="M 110.0 526.0 C 110.0 560.0 1524.0 560.0 1524.0 526.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/receipt → /labels · 入库完成卡片「打印该袋标签」（kind=bag）</title></path>
+<path d="M 110.0 526.0 C 110.0 424.0 1019.0 424.0 1019.0 322.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/receipt → /catalog/item · 入库完成卡片「查看器件」</title></path>
+<rect x="494.5" y="391.0" width="140.0" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="564.5" y="404.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">入库完成卡片「查看器件」</text>
+<path d="M 110.0 526.0 C 110.0 572.0 817.0 572.0 817.0 618.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/receipt → camera-scan · 扫码框「用摄像头扫码」（仅 Android）</title></path>
+<rect x="395.7" y="559.0" width="135.6" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="463.5" y="572.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">扫码框「用摄像头扫码」…</text>
+<path d="M 110.0 526.0 C 110.0 350.0 716.0 350.0 716.0 174.0" fill="none" stroke="#7fe7b0" stroke-width="1.7" marker-end="url(#nav-go)" opacity=".9"><title>/receipt → /catalog · 点返回且无可回退栈（LabPageFrame 兜底）</title></path>
+<path d="M 1322.0 526.0 C 1322.0 560.0 1322.0 560.0 1322.0 526.0" fill="none" stroke="#ff4b3e" stroke-width="1.7" stroke-dasharray="6 3" marker-end="url(#nav-replace)" opacity=".95"><title>/issue → /issue · 扫到实物袋码：整袋领用（pushReplacement 替换自己）</title></path>
+<path d="M 1322.0 526.0 C 1322.0 560.0 1120.0 560.0 1120.0 526.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/issue → /return · 领料完成卡片「归还」</title></path>
+<path d="M 1322.0 526.0 C 1322.0 560.0 918.0 560.0 918.0 526.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/issue → /history · 领料完成卡片「历史追溯」</title></path>
+<path d="M 1322.0 526.0 C 1322.0 572.0 817.0 572.0 817.0 618.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/issue → camera-scan · 扫码框「用摄像头扫码」（仅 Android）</title></path>
+<rect x="1001.7" y="559.0" width="135.6" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="1069.5" y="572.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">扫码框「用摄像头扫码」…</text>
+<path d="M 1322.0 526.0 C 1322.0 350.0 716.0 350.0 716.0 174.0" fill="none" stroke="#7fe7b0" stroke-width="1.7" marker-end="url(#nav-go)" opacity=".9"><title>/issue → /catalog · 点返回且无可回退栈（LabPageFrame 兜底）</title></path>
+<path d="M 1120.0 526.0 C 1120.0 350.0 716.0 350.0 716.0 174.0" fill="none" stroke="#7fe7b0" stroke-width="1.7" marker-end="url(#nav-go)" opacity=".9"><title>/return → /catalog · 点返回且无可回退栈（LabPageFrame 兜底）</title></path>
+<path d="M 312.0 526.0 C 312.0 572.0 817.0 572.0 817.0 618.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/pick → camera-scan · 扫码框「用摄像头扫码」（仅 Android）</title></path>
+<rect x="496.7" y="539.0" width="135.6" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="564.5" y="552.0" text-anchor="middle" font-size="10.5" fill="#4fd1c5" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">扫码框「用摄像头扫码」…</text>
+<path d="M 312.0 526.0 C 312.0 350.0 716.0 350.0 716.0 174.0" fill="none" stroke="#7fe7b0" stroke-width="1.7" marker-end="url(#nav-go)" opacity=".9"><title>/pick → /catalog · 点返回且无可回退栈（LabPageFrame 兜底）</title></path>
+<path d="M 1524.0 526.0 C 1524.0 560.0 514.0 560.0 514.0 526.0" fill="none" stroke="#4fd1c5" stroke-width="1.7" marker-end="url(#nav-push)" opacity=".9"><title>/labels → /receipt/prepare · 待入库标签「在制袋列表管理打印选择」</title></path>
+<path d="M 1524.0 526.0 C 1524.0 350.0 716.0 350.0 716.0 174.0" fill="none" stroke="#7fe7b0" stroke-width="1.7" marker-end="url(#nav-go)" opacity=".9"><title>/labels → /catalog · 点返回且无可回退栈（LabPageFrame 兜底）</title></path>
+<path d="M 918.0 526.0 C 918.0 350.0 716.0 350.0 716.0 174.0" fill="none" stroke="#7fe7b0" stroke-width="1.7" marker-end="url(#nav-go)" opacity=".9"><title>/history → /catalog · 点返回且无可回退栈（LabPageFrame 兜底）</title></path>
+<path d="M 817.0 674.0 C 817.0 424.0 716.0 424.0 716.0 174.0" fill="none" stroke="#7fe7b0" stroke-width="1.7" marker-end="url(#nav-go)" opacity=".9"><title>camera-scan → /catalog · 点返回且无可回退栈（LabAppBar 兜底）</title></path>
+<path d="M 1019.0 378.0 C 1019.0 276.0 716.0 276.0 716.0 174.0" fill="none" stroke="#7fe7b0" stroke-width="1.7" marker-end="url(#nav-go)" opacity=".9"><title>/catalog/item → /catalog · 缺少器件标识时点返回（:77 的独立兜底）</title></path>
+<path d="M 716.0 82.0 C 716.0 128.0 716.0 128.0 716.0 174.0" fill="none" stroke="#9aa199" stroke-width="1.2" stroke-dasharray="2 5" marker-end="url(#nav-compat)" opacity=".6"><title>/login → /catalog · 旧深链 /home · /products · /products/:id</title></path>
+<path d="M 716.0 230.0 C 716.0 276.0 817.0 276.0 817.0 322.0" fill="none" stroke="#d9b46a" stroke-width="1.6" stroke-dasharray="3 4" marker-end="url(#nav-offline)" opacity=".9"><title>/catalog → offline-catalog · offline=1 时同屏换成只读视图</title></path>
+<rect x="722.2" y="263.0" width="88.6" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="766.5" y="276.0" text-anchor="middle" font-size="10.5" fill="#d9b46a" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">offline=1 时…</text>
+<path d="M 1019.0 378.0 C 1019.0 424.0 716.0 424.0 716.0 470.0" fill="none" stroke="#d9b46a" stroke-width="1.6" stroke-dasharray="3 4" marker-end="url(#nav-offline)" opacity=".9"><title>/catalog/item → offline-item-detail · offline=1 时同屏换成只读视图</title></path>
+<rect x="823.2" y="431.0" width="88.6" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="867.5" y="444.0" text-anchor="middle" font-size="10.5" fill="#d9b46a" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">offline=1 时…</text>
+<path d="M 716.0 526.0 C 716.0 424.0 817.0 424.0 817.0 322.0" fill="none" stroke="#7fe7b0" stroke-width="1.7" marker-end="url(#nav-go)" opacity=".9"><title>offline-item-detail → offline-catalog · 离线详情点返回（无可回退栈）</title></path>
+<rect x="698.7" y="391.0" width="135.6" height="18" rx="4" fill="#0b0d10" opacity=".94"/>
+<text x="766.5" y="404.0" text-anchor="middle" font-size="10.5" fill="#7fe7b0" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">离线详情点返回（无可回…</text>
+<path d="M 716.0 82.0 C 716.0 128.0 918.0 128.0 918.0 174.0" fill="none" stroke="#9aa199" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#nav-redirect)" opacity=".7"><title>/login → /stock · ⚠ 与上面的 /catalog 竞争</title></path>
+<g>
+<title>启动页
+clients/app/lib/screens/splash_screen.dart</title>
+<rect x="834.0" y="26.0" width="168" height="56" rx="9" fill="#12241d" stroke="#7fe7b0" stroke-width="1.2"/>
+<text x="844.0" y="48.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">启动页</text>
+<text x="844.0" y="66.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">/splash</text>
+</g>
+<g>
+<title>登录页
+clients/app/lib/screens/login_screen.dart</title>
+<rect x="632.0" y="26.0" width="168" height="56" rx="9" fill="#12241d" stroke="#ff4b3e" stroke-width="2.0"/>
+<text x="642.0" y="48.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">登录页</text>
+<text x="642.0" y="66.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">/login</text>
+</g>
+<g>
+<title>库存速览
+clients/app/lib/features/warehouse/screens/stock_overview_screen.dart</title>
+<rect x="834.0" y="174.0" width="168" height="56" rx="9" fill="#101c22" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="844.0" y="196.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">库存速览</text>
+<text x="844.0" y="214.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">/stock</text>
+</g>
+<g>
+<title>仓位速览
+clients/app/lib/features/warehouse/screens/location_overview_screen.dart</title>
+<rect x="430.0" y="174.0" width="168" height="56" rx="9" fill="#101c22" stroke="#ff4b3e" stroke-width="2.0"/>
+<text x="440.0" y="196.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">仓位速览</text>
+<text x="440.0" y="214.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">/stock/locations</text>
+</g>
+<g>
+<title>仓位内容
+clients/app/lib/features/warehouse/screens/location_contents_screen.dart</title>
+<rect x="531.0" y="322.0" width="168" height="56" rx="9" fill="#101c22" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="541.0" y="344.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">仓位内容</text>
+<text x="541.0" y="362.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">/stock/locations/:id</text>
+</g>
+<g>
+<title>器件库
+clients/app/lib/features/unified/screens/unified_catalog_screen.dart</title>
+<rect x="632.0" y="174.0" width="168" height="56" rx="9" fill="#101c22" stroke="#ff4b3e" stroke-width="2.0"/>
+<text x="642.0" y="196.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">器件库</text>
+<text x="642.0" y="214.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">/catalog</text>
+</g>
+<g>
+<title>库存管理（作业）
+clients/app/lib/features/warehouse/screens/inventory_manage_screen.dart</title>
+<rect x="1036.0" y="174.0" width="168" height="56" rx="9" fill="#101c22" stroke="#ff4b3e" stroke-width="2.0"/>
+<text x="1046.0" y="196.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">库存管理（作业）</text>
+<text x="1046.0" y="214.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">/stock/manage</text>
+</g>
+<g>
+<title>器件详情
+clients/app/lib/features/unified/screens/unified_item_detail_screen.dart</title>
+<rect x="935.0" y="322.0" width="168" height="56" rx="9" fill="#211c12" stroke="#ff4b3e" stroke-width="2.0"/>
+<text x="945.0" y="344.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">器件详情</text>
+<text x="945.0" y="362.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">/catalog/item</text>
+</g>
+<g>
+<title>待入库工作台
+clients/app/lib/features/unified/screens/pending_receipt_screen.dart</title>
+<rect x="430.0" y="470.0" width="168" height="56" rx="9" fill="#211c12" stroke="#ff4b3e" stroke-width="2.0"/>
+<text x="440.0" y="492.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">待入库工作台</text>
+<text x="440.0" y="510.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">/receipt/prepare</text>
+</g>
+<g>
+<title>入库表单
+clients/app/lib/features/unified/screens/receipt_screen.dart</title>
+<rect x="26.0" y="470.0" width="168" height="56" rx="9" fill="#211c12" stroke="#ff4b3e" stroke-width="2.0"/>
+<text x="36.0" y="492.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">入库表单</text>
+<text x="36.0" y="510.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">/receipt</text>
+</g>
+<g>
+<title>领料表单
+clients/app/lib/features/unified/screens/issue_screen.dart</title>
+<rect x="1238.0" y="470.0" width="168" height="56" rx="9" fill="#211c12" stroke="#ff4b3e" stroke-width="2.0"/>
+<text x="1248.0" y="492.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">领料表单</text>
+<text x="1248.0" y="510.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">/issue</text>
+</g>
+<g>
+<title>归还表单
+clients/app/lib/features/unified/screens/return_screen.dart</title>
+<rect x="1036.0" y="470.0" width="168" height="56" rx="9" fill="#211c12" stroke="#ff4b3e" stroke-width="2.0"/>
+<text x="1046.0" y="492.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">归还表单</text>
+<text x="1046.0" y="510.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">/return</text>
+</g>
+<g>
+<title>货架拣货
+clients/app/lib/features/unified/screens/picking_screen.dart</title>
+<rect x="228.0" y="470.0" width="168" height="56" rx="9" fill="#211c12" stroke="#d9b46a" stroke-width="1.2"/>
+<text x="238.0" y="492.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">货架拣货</text>
+<text x="238.0" y="510.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">/pick</text>
+</g>
+<g>
+<title>标签打印
+clients/app/lib/features/unified/screens/labels_screen.dart</title>
+<rect x="1440.0" y="470.0" width="168" height="56" rx="9" fill="#211c12" stroke="#d9b46a" stroke-width="1.2"/>
+<text x="1450.0" y="492.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">标签打印</text>
+<text x="1450.0" y="510.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">/labels</text>
+</g>
+<g>
+<title>历史追溯
+clients/app/lib/features/unified/screens/history_screen.dart</title>
+<rect x="834.0" y="470.0" width="168" height="56" rx="9" fill="#211c12" stroke="#d9b46a" stroke-width="1.2"/>
+<text x="844.0" y="492.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">历史追溯</text>
+<text x="844.0" y="510.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">/history</text>
+</g>
+<g>
+<title>摄像头扫码
+clients/app/lib/features/unified/screens/camera_scan_screen.dart</title>
+<rect x="733.0" y="618.0" width="168" height="56" rx="9" fill="#111418" stroke="#9aa199" stroke-width="1.2"/>
+<text x="743.0" y="640.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">摄像头扫码</text>
+<text x="743.0" y="658.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>离线器件库
+clients/app/lib/features/unified/screens/offline_views.dart</title>
+<rect x="733.0" y="322.0" width="168" height="56" rx="9" fill="#1a1a1a" stroke="#ff4b3e" stroke-width="2.0"/>
+<text x="743.0" y="344.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">离线器件库</text>
+<text x="743.0" y="362.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>离线器件详情
+clients/app/lib/features/unified/screens/offline_views.dart</title>
+<rect x="632.0" y="470.0" width="168" height="56" rx="9" fill="#1a1a1a" stroke="#ff4b3e" stroke-width="2.0"/>
+<text x="642.0" y="492.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">离线器件详情</text>
+<text x="642.0" y="510.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+</svg>
+<figcaption>自上而下：启动与登录 → 四大分区（壳层）→ 全屏操作页。同一层的节点之间没有前后依赖，箭头只从上往下或平级弧线。</figcaption>
+</figure>
+<h2>二、逐个界面看关系<span class="n">出边 / 入边 / 依赖</span></h2>
+<div class="cards">
+<div class="card">
+<h3>启动页<span class="id">/splash</span></h3>
+<div>
+<span class="badge auth">启动/登录</span> 
+</div>
+<p class="purpose">进程入口；先把记住的账号与自动登录解析掉，再决定去哪儿</p>
+<div class="kv"><span class="k">能去哪</span><span class="v"><span class="tag out">/stock · 自动登录成功（已认证且停在 splash）</span></span></div>
+<div class="kv"><span class="k">从哪来</span><span class="v"><span class="tag in">/login · 任何非 /splash 路由：认证初始化中</span></span></div>
+<div class="kv"><span class="k">数据源</span><span class="v"><span class="tag hot">authProvider</span></span></div>
+<div class="src">clients/app/lib/screens/splash_screen.dart</div>
+</div>
+<div class="card">
+<h3>登录页<span class="id">/login</span></h3>
+<div>
+<span class="badge auth">启动/登录</span> 
+<span class="badge hot">离线入口唯一写入点</span>
+</div>
+<p class="purpose">未认证时的默认落点；也是离线只读入口唯一的按钮所在</p>
+<div class="kv"><span class="k">能去哪</span><span class="v"><span class="tag out">/splash · 任何非 /splash 路由：认证初始化中</span><span class="tag out">/stock · 已认证（会话恢复）且停在登录页</span><span class="tag out">/catalog · 登录成功（authProvider 变为已…</span><span class="tag out">/catalog · 点「查看本机缓存资料」（无需登录）</span><span class="tag out">/catalog · 旧深链 /home · /products…</span><span class="tag out">/stock · ⚠ 与上面的 /catalog 竞争</span></span></div>
+<div class="kv"><span class="k">从哪来</span><span class="v"><span class="tag in">/catalog · 未认证且无 offline=1 标志（任何…</span><span class="tag in">/catalog · 离线模式下点返回且无可回退栈</span></span></div>
+<div class="kv"><span class="k">数据源</span><span class="v"><span class="tag hot">authProvider</span></span></div>
+<div class="kv"><span class="k">组件</span><span class="v"><span class="tag">LabAppBar</span><span class="tag">ClientUpdateButton</span><span class="tag">GlassPanel</span></span></div>
+<div class="src">clients/app/lib/screens/login_screen.dart</div>
+</div>
+<div class="card">
+<h3>库存速览<span class="id">/stock</span></h3>
+<div>
+<span class="badge shell">壳层分区</span> 
+</div>
+<p class="purpose">壳层第 0 分区；登录后的落点之一</p>
+<div class="kv"><span class="k">能去哪</span><span class="v"><span class="tag out">/stock · 分区切换器选「库存」</span><span class="tag out">/stock/locations · 分区切换器选「仓位」</span><span class="tag out">/catalog · 分区切换器选「器件库」</span><span class="tag out">/stock/manage · 分区切换器选「作业」</span><span class="tag out">/catalog · 空库存时点「打开器件库」按钮</span><span class="tag out">/stock/locations · 仓位分布面板点「全部仓位」</span><span class="tag out">/catalog · 有库存器件标题栏点「打开器件库」</span><span class="tag out">/catalog/item · 点有库存器件行（ItemListTile）</span><span class="tag out">/receipt · 器件行「入库」动作（带 item_key/…</span><span class="tag out">/issue · 器件行「领料」动作（带 item_key/…</span></span></div>
+<div class="kv"><span class="k">从哪来</span><span class="v"><span class="tag in">/splash · 自动登录成功（已认证且停在 splash）</span><span class="tag in">/login · 已认证（会话恢复）且停在登录页</span><span class="tag in">/stock · 分区切换器选「库存」</span><span class="tag in">/stock/locations · 分区切换器选「库存」</span><span class="tag in">/stock/locations/:id · 分区切换器选「库存」</span><span class="tag in">/catalog · 分区切换器选「库存」</span><span class="tag in">/stock/manage · 分区切换器选「库存」</span><span class="tag in">/login · ⚠ 与上面的 /catalog 竞争</span></span></div>
+<div class="kv"><span class="k">数据源</span><span class="v"><span class="tag">stockOverviewProvider</span></span></div>
+<div class="kv"><span class="k">组件</span><span class="v"><span class="tag">LabAppBar</span><span class="tag">LoadingView</span><span class="tag">ErrorView</span><span class="tag">EmptyView</span><span class="tag">GlassPanel</span><span class="tag">StatRow</span><span class="tag">StatTile</span><span class="tag">ItemListTile</span></span></div>
+<div class="src">clients/app/lib/features/warehouse/screens/stock_overview_screen.dart</div>
+</div>
+<div class="card">
+<h3>仓位速览<span class="id">/stock/locations</span></h3>
+<div>
+<span class="badge shell">壳层分区</span> 
+<span class="badge hot">权限未知时保持只读</span>
+</div>
+<p class="purpose">壳层第 1 分区；库位树，新建/移动库位在这里</p>
+<div class="kv"><span class="k">能去哪</span><span class="v"><span class="tag out">/stock · 分区切换器选「库存」</span><span class="tag out">/stock/locations · 再次点「仓位」回到列表（initialLo…</span><span class="tag out">/catalog · 分区切换器选「器件库」</span><span class="tag out">/stock/manage · 分区切换器选「作业」</span><span class="tag out">/stock/locations/:id · 点库位树中某个叶子库位行</span></span></div>
+<div class="kv"><span class="k">从哪来</span><span class="v"><span class="tag in">/stock · 分区切换器选「仓位」</span><span class="tag in">/stock/locations · 再次点「仓位」回到列表（initialLo…</span><span class="tag in">/stock/locations/:id · 分区切换器选「仓位」</span><span class="tag in">/catalog · 分区切换器选「仓位」</span><span class="tag in">/stock/manage · 分区切换器选「仓位」</span><span class="tag in">/stock · 仓位分布面板点「全部仓位」</span></span></div>
+<div class="kv"><span class="k">数据源</span><span class="v"><span class="tag">inventoryLocationTreeProvider</span><span class="tag">inventoryBootstrapProvider</span><span class="tag">inventoryLocationsProvider</span><span class="tag">inventoryLocationsWithStatsProvider</span><span class="tag">locationCreateProvider</span><span class="tag">locationMoveProvider</span></span></div>
+<div class="kv"><span class="k">组件</span><span class="v"><span class="tag">LabAppBar</span><span class="tag">LoadingView</span><span class="tag">ErrorView</span><span class="tag">EmptyView</span><span class="tag">GlassPanel</span></span></div>
+<div class="src">clients/app/lib/features/warehouse/screens/location_overview_screen.dart</div>
+</div>
+<div class="card">
+<h3>仓位内容<span class="id">/stock/locations/:id</span></h3>
+<div>
+<span class="badge shell">壳层分区</span> 
+</div>
+<p class="purpose">壳层第 1 分区的子路由；一个库位里的袋</p>
+<div class="kv"><span class="k">能去哪</span><span class="v"><span class="tag out">/stock · 分区切换器选「库存」</span><span class="tag out">/stock/locations · 分区切换器选「仓位」</span><span class="tag out">/catalog · 分区切换器选「器件库」</span><span class="tag out">/stock/manage · 分区切换器选「作业」</span><span class="tag out">/labels · 应用栏「打印仓位标签」（kind=loca…</span><span class="tag out">/receipt · 悬浮按钮「录入库存」（带 location…</span><span class="tag out">/receipt · 空仓位提示里的「录入库存」（带 locat…</span></span></div>
+<div class="kv"><span class="k">从哪来</span><span class="v"><span class="tag in">/stock/locations · 点库位树中某个叶子库位行</span></span></div>
+<div class="kv"><span class="k">数据源</span><span class="v"><span class="tag">locationBagsProvider</span><span class="tag">inventoryLocationsWithStatsProvider</span></span></div>
+<div class="kv"><span class="k">组件</span><span class="v"><span class="tag">LabAppBar</span><span class="tag">LoadingView</span><span class="tag">ErrorView</span><span class="tag">EmptyView</span><span class="tag">GlassPanel</span></span></div>
+<div class="src">clients/app/lib/features/warehouse/screens/location_contents_screen.dart</div>
+</div>
+<div class="card">
+<h3>器件库<span class="id">/catalog</span></h3>
+<div>
+<span class="badge shell">壳层分区</span> 
+<span class="badge hot">离线分支与在线分支同屏</span>
+</div>
+<p class="purpose">壳层第 2 分区；在线与离线共用同一个屏，靠 offline 标志切换</p>
+<div class="kv"><span class="k">能去哪</span><span class="v"><span class="tag out">/login · 未认证且无 offline=1 标志（任何…</span><span class="tag out">/stock · 分区切换器选「库存」</span><span class="tag out">/stock/locations · 分区切换器选「仓位」</span><span class="tag out">/catalog · 再次点「器件库」回到列表（initialL…</span><span class="tag out">/stock/manage · 分区切换器选「作业」</span><span class="tag out">/receipt/prepare · 悬浮按钮「采购入库」</span><span class="tag out">/catalog/item · 点器件卡片或列表行（网格与列表共用）</span><span class="tag out">/receipt · 网格卡片「入库」动作（带 item_key…</span><span class="tag out">/issue · 网格卡片「领料」动作（带 item_key…</span><span class="tag out">/receipt · 列表行「入库」动作（带 item_key/…</span><span class="tag out">/issue · 列表行「领料」动作（带 item_key/…</span><span class="tag out">/login · 离线模式下点返回且无可回退栈</span><span class="tag out">offline-catalog · offline=1 时同屏换成只读视图</span></span></div>
+<div class="kv"><span class="k">从哪来</span><span class="v"><span class="tag in">/login · 登录成功（authProvider 变为已…</span><span class="tag in">/login · 点「查看本机缓存资料」（无需登录）</span><span class="tag in">/stock · 分区切换器选「器件库」</span><span class="tag in">/stock/locations · 分区切换器选「器件库」</span><span class="tag in">/stock/locations/:id · 分区切换器选「器件库」</span><span class="tag in">/catalog · 再次点「器件库」回到列表（initialL…</span><span class="tag in">/stock/manage · 分区切换器选「器件库」</span><span class="tag in">/stock · 空库存时点「打开器件库」按钮</span><span class="tag in">/stock · 有库存器件标题栏点「打开器件库」</span><span class="tag in">/catalog/item · 点返回且无可回退栈（在线模式兜底）</span><span class="tag in">/catalog/item · 离线详情点返回且无可回退栈</span><span class="tag in">/receipt/prepare · 点返回且无可回退栈（LabBackButt…</span><span class="tag in">/receipt · 点返回且无可回退栈（LabPageFram…</span><span class="tag in">/issue · 点返回且无可回退栈（LabPageFram…</span><span class="tag in">/return · 点返回且无可回退栈（LabPageFram…</span><span class="tag in">/pick · 点返回且无可回退栈（LabPageFram…</span><span class="tag in">/labels · 点返回且无可回退栈（LabPageFram…</span><span class="tag in">/history · 点返回且无可回退栈（LabPageFram…</span><span class="tag in">camera-scan · 点返回且无可回退栈（LabAppBar 兜…</span><span class="tag in">/catalog/item · 缺少器件标识时点返回（:77 的独立兜底）</span><span class="tag in">/login · 旧深链 /home · /products…</span></span></div>
+<div class="kv"><span class="k">数据源</span><span class="v"><span class="tag hot">offlineCatalogModeProvider</span><span class="tag">catalogProvider</span><span class="tag">catalogQueryProvider</span><span class="tag">offlineCatalogEntriesProvider</span><span class="tag">catalogCategoriesProvider</span><span class="tag">catalogFacetsProvider</span></span></div>
+<div class="kv"><span class="k">组件</span><span class="v"><span class="tag">LabAppBar</span><span class="tag">LabBackButton</span><span class="tag">OfflineCatalogView</span><span class="tag">LanAccelerationButton</span><span class="tag">ClientUpdateButton</span><span class="tag">FilterPanel</span><span class="tag">FilterDrawer</span><span class="tag">CategorySidebar</span><span class="tag">LoadingView</span><span class="tag">ErrorView</span><span class="tag">StatusBanner</span><span class="tag">ItemCard</span><span class="tag">ItemListTile</span><span class="tag">EmptyView</span><span class="tag">CatalogFetchPanel</span></span></div>
+<div class="src">clients/app/lib/features/unified/screens/unified_catalog_screen.dart</div>
+</div>
+<div class="card">
+<h3>库存管理（作业）<span class="id">/stock/manage</span></h3>
+<div>
+<span class="badge shell">壳层分区</span> 
+<span class="badge hot">权限未知时保持可用</span>
+</div>
+<p class="purpose">壳层第 3 分区；只是六个操作页的启动器</p>
+<div class="kv"><span class="k">能去哪</span><span class="v"><span class="tag out">/stock · 分区切换器选「库存」</span><span class="tag out">/stock/locations · 分区切换器选「仓位」</span><span class="tag out">/catalog · 分区切换器选「器件库」</span><span class="tag out">/stock/manage · 再次点「作业」回到根（initialLoc…</span><span class="tag out">/receipt/prepare · 「入库」卡片（需 canReceipt 权…</span><span class="tag out">/issue · 「领料」卡片（需 canIssue 权限）</span><span class="tag out">/pick · 「货架拣货」卡片（始终可用）</span><span class="tag out">/return · 「归还」卡片（需 canReturn 权限）</span><span class="tag out">/labels · 「标签打印」卡片（需 canPrintLa…</span><span class="tag out">/history · 「历史追溯」卡片（始终可用）</span></span></div>
+<div class="kv"><span class="k">从哪来</span><span class="v"><span class="tag in">/stock · 分区切换器选「作业」</span><span class="tag in">/stock/locations · 分区切换器选「作业」</span><span class="tag in">/stock/locations/:id · 分区切换器选「作业」</span><span class="tag in">/catalog · 分区切换器选「作业」</span><span class="tag in">/stock/manage · 再次点「作业」回到根（initialLoc…</span></span></div>
+<div class="kv"><span class="k">数据源</span><span class="v"><span class="tag">inventoryBootstrapProvider</span></span></div>
+<div class="kv"><span class="k">组件</span><span class="v"><span class="tag">NavCard</span><span class="tag">LabAppBar</span></span></div>
+<div class="src">clients/app/lib/features/warehouse/screens/inventory_manage_screen.dart</div>
+</div>
+<div class="card">
+<h3>器件详情<span class="id">/catalog/item</span></h3>
+<div>
+<span class="badge op">全屏操作页</span> 
+<span class="badge hot">在线/离线同屏</span>
+</div>
+<p class="purpose">壳层之外全屏推入；在线与离线共用同一个屏</p>
+<div class="kv"><span class="k">能去哪</span><span class="v"><span class="tag out">/receipt/prepare · 「制袋贴标」按钮（带 item_key）</span><span class="tag out">/receipt · 「入库」按钮（带 item_key/nam…</span><span class="tag out">/issue · 「领料」按钮（带 item_key/nam…</span><span class="tag out">/return · 「归还」按钮（不带参数）</span><span class="tag out">/labels · 「打印标签」按钮（首个袋 kind=bag）</span><span class="tag out">/history · 操作区「历史追溯」按钮（带 item_ke…</span><span class="tag out">/labels · 追溯袋区块「打标签」链接（首个袋）</span><span class="tag out">/issue · 袋行「整袋领用」（bag_id + who…</span><span class="tag out">/labels · 点某个袋整行（该袋 kind=bag）</span><span class="tag out">/history · 最近操作区块「查看全部」（带 item_k…</span><span class="tag out">/catalog · 点返回且无可回退栈（在线模式兜底）</span><span class="tag out">/catalog · 离线详情点返回且无可回退栈</span><span class="tag out">/catalog · 缺少器件标识时点返回（:77 的独立兜底）</span><span class="tag out">offline-item-detail · offline=1 时同屏换成只读视图</span></span></div>
+<div class="kv"><span class="k">从哪来</span><span class="v"><span class="tag in">/stock · 点有库存器件行（ItemListTile）</span><span class="tag in">/catalog · 点器件卡片或列表行（网格与列表共用）</span><span class="tag in">/receipt · 入库完成卡片「查看器件」</span></span></div>
+<div class="kv"><span class="k">数据源</span><span class="v"><span class="tag">catalogCacheWriterProvider</span><span class="tag">catalogDetailProvider</span><span class="tag">catalogRowProvider</span><span class="tag">materialActionProvider</span><span class="tag hot">labApiProvider</span><span class="tag">effectiveAssetCacheProvider</span></span></div>
+<div class="kv"><span class="k">组件</span><span class="v"><span class="tag">LabAppBar</span><span class="tag">ErrorView</span><span class="tag">OfflineItemDetailView</span><span class="tag">LoadingView</span><span class="tag">CachedMediaImage</span><span class="tag">ManualList</span><span class="tag">StatusBanner</span><span class="tag">CatalogFetchRunning</span><span class="tag">CatalogFetchPanel</span></span></div>
+<div class="src">clients/app/lib/features/unified/screens/unified_item_detail_screen.dart</div>
+</div>
+<div class="card">
+<h3>待入库工作台<span class="id">/receipt/prepare</span></h3>
+<div>
+<span class="badge op">全屏操作页</span> 
+<span class="badge hot">幂等键与确认重试</span>
+</div>
+<p class="purpose">制袋贴标 + 确认入库两段；幂等键生命周期最密集的一页</p>
+<div class="kv"><span class="k">能去哪</span><span class="v"><span class="tag out">/labels · 「打印已选待入库袋」（kind=pendi…</span><span class="tag out">/receipt · 「未制袋标签？直接入库」</span><span class="tag out">/catalog · 点返回且无可回退栈（LabBackButt…</span><span class="tag out">camera-scan · 扫码框「用摄像头扫码」（仅 Android）</span></span></div>
+<div class="kv"><span class="k">从哪来</span><span class="v"><span class="tag in">/stock/manage · 「入库」卡片（需 canReceipt 权…</span><span class="tag in">/catalog · 悬浮按钮「采购入库」</span><span class="tag in">/catalog/item · 「制袋贴标」按钮（带 item_key）</span><span class="tag in">/labels · 待入库标签「在制袋列表管理打印选择」</span></span></div>
+<div class="kv"><span class="k">数据源</span><span class="v"><span class="tag hot">effectiveSessionScopeProvider</span><span class="tag hot">labApiProvider</span><span class="tag">inventoryLocationsProvider</span><span class="tag hot">dataRevisionProvider</span><span class="tag">catalogSupplierSearchProvider</span><span class="tag">scannerCapabilitiesProvider</span></span></div>
+<div class="kv"><span class="k">组件</span><span class="v"><span class="tag">ItemPickerDialog</span><span class="tag">LabAppBar</span><span class="tag">LabBackButton</span><span class="tag">GlassSegmentedControl</span><span class="tag">StatusBanner</span><span class="tag">CatalogSuggestField</span><span class="tag">CatalogFetchRunning</span><span class="tag">CatalogFetchPanel</span><span class="tag">ScanInputField</span></span></div>
+<div class="src">clients/app/lib/features/unified/screens/pending_receipt_screen.dart</div>
+</div>
+<div class="card">
+<h3>入库表单<span class="id">/receipt</span></h3>
+<div>
+<span class="badge op">全屏操作页</span> 
+<span class="badge hot">失败保留 request_key</span>
+</div>
+<p class="purpose">写库存；失败时必须保留同一个 request_key</p>
+<div class="kv"><span class="k">能去哪</span><span class="v"><span class="tag out">/labels · 入库完成卡片「打印该袋标签」（kind=b…</span><span class="tag out">/catalog/item · 入库完成卡片「查看器件」</span><span class="tag out">camera-scan · 扫码框「用摄像头扫码」（仅 Android）</span><span class="tag out">/catalog · 点返回且无可回退栈（LabPageFram…</span></span></div>
+<div class="kv"><span class="k">从哪来</span><span class="v"><span class="tag in">/stock · 器件行「入库」动作（带 item_key/…</span><span class="tag in">/stock/locations/:id · 悬浮按钮「录入库存」（带 location…</span><span class="tag in">/stock/locations/:id · 空仓位提示里的「录入库存」（带 locat…</span><span class="tag in">/catalog · 网格卡片「入库」动作（带 item_key…</span><span class="tag in">/catalog · 列表行「入库」动作（带 item_key/…</span><span class="tag in">/catalog/item · 「入库」按钮（带 item_key/nam…</span><span class="tag in">/receipt/prepare · 「未制袋标签？直接入库」</span></span></div>
+<div class="kv"><span class="k">数据源</span><span class="v"><span class="tag hot">labApiProvider</span><span class="tag">receiptControllerProvider</span><span class="tag">inventoryBootstrapProvider</span><span class="tag">locationCreateProvider</span><span class="tag">catalogDetailProvider</span><span class="tag">catalogSupplierSearchProvider</span><span class="tag">scannerCapabilitiesProvider</span></span></div>
+<div class="kv"><span class="k">组件</span><span class="v"><span class="tag">ItemPickerDialog</span><span class="tag">LabAppBar</span><span class="tag">ScanInputField</span><span class="tag">CatalogSuggestField</span><span class="tag">CatalogFetchRunning</span><span class="tag">CatalogFetchPanel</span><span class="tag">ErrorView</span><span class="tag">StatusBanner</span></span></div>
+<div class="src">clients/app/lib/features/unified/screens/receipt_screen.dart</div>
+</div>
+<div class="card">
+<h3>领料表单<span class="id">/issue</span></h3>
+<div>
+<span class="badge op">全屏操作页</span> 
+<span class="badge hot">失败保留 request_key</span>
+</div>
+<p class="purpose">写库存；扫到袋码会用 pushReplacement 替换自己</p>
+<div class="kv"><span class="k">能去哪</span><span class="v"><span class="tag out">/issue · 扫到实物袋码：整袋领用（pushRepla…</span><span class="tag out">/return · 领料完成卡片「归还」</span><span class="tag out">/history · 领料完成卡片「历史追溯」</span><span class="tag out">camera-scan · 扫码框「用摄像头扫码」（仅 Android）</span><span class="tag out">/catalog · 点返回且无可回退栈（LabPageFram…</span></span></div>
+<div class="kv"><span class="k">从哪来</span><span class="v"><span class="tag in">/stock · 器件行「领料」动作（带 item_key/…</span><span class="tag in">/stock/manage · 「领料」卡片（需 canIssue 权限）</span><span class="tag in">/catalog · 网格卡片「领料」动作（带 item_key…</span><span class="tag in">/catalog · 列表行「领料」动作（带 item_key/…</span><span class="tag in">/catalog/item · 「领料」按钮（带 item_key/nam…</span><span class="tag in">/catalog/item · 袋行「整袋领用」（bag_id + who…</span><span class="tag in">/issue · 扫到实物袋码：整袋领用（pushRepla…</span></span></div>
+<div class="kv"><span class="k">数据源</span><span class="v"><span class="tag">issueControllerProvider</span><span class="tag hot">labApiProvider</span><span class="tag">inventoryBootstrapProvider</span><span class="tag">catalogDetailProvider</span><span class="tag">currentUidProvider</span><span class="tag">issueProjectsProvider</span><span class="tag">scannerCapabilitiesProvider</span></span></div>
+<div class="kv"><span class="k">组件</span><span class="v"><span class="tag">ItemPickerDialog</span><span class="tag">LabAppBar</span><span class="tag">ScanInputField</span><span class="tag">ErrorView</span><span class="tag">StatusBanner</span></span></div>
+<div class="src">clients/app/lib/features/unified/screens/issue_screen.dart</div>
+</div>
+<div class="card">
+<h3>归还表单<span class="id">/return</span></h3>
+<div>
+<span class="badge op">全屏操作页</span> 
+<span class="badge hot">失败保留 request_key</span>
+</div>
+<p class="purpose">写库存；归还必须关联原领料</p>
+<div class="kv"><span class="k">能去哪</span><span class="v"><span class="tag out">/catalog · 点返回且无可回退栈（LabPageFram…</span></span></div>
+<div class="kv"><span class="k">从哪来</span><span class="v"><span class="tag in">/stock/manage · 「归还」卡片（需 canReturn 权限）</span><span class="tag in">/catalog/item · 「归还」按钮（不带参数）</span><span class="tag in">/issue · 领料完成卡片「归还」</span></span></div>
+<div class="kv"><span class="k">数据源</span><span class="v"><span class="tag">returnControllerProvider</span></span></div>
+<div class="kv"><span class="k">组件</span><span class="v"><span class="tag">LabAppBar</span><span class="tag">ErrorView</span><span class="tag">EmptyView</span><span class="tag">StatusBanner</span></span></div>
+<div class="src">clients/app/lib/features/unified/screens/return_screen.dart</div>
+</div>
+<div class="card">
+<h3>货架拣货<span class="id">/pick</span></h3>
+<div>
+<span class="badge op">全屏操作页</span> 
+</div>
+<p class="purpose">写库存；按袋码拣货</p>
+<div class="kv"><span class="k">能去哪</span><span class="v"><span class="tag out">camera-scan · 扫码框「用摄像头扫码」（仅 Android）</span><span class="tag out">/catalog · 点返回且无可回退栈（LabPageFram…</span></span></div>
+<div class="kv"><span class="k">从哪来</span><span class="v"><span class="tag in">/stock/manage · 「货架拣货」卡片（始终可用）</span></span></div>
+<div class="kv"><span class="k">数据源</span><span class="v"><span class="tag hot">labApiProvider</span><span class="tag hot">requestKeyFactoryProvider</span><span class="tag">scannerCapabilitiesProvider</span></span></div>
+<div class="kv"><span class="k">组件</span><span class="v"><span class="tag">LabAppBar</span><span class="tag">StatusBanner</span><span class="tag">LoadingView</span><span class="tag">ErrorView</span><span class="tag">EmptyView</span><span class="tag">ScanInputField</span></span></div>
+<div class="src">clients/app/lib/features/unified/screens/picking_screen.dart</div>
+</div>
+<div class="card">
+<h3>标签打印<span class="id">/labels</span></h3>
+<div>
+<span class="badge op">全屏操作页</span> 
+</div>
+<p class="purpose">打印标签；入库/领料/归还都不走这里</p>
+<div class="kv"><span class="k">能去哪</span><span class="v"><span class="tag out">/receipt/prepare · 待入库标签「在制袋列表管理打印选择」</span><span class="tag out">/catalog · 点返回且无可回退栈（LabPageFram…</span></span></div>
+<div class="kv"><span class="k">从哪来</span><span class="v"><span class="tag in">/stock/locations/:id · 应用栏「打印仓位标签」（kind=loca…</span><span class="tag in">/stock/manage · 「标签打印」卡片（需 canPrintLa…</span><span class="tag in">/catalog/item · 「打印标签」按钮（首个袋 kind=bag）</span><span class="tag in">/catalog/item · 追溯袋区块「打标签」链接（首个袋）</span><span class="tag in">/catalog/item · 点某个袋整行（该袋 kind=bag）</span><span class="tag in">/receipt/prepare · 「打印已选待入库袋」（kind=pendi…</span><span class="tag in">/receipt · 入库完成卡片「打印该袋标签」（kind=b…</span></span></div>
+<div class="kv"><span class="k">数据源</span><span class="v"><span class="tag">labelDesignerProvider</span><span class="tag">catalogDetailProvider</span><span class="tag">niimbotLabelPrinterProvider</span><span class="tag">inventoryLocationsProvider</span><span class="tag">niimbotAvailableProvider</span><span class="tag">androidPrinterProvider</span><span class="tag hot">labApiProvider</span><span class="tag">pdfOutputProvider</span></span></div>
+<div class="kv"><span class="k">组件</span><span class="v"><span class="tag">ItemPickerDialog</span><span class="tag">LabelPdfDialog</span><span class="tag">LabAppBar</span><span class="tag">ErrorView</span><span class="tag">LabelLayoutPreview</span><span class="tag">StatusBanner</span></span></div>
+<div class="src">clients/app/lib/features/unified/screens/labels_screen.dart</div>
+</div>
+<div class="card">
+<h3>历史追溯<span class="id">/history</span></h3>
+<div>
+<span class="badge op">全屏操作页</span> 
+</div>
+<p class="purpose">只读；按器件或袋看流水</p>
+<div class="kv"><span class="k">能去哪</span><span class="v"><span class="tag out">/catalog · 点返回且无可回退栈（LabPageFram…</span></span></div>
+<div class="kv"><span class="k">从哪来</span><span class="v"><span class="tag in">/stock/manage · 「历史追溯」卡片（始终可用）</span><span class="tag in">/catalog/item · 操作区「历史追溯」按钮（带 item_ke…</span><span class="tag in">/catalog/item · 最近操作区块「查看全部」（带 item_k…</span><span class="tag in">/issue · 领料完成卡片「历史追溯」</span></span></div>
+<div class="kv"><span class="k">数据源</span><span class="v"><span class="tag">historyProvider</span><span class="tag hot">labApiProvider</span></span></div>
+<div class="kv"><span class="k">组件</span><span class="v"><span class="tag">ItemPickerDialog</span><span class="tag">LabAppBar</span><span class="tag">LoadingView</span><span class="tag">ErrorView</span><span class="tag">EmptyView</span><span class="tag">OperationTile</span></span></div>
+<div class="src">clients/app/lib/features/unified/screens/history_screen.dart</div>
+</div>
+<div class="card">
+<h3>离线器件库<span class="id"></span></h3>
+<div>
+<span class="badge offline">离线只读</span> 
+<span class="badge hot">只读边界</span>
+</div>
+<p class="purpose">由 /catalog 在 offline 时内嵌渲染；只读公开资料</p>
+<div class="kv"><span class="k">从哪来</span><span class="v"><span class="tag in">/catalog · offline=1 时同屏换成只读视图</span><span class="tag in">offline-item-detail · 离线详情点返回（无可回退栈）</span></span></div>
+<div class="kv"><span class="k">数据源</span><span class="v"><span class="tag">offlineCatalogQueryProvider</span><span class="tag">offlineCatalogProvider</span><span class="tag">offlineCatalogFacetsProvider</span><span class="tag">offlineCatalogEntriesProvider</span></span></div>
+<div class="kv"><span class="k">组件</span><span class="v"><span class="tag">LoadingView</span><span class="tag">ErrorView</span><span class="tag">EmptyView</span><span class="tag">ItemCard</span></span></div>
+<div class="src">clients/app/lib/features/unified/screens/offline_views.dart</div>
+</div>
+<div class="card">
+<h3>离线器件详情<span class="id"></span></h3>
+<div>
+<span class="badge offline">离线只读</span> 
+<span class="badge hot">只读边界</span>
+</div>
+<p class="purpose">由 /catalog/item 在 offline 时内嵌渲染；只读</p>
+<div class="kv"><span class="k">能去哪</span><span class="v"><span class="tag out">offline-catalog · 离线详情点返回（无可回退栈）</span></span></div>
+<div class="kv"><span class="k">从哪来</span><span class="v"><span class="tag in">/catalog/item · offline=1 时同屏换成只读视图</span></span></div>
+<div class="kv"><span class="k">数据源</span><span class="v"><span class="tag">offlineCatalogDetailProvider</span><span class="tag">effectiveAssetCacheProvider</span></span></div>
+<div class="kv"><span class="k">组件</span><span class="v"><span class="tag">LoadingView</span><span class="tag">ErrorView</span><span class="tag">EmptyView</span><span class="tag">CachedMediaImage</span><span class="tag">ManualList</span></span></div>
+<div class="src">clients/app/lib/features/unified/screens/offline_views.dart</div>
+</div>
+</div>
+<h2>三、不能动的数据契约<span class="n">26 个节点 · 58 条边（全量 64 个数据源画出来是一团乱麻）</span></h2>
+<div class="note danger"><b>这一张是「不能动」的清单。</b>UI 可以整体重做，但下面这些连线是业务契约。只画两条链：<b>会话作用域链</b>（一个根，所有业务 provider 都挂在它下面，改它会重建 API 客户端、轮换请求令牌、切换缓存目录）和<b>刷新总线</b>（<code>dataRevisionProvider</code>，9 个依赖者、7 个写入点）。任何一条被「新界面自己缓存了一份」打断，后果是重复建袋 / 未登录看到库存 / 写完库存不刷新。</div>
+<figure>
+<div class="legend"><span><i class="sw" style="border-top-color:#4fd1c5;border-top-style:solid"></i>依赖（ref.watch / read）</span><span><i class="sw" style="border-top-color:#4fd1c5;border-top-style:solid"></i>写入（bump）</span><span><i class="box" style="background:#161a20;border-color:#4fd1c5"></i>数据源</span><span><i class="box" style="background:#211c12;border-color:#d9b46a"></i>界面（直接写总线）</span></div>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1714 990" width="1714" height="990" role="img" aria-label="数据契约关系图">
+<defs>
+<marker id="dep-push" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4fd1c5"/></marker>
+<marker id="dep-replace" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#ff4b3e"/></marker>
+<marker id="dep-go" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7fe7b0"/></marker>
+<marker id="dep-redirect" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#9aa199"/></marker>
+<marker id="dep-offline" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#d9b46a"/></marker>
+<marker id="dep-shell" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#c9ff3f"/></marker>
+<marker id="dep-dead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#ff4b3e"/></marker>
+<marker id="dep-compat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#9aa199"/></marker>
+<marker id="dep-watch" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4fd1c5"/></marker>
+<marker id="dep-read" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#9aa199"/></marker>
+<marker id="dep-listen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#d9b46a"/></marker>
+<marker id="dep-select" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7fe7b0"/></marker>
+<marker id="dep-uses" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#9aa199"/></marker>
+<marker id="dep-depends" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4fd1c5"/></marker>
+</defs>
+<rect x="0" y="0" width="1714" height="990" fill="#0b0d10"/>
+<path d="M 521.0 586.0 C 521.0 432.0 857.0 432.0 857.0 278.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>catalogProvider → effectiveSessionScopeProvider · ref.watch</title></path>
+<path d="M 521.0 586.0 C 521.0 495.0 857.0 495.0 857.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>catalogProvider → labApiProvider · ref.watch</title></path>
+<path d="M 185.0 586.0 C 185.0 432.0 857.0 432.0 857.0 278.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>catalogDetailProvider → effectiveSessionScopeProvider · ref.watch</title></path>
+<path d="M 185.0 586.0 C 185.0 495.0 857.0 495.0 857.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>catalogDetailProvider → labApiProvider · ref.watch</title></path>
+<path d="M 1193.0 586.0 C 1193.0 432.0 857.0 432.0 857.0 278.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>inventoryBootstrapProvider → effectiveSessionScopeProvider · ref.watch</title></path>
+<path d="M 1193.0 586.0 C 1193.0 495.0 857.0 495.0 857.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>inventoryBootstrapProvider → labApiProvider · ref.watch</title></path>
+<path d="M 185.0 712.0 C 185.0 495.0 857.0 495.0 857.0 278.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>inventoryLocationsProvider → effectiveSessionScopeProvider · ref.watch</title></path>
+<path d="M 185.0 712.0 C 185.0 558.0 857.0 558.0 857.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>inventoryLocationsProvider → labApiProvider · ref.watch</title></path>
+<path d="M 521.0 712.0 C 521.0 495.0 857.0 495.0 857.0 278.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>inventoryLocationsWithStatsProvider → effectiveSessionScopeProvider · ref.watch</title></path>
+<path d="M 521.0 712.0 C 521.0 558.0 857.0 558.0 857.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>inventoryLocationsWithStatsProvider → labApiProvider · ref.watch</title></path>
+<path d="M 1529.0 586.0 C 1529.0 432.0 857.0 432.0 857.0 278.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>inventoryLocationTreeProvider → effectiveSessionScopeProvider · ref.watch</title></path>
+<path d="M 1529.0 586.0 C 1529.0 495.0 857.0 495.0 857.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>inventoryLocationTreeProvider → labApiProvider · ref.watch</title></path>
+<path d="M 1193.0 838.0 C 1193.0 558.0 857.0 558.0 857.0 278.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>receiptControllerProvider → effectiveSessionScopeProvider · ref.watch</title></path>
+<path d="M 1193.0 838.0 C 1193.0 621.0 857.0 621.0 857.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>receiptControllerProvider → labApiProvider · ref.watch</title></path>
+<path d="M 1193.0 838.0 C 1193.0 621.0 1529.0 621.0 1529.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>receiptControllerProvider → requestKeyFactoryProvider · ref.watch</title></path>
+<path d="M 857.0 712.0 C 857.0 495.0 857.0 495.0 857.0 278.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>issueControllerProvider → effectiveSessionScopeProvider · ref.watch</title></path>
+<path d="M 857.0 712.0 C 857.0 558.0 857.0 558.0 857.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>issueControllerProvider → labApiProvider · ref.watch</title></path>
+<path d="M 857.0 712.0 C 857.0 558.0 1529.0 558.0 1529.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>issueControllerProvider → requestKeyFactoryProvider · ref.watch</title></path>
+<path d="M 1529.0 838.0 C 1529.0 558.0 857.0 558.0 857.0 278.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>returnControllerProvider → effectiveSessionScopeProvider · ref.watch</title></path>
+<path d="M 1529.0 838.0 C 1529.0 621.0 857.0 621.0 857.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>returnControllerProvider → labApiProvider · ref.watch</title></path>
+<path d="M 1529.0 838.0 C 1529.0 621.0 1529.0 621.0 1529.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>returnControllerProvider → requestKeyFactoryProvider · ref.watch</title></path>
+<path d="M 857.0 586.0 C 857.0 432.0 857.0 432.0 857.0 278.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>historyProvider → effectiveSessionScopeProvider · ref.watch</title></path>
+<path d="M 857.0 586.0 C 857.0 495.0 857.0 495.0 857.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>historyProvider → labApiProvider · ref.watch</title></path>
+<path d="M 1529.0 712.0 C 1529.0 495.0 857.0 495.0 857.0 278.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>locationCreateProvider → effectiveSessionScopeProvider · ref.watch</title></path>
+<path d="M 1529.0 712.0 C 1529.0 558.0 857.0 558.0 857.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>locationCreateProvider → labApiProvider · ref.watch</title></path>
+<path d="M 185.0 838.0 C 185.0 558.0 857.0 558.0 857.0 278.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>locationMoveProvider → effectiveSessionScopeProvider · ref.watch</title></path>
+<path d="M 185.0 838.0 C 185.0 621.0 857.0 621.0 857.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>locationMoveProvider → labApiProvider · ref.watch</title></path>
+<path d="M 185.0 838.0 C 185.0 621.0 1529.0 621.0 1529.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>locationMoveProvider → requestKeyFactoryProvider · ref.watch</title></path>
+<path d="M 521.0 838.0 C 521.0 558.0 857.0 558.0 857.0 278.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>materialActionProvider → effectiveSessionScopeProvider · ref.watch</title></path>
+<path d="M 521.0 838.0 C 521.0 621.0 857.0 621.0 857.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>materialActionProvider → labApiProvider · ref.watch</title></path>
+<path d="M 1025.0 208.0 C 1025.0 117.0 689.0 117.0 689.0 26.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>sessionScopeSourceProvider → authProvider · ref.watch</title></path>
+<path d="M 857.0 334.0 C 857.0 243.0 1025.0 243.0 1025.0 152.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>effectiveSessionScopeProvider → sessionScopeSourceProvider · ref.watch</title></path>
+<path d="M 857.0 334.0 C 857.0 243.0 689.0 243.0 689.0 152.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>effectiveSessionScopeProvider → companyScopeProvider · ref.watch</title></path>
+<path d="M 857.0 460.0 C 857.0 369.0 857.0 369.0 857.0 278.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>labApiProvider → effectiveSessionScopeProvider · ref.watch</title></path>
+<path d="M 857.0 460.0 C 857.0 243.0 1025.0 243.0 1025.0 26.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>labApiProvider → odooClientProvider · ref.watch</title></path>
+<path d="M 185.0 460.0 C 185.0 369.0 857.0 369.0 857.0 278.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>currentUidProvider → effectiveSessionScopeProvider · ref.watch</title></path>
+<path d="M 521.0 460.0 C 521.0 369.0 857.0 369.0 857.0 278.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>dataRevisionProvider → effectiveSessionScopeProvider · ref.watch</title></path>
+<path d="M 857.0 964.0 C 857.0 621.0 857.0 621.0 857.0 278.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>stockOverviewProvider → effectiveSessionScopeProvider · ref.watch</title></path>
+<path d="M 857.0 964.0 C 857.0 684.0 857.0 684.0 857.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>stockOverviewProvider → labApiProvider · ref.watch</title></path>
+<path d="M 1193.0 712.0 C 1193.0 495.0 857.0 495.0 857.0 278.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>locationBagsProvider → effectiveSessionScopeProvider · ref.watch</title></path>
+<path d="M 1193.0 712.0 C 1193.0 558.0 857.0 558.0 857.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>locationBagsProvider → labApiProvider · ref.watch</title></path>
+<path d="M 521.0 586.0 C 521.0 495.0 521.0 495.0 521.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>catalogProvider → dataRevisionProvider · ref.listen 刷新总线</title></path>
+<path d="M 185.0 586.0 C 185.0 495.0 521.0 495.0 521.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>catalogDetailProvider → dataRevisionProvider · ref.watch 刷新总线</title></path>
+<path d="M 1193.0 586.0 C 1193.0 495.0 521.0 495.0 521.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>inventoryBootstrapProvider → dataRevisionProvider · ref.watch 刷新总线</title></path>
+<path d="M 185.0 712.0 C 185.0 558.0 521.0 558.0 521.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>inventoryLocationsProvider → dataRevisionProvider · ref.watch 刷新总线</title></path>
+<path d="M 521.0 712.0 C 521.0 558.0 521.0 558.0 521.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>inventoryLocationsWithStatsProvider → dataRevisionProvider · ref.watch 刷新总线</title></path>
+<path d="M 1529.0 586.0 C 1529.0 495.0 521.0 495.0 521.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>inventoryLocationTreeProvider → dataRevisionProvider · ref.watch 刷新总线</title></path>
+<path d="M 857.0 586.0 C 857.0 495.0 521.0 495.0 521.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>historyProvider → dataRevisionProvider · ref.listen 刷新总线</title></path>
+<path d="M 857.0 964.0 C 857.0 684.0 521.0 684.0 521.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>stockOverviewProvider → dataRevisionProvider · ref.watch 刷新总线</title></path>
+<path d="M 1193.0 712.0 C 1193.0 558.0 521.0 558.0 521.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.3" marker-end="url(#dep-depends)" opacity=".55"><title>locationBagsProvider → dataRevisionProvider · ref.listen 刷新总线</title></path>
+<path d="M 1193.0 838.0 C 1193.0 621.0 521.0 621.0 521.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.4" marker-end="url(#dep-watch)" opacity=".8"><title>receiptControllerProvider → dataRevisionProvider · bump 写库成功后</title></path>
+<path d="M 857.0 712.0 C 857.0 558.0 521.0 558.0 521.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.4" marker-end="url(#dep-watch)" opacity=".8"><title>issueControllerProvider → dataRevisionProvider · bump 写库成功后</title></path>
+<path d="M 1529.0 838.0 C 1529.0 621.0 521.0 621.0 521.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.4" marker-end="url(#dep-watch)" opacity=".8"><title>returnControllerProvider → dataRevisionProvider · bump 写库成功后</title></path>
+<path d="M 1529.0 712.0 C 1529.0 558.0 521.0 558.0 521.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.4" marker-end="url(#dep-watch)" opacity=".8"><title>locationCreateProvider → dataRevisionProvider · bump 写库成功后</title></path>
+<path d="M 185.0 838.0 C 185.0 621.0 521.0 621.0 521.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.4" marker-end="url(#dep-watch)" opacity=".8"><title>locationMoveProvider → dataRevisionProvider · bump 写库成功后</title></path>
+<path d="M 521.0 838.0 C 521.0 621.0 521.0 621.0 521.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.4" marker-end="url(#dep-watch)" opacity=".8"><title>materialActionProvider → dataRevisionProvider · bump 写库成功后</title></path>
+<path d="M 857.0 838.0 C 857.0 621.0 521.0 621.0 521.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.4" marker-end="url(#dep-watch)" opacity=".8"><title>pendingReceiptScreen → dataRevisionProvider · bump 写库成功后</title></path>
+<path d="M 857.0 838.0 C 857.0 621.0 521.0 621.0 521.0 404.0" fill="none" stroke="#4fd1c5" stroke-width="1.4" marker-end="url(#dep-watch)" opacity=".8"><title>pendingReceiptScreen → dataRevisionProvider · bump（界面直接写）</title></path>
+<g>
+<title>authProvider
+clients/app/lib/providers/auth_provider.dart:69</title>
+<rect x="530.0" y="26.0" width="318" height="56" rx="9" fill="#161a20" stroke="#ff4b3e" stroke-width="2.0"/>
+<text x="540.0" y="48.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">authProvider</text>
+<text x="540.0" y="66.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/provide…</text>
+</g>
+<g>
+<title>odooClientProvider
+clients/app/lib/providers/auth_provider.dart:36</title>
+<rect x="866.0" y="26.0" width="318" height="56" rx="9" fill="#161a20" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="876.0" y="48.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">odooClientProvider</text>
+<text x="876.0" y="66.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/provide…</text>
+</g>
+<g>
+<title>companyScopeProvider
+clients/app/lib/features/unified/providers/unified_providers.dart:35</title>
+<rect x="530.0" y="152.0" width="318" height="56" rx="9" fill="#161a20" stroke="#ff4b3e" stroke-width="2.0"/>
+<text x="540.0" y="174.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">companyScopeProvider</text>
+<text x="540.0" y="192.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>sessionScopeSourceProvider
+clients/app/lib/features/unified/providers/unified_providers.dart:16</title>
+<rect x="866.0" y="152.0" width="318" height="56" rx="9" fill="#161a20" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="876.0" y="174.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">sessionScopeSourceProvider</text>
+<text x="876.0" y="192.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>effectiveSessionScopeProvider
+clients/app/lib/features/unified/providers/unified_providers.dart:44</title>
+<rect x="698.0" y="278.0" width="318" height="56" rx="9" fill="#161a20" stroke="#ff4b3e" stroke-width="2.0"/>
+<text x="708.0" y="300.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">effectiveSessionScopeProvider</text>
+<text x="708.0" y="318.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>currentUidProvider
+</title>
+<rect x="26.0" y="404.0" width="318" height="56" rx="9" fill="#161a20" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="36.0" y="426.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">currentUidProvider</text>
+<text x="36.0" y="444.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace"></text>
+</g>
+<g>
+<title>dataRevisionProvider
+clients/app/lib/features/unified/providers/unified_providers.dart:104</title>
+<rect x="362.0" y="404.0" width="318" height="56" rx="9" fill="#161a20" stroke="#ff4b3e" stroke-width="2.0"/>
+<text x="372.0" y="426.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">dataRevisionProvider</text>
+<text x="372.0" y="444.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>labApiProvider
+clients/app/lib/features/unified/providers/unified_providers.dart:55</title>
+<rect x="698.0" y="404.0" width="318" height="56" rx="9" fill="#161a20" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="708.0" y="426.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">labApiProvider</text>
+<text x="708.0" y="444.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>offlineCatalogModeProvider
+clients/app/lib/features/unified/providers/offline_providers.dart:19</title>
+<rect x="1034.0" y="404.0" width="318" height="56" rx="9" fill="#161a20" stroke="#ff4b3e" stroke-width="2.0"/>
+<text x="1044.0" y="426.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">offlineCatalogModeProvider</text>
+<text x="1044.0" y="444.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>requestKeyFactoryProvider
+clients/app/lib/features/unified/providers/unified_providers.dart:113</title>
+<rect x="1370.0" y="404.0" width="318" height="56" rx="9" fill="#161a20" stroke="#ff4b3e" stroke-width="2.0"/>
+<text x="1380.0" y="426.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">requestKeyFactoryProvider</text>
+<text x="1380.0" y="444.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>catalogDetailProvider
+clients/app/lib/features/unified/providers/catalog_providers.dart:577</title>
+<rect x="26.0" y="530.0" width="318" height="56" rx="9" fill="#161a20" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="36.0" y="552.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">catalogDetailProvider</text>
+<text x="36.0" y="570.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>catalogProvider
+clients/app/lib/features/unified/providers/catalog_providers.dart:501</title>
+<rect x="362.0" y="530.0" width="318" height="56" rx="9" fill="#161a20" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="372.0" y="552.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">catalogProvider</text>
+<text x="372.0" y="570.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>historyProvider
+clients/app/lib/features/unified/providers/inventory_providers.dart:1518</title>
+<rect x="698.0" y="530.0" width="318" height="56" rx="9" fill="#161a20" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="708.0" y="552.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">historyProvider</text>
+<text x="708.0" y="570.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>inventoryBootstrapProvider
+clients/app/lib/features/unified/providers/inventory_providers.dart:21</title>
+<rect x="1034.0" y="530.0" width="318" height="56" rx="9" fill="#161a20" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="1044.0" y="552.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">inventoryBootstrapProvider</text>
+<text x="1044.0" y="570.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>inventoryLocationTreeProvider
+clients/app/lib/features/unified/providers/inventory_providers.dart:61</title>
+<rect x="1370.0" y="530.0" width="318" height="56" rx="9" fill="#161a20" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="1380.0" y="552.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">inventoryLocationTreeProvider</text>
+<text x="1380.0" y="570.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>inventoryLocationsProvider
+clients/app/lib/features/unified/providers/inventory_providers.dart:34</title>
+<rect x="26.0" y="656.0" width="318" height="56" rx="9" fill="#161a20" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="36.0" y="678.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">inventoryLocationsProvider</text>
+<text x="36.0" y="696.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>inventoryLocationsWithStatsProvider
+clients/app/lib/features/unified/providers/inventory_providers.dart:61</title>
+<rect x="362.0" y="656.0" width="318" height="56" rx="9" fill="#161a20" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="372.0" y="678.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">inventoryLocationsWithStatsProvider</text>
+<text x="372.0" y="696.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>issueControllerProvider
+clients/app/lib/features/unified/providers/inventory_providers.dart:1489</title>
+<rect x="698.0" y="656.0" width="318" height="56" rx="9" fill="#161a20" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="708.0" y="678.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">issueControllerProvider</text>
+<text x="708.0" y="696.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>locationBagsProvider
+clients/app/lib/features/warehouse/providers/warehouse_providers.dart:227</title>
+<rect x="1034.0" y="656.0" width="318" height="56" rx="9" fill="#161a20" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="1044.0" y="678.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">locationBagsProvider</text>
+<text x="1044.0" y="696.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>locationCreateProvider
+clients/app/lib/features/unified/providers/inventory_providers.dart:1531</title>
+<rect x="1370.0" y="656.0" width="318" height="56" rx="9" fill="#161a20" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="1380.0" y="678.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">locationCreateProvider</text>
+<text x="1380.0" y="696.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>locationMoveProvider
+clients/app/lib/features/unified/providers/inventory_providers.dart:1664</title>
+<rect x="26.0" y="782.0" width="318" height="56" rx="9" fill="#161a20" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="36.0" y="804.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">locationMoveProvider</text>
+<text x="36.0" y="822.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>materialActionProvider
+clients/app/lib/features/unified/providers/material_providers.dart:133</title>
+<rect x="362.0" y="782.0" width="318" height="56" rx="9" fill="#161a20" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="372.0" y="804.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">materialActionProvider</text>
+<text x="372.0" y="822.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>pendingReceiptScreen
+clients/app/lib/features/unified/screens/pending_receipt_screen.dart:559</title>
+<rect x="698.0" y="782.0" width="318" height="56" rx="9" fill="#211c12" stroke="#d9b46a" stroke-width="1.2"/>
+<text x="708.0" y="804.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">pendingReceiptScreen</text>
+<text x="708.0" y="822.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>receiptControllerProvider
+clients/app/lib/features/unified/providers/inventory_providers.dart:1478</title>
+<rect x="1034.0" y="782.0" width="318" height="56" rx="9" fill="#161a20" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="1044.0" y="804.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">receiptControllerProvider</text>
+<text x="1044.0" y="822.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>returnControllerProvider
+clients/app/lib/features/unified/providers/inventory_providers.dart:1500</title>
+<rect x="1370.0" y="782.0" width="318" height="56" rx="9" fill="#161a20" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="1380.0" y="804.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">returnControllerProvider</text>
+<text x="1380.0" y="822.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+<g>
+<title>stockOverviewProvider
+clients/app/lib/features/warehouse/providers/warehouse_providers.dart:69</title>
+<rect x="698.0" y="908.0" width="318" height="56" rx="9" fill="#161a20" stroke="#4fd1c5" stroke-width="1.2"/>
+<text x="708.0" y="930.0" font-size="12.5" font-weight="650" fill="#f2f4ee" font-family="HarmonyOS Sans SC,PingFang SC,Microsoft YaHei,sans-serif">stockOverviewProvider</text>
+<text x="708.0" y="948.0" font-size="10" fill="#9aa199" font-family="Cascadia Mono,Consolas,monospace">clients/app/lib/feature…</text>
+</g>
+</svg>
+<figcaption>箭头指向<b>被依赖</b>的那一端，所以<code>effectiveSessionScopeProvider</code> 和 <code>dataRevisionProvider</code> 是两个汇聚点——它们各被 27 和 10 条边指向，是全仓最不能碰的两个 provider。</figcaption>
+</figure>
+<h2>四、共享组件被谁用<span class="n">30 个组件 · 101 处使用</span></h2>
+<figure><table class="wtable"><thead><tr><th>组件</th><th>被几个界面用</th><th>使用者</th><th>定义处</th></tr></thead><tbody><tr><td class="wn">LabAppBar</td><td class="wc">15</td><td class="wl"><span class="tag">/login</span><span class="tag">/stock</span><span class="tag">/stock/locations</span><span class="tag">/stock/locations/:id</span><span class="tag">/catalog</span><span class="tag">/stock/manage</span><span class="tag">/catalog/item</span><span class="tag">/receipt/prepare</span><span class="tag">/receipt</span><span class="tag">/issue</span><span class="tag">/return</span><span class="tag">/pick</span><span class="tag">/labels</span><span class="tag">/history</span><span class="tag">camera-scan</span></td><td class="wf">clients/app/lib/widgets/lab_ui.dart</td></tr><tr><td class="wn">ErrorView</td><td class="wc">13</td><td class="wl"><span class="tag">/stock</span><span class="tag">/stock/locations</span><span class="tag">/stock/locations/:id</span><span class="tag">/catalog</span><span class="tag">/catalog/item</span><span class="tag">/receipt</span><span class="tag">/issue</span><span class="tag">/return</span><span class="tag">/pick</span><span class="tag">/labels</span><span class="tag">/history</span><span class="tag">offline-catalog</span><span class="tag">offline-item-detail</span></td><td class="wf">clients/app/lib/features/unified/widgets/status_views.dart</td></tr><tr><td class="wn">EmptyView</td><td class="wc">9</td><td class="wl"><span class="tag">/stock</span><span class="tag">/stock/locations</span><span class="tag">/stock/locations/:id</span><span class="tag">/catalog</span><span class="tag">/return</span><span class="tag">/pick</span><span class="tag">/history</span><span class="tag">offline-catalog</span><span class="tag">offline-item-detail</span></td><td class="wf">clients/app/lib/features/unified/widgets/status_views.dart</td></tr><tr><td class="wn">LoadingView</td><td class="wc">9</td><td class="wl"><span class="tag">/stock</span><span class="tag">/stock/locations</span><span class="tag">/stock/locations/:id</span><span class="tag">/catalog</span><span class="tag">/catalog/item</span><span class="tag">/pick</span><span class="tag">/history</span><span class="tag">offline-catalog</span><span class="tag">offline-item-detail</span></td><td class="wf">clients/app/lib/features/unified/widgets/status_views.dart</td></tr><tr><td class="wn">StatusBanner</td><td class="wc">8</td><td class="wl"><span class="tag">/catalog</span><span class="tag">/catalog/item</span><span class="tag">/receipt/prepare</span><span class="tag">/receipt</span><span class="tag">/issue</span><span class="tag">/return</span><span class="tag">/pick</span><span class="tag">/labels</span></td><td class="wf">clients/app/lib/features/unified/widgets/status_banner.dart</td></tr><tr><td class="wn">ItemPickerDialog</td><td class="wc">5</td><td class="wl"><span class="tag">/receipt/prepare</span><span class="tag">/receipt</span><span class="tag">/issue</span><span class="tag">/labels</span><span class="tag">/history</span></td><td class="wf">clients/app/lib/features/unified/widgets/item_picker.dart</td></tr><tr><td class="wn">GlassPanel</td><td class="wc">4</td><td class="wl"><span class="tag">/login</span><span class="tag">/stock</span><span class="tag">/stock/locations</span><span class="tag">/stock/locations/:id</span></td><td class="wf">clients/app/lib/ui/glass/glass_chrome.dart</td></tr><tr><td class="wn">ScanInputField</td><td class="wc">4</td><td class="wl"><span class="tag">/receipt/prepare</span><span class="tag">/receipt</span><span class="tag">/issue</span><span class="tag">/pick</span></td><td class="wf">clients/app/lib/features/unified/widgets/scan_input.dart</td></tr><tr><td class="wn">CatalogFetchPanel</td><td class="wc">4</td><td class="wl"><span class="tag">/catalog</span><span class="tag">/catalog/item</span><span class="tag">/receipt/prepare</span><span class="tag">/receipt</span></td><td class="wf">clients/app/lib/features/unified/widgets/catalog_fetch_pane…</td></tr><tr><td class="wn">CatalogFetchRunning</td><td class="wc">3</td><td class="wl"><span class="tag">/catalog/item</span><span class="tag">/receipt/prepare</span><span class="tag">/receipt</span></td><td class="wf">clients/app/lib/features/unified/widgets/catalog_fetch_pane…</td></tr><tr><td class="wn">LabBackButton</td><td class="wc">2</td><td class="wl"><span class="tag">/catalog</span><span class="tag">/receipt/prepare</span></td><td class="wf">clients/app/lib/widgets/lab_ui.dart</td></tr><tr><td class="wn">ClientUpdateButton</td><td class="wc">2</td><td class="wl"><span class="tag">/login</span><span class="tag">/catalog</span></td><td class="wf">clients/app/lib/updates/update_ui.dart</td></tr><tr><td class="wn">ItemCard</td><td class="wc">2</td><td class="wl"><span class="tag">/catalog</span><span class="tag">offline-catalog</span></td><td class="wf">clients/app/lib/features/unified/widgets/item_card.dart</td></tr><tr><td class="wn">ItemListTile</td><td class="wc">2</td><td class="wl"><span class="tag">/stock</span><span class="tag">/catalog</span></td><td class="wf">clients/app/lib/features/unified/widgets/item_card.dart</td></tr><tr><td class="wn">CatalogSuggestField</td><td class="wc">2</td><td class="wl"><span class="tag">/receipt/prepare</span><span class="tag">/receipt</span></td><td class="wf">clients/app/lib/features/unified/widgets/catalog_suggest_se…</td></tr><tr><td class="wn">CachedMediaImage</td><td class="wc">2</td><td class="wl"><span class="tag">/catalog/item</span><span class="tag">offline-item-detail</span></td><td class="wf">clients/app/lib/features/unified/widgets/media_view.dart</td></tr><tr><td class="wn">ManualList</td><td class="wc">2</td><td class="wl"><span class="tag">/catalog/item</span><span class="tag">offline-item-detail</span></td><td class="wf">clients/app/lib/features/unified/widgets/media_view.dart</td></tr><tr><td class="wn">GlassSegmentedControl</td><td class="wc">1</td><td class="wl"><span class="tag">/receipt/prepare</span></td><td class="wf">clients/app/lib/ui/glass/glass_controls.dart</td></tr><tr><td class="wn">LanAccelerationButton</td><td class="wc">1</td><td class="wl"><span class="tag">/catalog</span></td><td class="wf">clients/app/lib/screens/lan_acceleration_sheet.dart</td></tr><tr><td class="wn">CategorySidebar</td><td class="wc">1</td><td class="wl"><span class="tag">/catalog</span></td><td class="wf">clients/app/lib/features/unified/widgets/category_sidebar.d…</td></tr><tr><td class="wn">FilterPanel</td><td class="wc">1</td><td class="wl"><span class="tag">/catalog</span></td><td class="wf">clients/app/lib/features/unified/widgets/filter_panel.dart</td></tr><tr><td class="wn">FilterDrawer</td><td class="wc">1</td><td class="wl"><span class="tag">/catalog</span></td><td class="wf">clients/app/lib/features/unified/widgets/filter_panel.dart</td></tr><tr><td class="wn">LabelPdfDialog</td><td class="wc">1</td><td class="wl"><span class="tag">/labels</span></td><td class="wf">clients/app/lib/features/unified/widgets/label_preview.dart</td></tr><tr><td class="wn">LabelLayoutPreview</td><td class="wc">1</td><td class="wl"><span class="tag">/labels</span></td><td class="wf">clients/app/lib/features/unified/widgets/label_preview.dart</td></tr><tr><td class="wn">StatTile</td><td class="wc">1</td><td class="wl"><span class="tag">/stock</span></td><td class="wf">clients/app/lib/features/warehouse/widgets/stat_tile.dart</td></tr><tr><td class="wn">StatRow</td><td class="wc">1</td><td class="wl"><span class="tag">/stock</span></td><td class="wf">clients/app/lib/features/warehouse/widgets/stat_tile.dart</td></tr><tr><td class="wn">NavCard</td><td class="wc">1</td><td class="wl"><span class="tag">/stock/manage</span></td><td class="wf">clients/app/lib/features/warehouse/widgets/stat_tile.dart</td></tr><tr><td class="wn">OperationTile</td><td class="wc">1</td><td class="wl"><span class="tag">/history</span></td><td class="wf">clients/app/lib/features/unified/screens/unified_item_detai…</td></tr><tr><td class="wn">OfflineCatalogView</td><td class="wc">1</td><td class="wl"><span class="tag">/catalog</span></td><td class="wf">clients/app/lib/features/unified/screens/offline_views.dart</td></tr><tr><td class="wn">OfflineItemDetailView</td><td class="wc">1</td><td class="wl"><span class="tag">/catalog/item</span></td><td class="wf">clients/app/lib/features/unified/screens/offline_views.dart</td></tr></tbody></table></figure>
+<style>.wtable{width:100%;border-collapse:collapse;font-size:12.5px}.wtable th{text-align:left;padding:9px 14px;color:var(--muted);font-weight:500;border-bottom:1px solid var(--line);background:var(--panel);white-space:nowrap}.wtable td{padding:8px 14px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}.wtable tr:last-child td{border-bottom:none}.wtable .wn{font-weight:600;white-space:nowrap}.wtable .wc{color:var(--muted);text-align:center;width:90px}.wtable .wl{display:flex;flex-wrap:wrap;gap:4px}.wtable .wf{font-family:"Cascadia Mono",Consolas,monospace;font-size:10.5px;color:var(--muted);opacity:.85}@media (max-width:560px){.wtable th,.wtable td{padding:7px 9px}.wtable .wn{white-space:normal}.wtable .wc{width:56px}}</style>
+<div class="foot">本文件由 <code>docs/design/generate_app_graph.py</code> 从 <code>app-graph.json</code> 生成，不要手改。数据来源：<code>app-ui-logic.json</code>（界面与接缝）＋ 源码实测（跳转与依赖）。配套：<code>app-logic.html</code>（逐界面细节）、<code>app-refactor-critical.md</code>（最危险的 14 条）。</div>
+</div></body></html>

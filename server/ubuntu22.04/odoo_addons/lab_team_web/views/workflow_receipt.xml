@@ -274,7 +274,9 @@
                                 <span class="lc-field-label">状态</span>
                                 <select class="lc-input" data-lc-field="pending_state"
                                         aria-label="按状态筛选待入库袋">
-                                    <option value="pending" selected="selected">待入库</option>
+                                    <option value="open" selected="selected">待入库 + 已录入</option>
+                                    <option value="pending">待入库</option>
+                                    <option value="entered">已录入</option>
                                     <option value="all">全部</option>
                                     <option value="done">已入库</option>
                                     <option value="cancelled">已取消</option>
@@ -317,6 +319,26 @@
                         <p class="lc-alert lc-alert-error" role="alert">
                             上一次「打印选择 / 取消」的结果未知（系统可能已经改过状态）。
                             核对前不要继续改其它行，也不要用同一结果再点一次。
+                        </p>
+                        <p class="lc-hint" data-lc-lock-meta=""></p>
+                        <div class="lc-actions">
+                            <button class="lc-btn lc-btn-primary" type="button"
+                                    data-lc-action="lock-retry">用原内容重试</button>
+                            <button class="lc-btn lc-btn-outline" type="button"
+                                    data-lc-action="lock-absent">已核对：那次没有生效</button>
+                            <button class="lc-btn lc-btn-ghost" type="button"
+                                    data-lc-action="lock-present">已核对：那次已生效</button>
+                        </div>
+                    </div>
+
+                    <!-- 确定录入系统（pending/enter）的未决提交横幅：
+                         服务端按 request_key 幂等；结果未知时仍保留同一请求号，可原样重试。 -->
+                    <div class="lc-lock" data-lc-lock="enter"
+                         data-lc-lock-scope="receipts/pending-enter"
+                         data-lc-lock-endpoint="pendingEnter" hidden="hidden">
+                        <p class="lc-alert lc-alert-error" role="alert">
+                            上一次「确定录入系统」的结果未知（系统可能已经录入）。
+                            核对前不要用同一记录重复点击。
                         </p>
                         <p class="lc-hint" data-lc-lock-meta=""></p>
                         <div class="lc-actions">
@@ -389,7 +411,14 @@
                             <dd data-slot="pending-quantity">—</dd>
                             <dt>状态</dt>
                             <dd data-slot="pending-state">—</dd>
+                            <dt>参数</dt>
+                            <dd data-slot="pending-parameters">—</dd>
+                            <dt>SN</dt>
+                            <dd class="lc-mono" data-slot="pending-sn">—</dd>
+                            <dt>领用人</dt>
+                            <dd data-slot="pending-owner">—</dd>
                         </dl>
+                        <p class="lc-hint" data-slot="pending-zero-note">尚未入库：库存为 0。</p>
 
                         <div class="lc-receipt-write" data-lc-write="confirm" hidden="hidden">
                             <h3 class="lc-section-title">库位推荐（只是顺序，不会自动选中）</h3>
@@ -472,8 +501,6 @@
                             <a class="lc-btn lc-btn-outline" data-slot="success-bag-link" hidden="hidden">
                                 查看袋追溯
                             </a>
-                            <button class="lc-btn lc-btn-primary" type="button"
-                                    data-lc-action="print-last">打印该袋标签</button>
                         </div>
                     </div>
                 </div>

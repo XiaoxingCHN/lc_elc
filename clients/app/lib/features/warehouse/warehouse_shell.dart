@@ -6,20 +6,25 @@ import '../../providers/auth_provider.dart';
 import 'warehouse_section.dart';
 import 'widgets/warehouse_section_switcher.dart';
 
-/// The signed-in chrome: four sections with one switcher.
+/// The signed-in chrome: four sections with one tray.
 ///
 /// **Why a shell now.** The app used to land straight on the component library
 /// and had no navigation chrome at all - `lab_ui.dart` even said so. That was
 /// fine while the library WAS the product; once 入库 / 领料 / 归还 / 标签 / 历史
 /// were added, everything either lived on the library page or was reachable only
 /// by a button inside it. The operator asked for the work split by subject, so
-/// the shell owns four sections and the switcher is the one way between them.
+/// the shell owns four sections and the tray is the one way between them.
+///
+/// **The four sections** are 库存概览 / 器件库 / 仓位 / 项目, in that order - see
+/// [WarehouseSection]. There is no 作业 tab: the operator's instruction was
+/// 「不需要专门开个作业」, so the six operations live on the 器件库 screen and the
+/// fourth tab says 项目.
 ///
 /// **What the shell does NOT do.** It never draws an app bar for a screen: each
 /// screen keeps its own `LabAppBar` (with its own actions and its own back
 /// behaviour), and the operational pages (`/receipt`, `/labels`, ...) stay
 /// OUTSIDE the shell so they push full-screen with `LabPageFrame` exactly as
-/// before. The shell only decides where the switcher sits and which branch is
+/// before. The shell only decides where the tray sits and which branch is
 /// on screen.
 class WarehouseShell extends ConsumerWidget {
   const WarehouseShell({
@@ -51,7 +56,7 @@ class WarehouseShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // The read-only offline browser (`/catalog?offline=1`) lives in this shell
-    // but has no session: offering "仓位" / "作业" there would lead a signed-out
+    // but has no session: offering 仓位 / 项目 there would lead a signed-out
     // visitor into routes the router then refuses. With no session the shell
     // renders the branch and nothing else.
     final signedIn = ref.watch(authProvider.select((auth) => auth.isAuthenticated));

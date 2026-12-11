@@ -72,6 +72,7 @@ class LabApiRoutes {
   static const String pendingUpdate = '/lab/api/inventory/pending/update';
   static const String pendingResolve = '/lab/api/inventory/pending/resolve';
   static const String pendingConfirm = '/lab/api/inventory/pending/confirm';
+  static const String pendingEnter = '/lab/api/inventory/pending/enter';
   static const String inventoryIssue = '/lab/api/inventory/issue';
   static const String inventoryReturn = '/lab/api/inventory/return';
   static const String inventoryIssues = '/lab/api/inventory/issues';
@@ -418,8 +419,9 @@ class LabApiClient {
   ///
   /// [query] and [state] are server-side filters (the same ones the Web queue
   /// uses): matching is done on the server, so the client never filters an
-  /// already-loaded page.  [state] is one of `pending`, `done`, `cancelled` or
-  /// `all`; omit it and the server keeps the historical "every state" behavior.
+  /// already-loaded page.  [state] is one of `pending`, `entered`, `done`,
+  /// `cancelled` or `all`; omit it and the server keeps the historical
+  /// "every state" behavior.
   Future<List<PendingReceipt>> pendingReceipts({
     String? query,
     String? state,
@@ -465,6 +467,16 @@ class LabApiClient {
   Future<Map<String, dynamic>> confirmPending(
     Map<String, dynamic> submission,
   ) => _invoke(LabApiRoutes.pendingConfirm, submission);
+
+  /// `/lab/api/inventory/pending/enter` - confirm a prepared bag into the
+  /// system WITHOUT writing any stock: it becomes personal holding (`entered`)
+  /// and only shelving it later creates real stock.
+  ///
+  /// [submission] carries the caller-built `request_key` + `pending_id`, so a
+  /// retry of an unknown-result submission reuses the same key.
+  Future<Map<String, dynamic>> enterPending(
+    Map<String, dynamic> submission,
+  ) => _invoke(LabApiRoutes.pendingEnter, submission);
 
   /// `/lab/api/inventory/receipt` - create REAL bag stock in a location.
   ///

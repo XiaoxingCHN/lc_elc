@@ -137,6 +137,7 @@ WORKFLOW_ENDPOINTS = {
     'pendingUpdate': '/lab/api/inventory/pending/update',
     'pendingResolve': '/lab/api/inventory/pending/resolve',
     'pendingConfirm': '/lab/api/inventory/pending/confirm',
+    'pendingEnter': '/lab/api/inventory/pending/enter',
     'receipt': '/lab/api/inventory/receipt',
     # 领用 / 归还 / 查询
     'issue': '/lab/api/inventory/issue',

@@ -119,11 +119,17 @@ class _ReceiptWorkspaceState extends ConsumerState<_ReceiptWorkspace> {
   /// Server-side queue filters.  [state] uses the server's own vocabulary so
   /// the queue never has to download records it is about to hide.
   final _queueSearch = TextEditingController();
-  String _stateFilter = 'pending';
+
+  /// The default queue shows the bags still in the operator's hands: prepared
+  /// but not yet shelved. `entered` is included so confirming entry does not
+  /// make the row vanish from the default list.
+  static const String _openFilter = 'open';
+  String _stateFilter = _openFilter;
   Timer? _queueDebounce;
   int _queueSeq = 0;
   Map<String, dynamic>? _createAttempt;
   Map<String, dynamic>? _confirmAttempt;
+  Map<String, dynamic>? _enterAttempt;
 
   /// The card committed by the LAST inline suggestion pick, so a subsequent
   /// keystroke can drop that selection instead of keeping it armed.
@@ -221,6 +227,7 @@ class _ReceiptWorkspaceState extends ConsumerState<_ReceiptWorkspace> {
               }.contains(e.code)) {
             _createAttempt = null;
             _confirmAttempt = null;
+            _enterAttempt = null;
           }
         });
       }
@@ -240,14 +247,32 @@ class _ReceiptWorkspaceState extends ConsumerState<_ReceiptWorkspace> {
   /// server.  [seq] drops a response that a newer filter already superseded.
   Future<void> _reload() async {
     final seq = ++_queueSeq;
+    final query = _queueSearch.text;
+    // The server's `open` filter returns pending + entered in a single page, so
+    // the default view is ONE request; each individual state stays selectable
+    // on its own (pending/entered/done/cancelled/all).
     final records = await _api.pendingReceipts(
-      query: _queueSearch.text,
+      query: query,
       state: _stateFilter,
     );
     if (!mounted || seq != _queueSeq) return;
+    // An unknown-result submission keeps its retry control on the matching row.
+    // Once that row is no longer pending (committed, cancelled or gone) there
+    // is nothing left to retry: clear it so the prepare form cannot stay locked
+    // behind a dead attempt. A committed record counts as success.
+    bool committed(Map<String, dynamic>? attempt) {
+      final id = attempt?['pending_id'];
+      return id != null &&
+          !records.any((record) => record.id == id && record.isPending);
+    }
+
+    final enterCommitted = committed(_enterAttempt);
+    final createCommitted = committed(_createAttempt);
     setState(() {
       _records = records;
       _loaded = true;
+      if (enterCommitted) _enterAttempt = null;
+      if (createCommitted) _createAttempt = null;
     });
   }
 
@@ -514,7 +539,9 @@ class _ReceiptWorkspaceState extends ConsumerState<_ReceiptWorkspace> {
   });
 
   Future<void> _confirm() async {
-    if (_resolved == null || !_resolved!.isPending || _busy) return;
+    if (_resolved == null ||
+        !(_resolved!.isPending || _resolved!.isEntered) ||
+        _busy) return;
     if (_confirmAttempt == null) {
       final quantity = double.tryParse(_actual.text);
       if (_locationId == null ||
@@ -600,6 +627,39 @@ class _ReceiptWorkspaceState extends ConsumerState<_ReceiptWorkspace> {
     });
   }
 
+  /// True while [record] is the record an unknown-result enter submission is
+  /// waiting to retry. The same attempt (and request_key) is reused.
+  bool _enterRetrying(PendingReceipt record) =>
+      _enterAttempt != null && _enterAttempt!['pending_id'] == record.id;
+
+  /// Confirms a prepared bag into the system as personal holding.
+  ///
+  /// Writes NO stock: the record moves from `pending` to `entered`, and the
+  /// current account becomes the 领用人. One attempt is kept so a retry after
+  /// an unknown result reuses the same request_key.
+  Future<void> _enter(PendingReceipt record) async {
+    if (_busy || !record.isPending || _createAttempt != null) return;
+    if (!_enterRetrying(record)) {
+      _enterAttempt = {
+        'request_key': newRequestKey(),
+        'pending_id': record.id,
+      };
+    }
+    await _run(() async {
+      final data = await _api.enterPending(_enterAttempt!);
+      if (!mounted) return;
+      _enterAttempt = null;
+      final owner =
+          firstString(asMap(data['record']), const ['owner_name']) ?? '';
+      setState(() {
+        _notice = owner.isEmpty
+            ? '已录入系统，领用人：当前账号。库存不变，可稍后扫码上架。'
+            : '已录入系统，领用人：$owner。库存不变，可稍后扫码上架。';
+      });
+      await _reload();
+    });
+  }
+
   void _print() {
     // The server already applied the queue filters; cancelled bags are never
     // printed even when the operator filters for processed records.
@@ -635,7 +695,15 @@ class _ReceiptWorkspaceState extends ConsumerState<_ReceiptWorkspace> {
     final selectedCount = _records
         .where((r) => r.selected && !r.isCancelled)
         .length;
+    // Create and enter are independent submissions with independent retry
+    // controls. The 制袋 form/button keys off the create attempt ONLY, so a
+    // pending enter (or its retry) never turns 制袋 into 重试生成袋码 or blocks
+    // a brand-new preparation. The banner still covers both so an enter retry
+    // stays visible until it is resolved.
     final attempt = _tab == 0 ? _createAttempt : _confirmAttempt;
+    final retryBanner = _tab == 0
+        ? (_createAttempt != null || _enterAttempt != null)
+        : _confirmAttempt != null;
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: LabAppBar(
@@ -728,7 +796,7 @@ class _ReceiptWorkspaceState extends ConsumerState<_ReceiptWorkspace> {
                       ),
                     ),
                   ),
-                if (attempt != null)
+                if (retryBanner)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 16),
                     child: Text(
@@ -922,8 +990,16 @@ class _ReceiptWorkspaceState extends ConsumerState<_ReceiptWorkspace> {
                               },
                         items: const <DropdownMenuItem<String>>[
                           DropdownMenuItem(
+                            value: _openFilter,
+                            child: Text('待入库 + 已录入'),
+                          ),
+                          DropdownMenuItem(
                             value: 'pending',
                             child: Text('待入库'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'entered',
+                            child: Text('已录入'),
                           ),
                           DropdownMenuItem(value: 'done', child: Text('已入库')),
                           DropdownMenuItem(
@@ -952,7 +1028,7 @@ class _ReceiptWorkspaceState extends ConsumerState<_ReceiptWorkspace> {
                     _section([
                       Text(
                         _queueSearch.text.trim().isEmpty &&
-                                _stateFilter == 'pending'
+                                _stateFilter == _openFilter
                             ? '还没有待入库袋。选择器件后，生成第一批标签。'
                             : '没有匹配的袋。换个关键词或状态再试。',
                       ),
@@ -966,6 +1042,8 @@ class _ReceiptWorkspaceState extends ConsumerState<_ReceiptWorkspace> {
                         style: theme.textTheme.bodyLarge,
                       ),
                       Text('${record.status} · 数量 ${record.quantity}'),
+                      if (record.isEntered && record.ownerName.isNotEmpty)
+                        Text('领用人：${record.ownerName}'),
                       if (!record.isCancelled)
                         CheckboxListTile(
                           contentPadding: EdgeInsets.zero,
@@ -981,12 +1059,35 @@ class _ReceiptWorkspaceState extends ConsumerState<_ReceiptWorkspace> {
                                   if (mounted) await _reload();
                                 }),
                         ),
-                      if (record.isPending)
+                      if (record.isPending || record.isEntered)
                         Align(
                           alignment: Alignment.centerRight,
-                          child: TextButton(
-                            onPressed: _busy ? null : () => _cancel(record),
-                            child: const Text('取消此袋'),
+                          child: Wrap(
+                            spacing: 8,
+                            alignment: WrapAlignment.end,
+                            children: <Widget>[
+                              if (record.isPending)
+                                TextButton(
+                                  onPressed:
+                                      _busy ||
+                                          _createAttempt != null ||
+                                          (_enterAttempt != null &&
+                                              !_enterRetrying(record))
+                                      ? null
+                                      : () => _enter(record),
+                                  child: Text(
+                                    _enterRetrying(record)
+                                        ? '重试确定录入'
+                                        : '确定录入系统',
+                                  ),
+                                ),
+                              TextButton(
+                                onPressed: _busy
+                                    ? null
+                                    : () => _cancel(record),
+                                child: const Text('取消此袋'),
+                              ),
+                            ],
                           ),
                         ),
                     ]),
@@ -1088,12 +1189,17 @@ class _ReceiptWorkspaceState extends ConsumerState<_ReceiptWorkspace> {
                     ),
                     if (_resolved != null) ...[
                       const SizedBox(height: 20),
-                      Text(_resolved!.name, style: theme.textTheme.titleLarge),
+                      Text(
+                        firstString(_resolved!.raw, const ['name']) ??
+                            _resolved!.name,
+                        style: theme.textTheme.titleLarge,
+                      ),
                       SelectableText(
                         '${_resolved!.traceCode} · ${_resolved!.status}',
                       ),
                       Text(
                         [
+                          _resolved!.raw['mpn'],
                           _resolved!.raw['package'],
                           _resolved!.raw['sn'],
                         ].where((v) => v != null && v != '').join(' · '),
@@ -1102,7 +1208,19 @@ class _ReceiptWorkspaceState extends ConsumerState<_ReceiptWorkspace> {
                         Text(
                           '${p['name'] ?? p['key'] ?? ''}：${p['value'] ?? ''}',
                         ),
-                      if (_resolved!.isPending) ...[
+                      Text('数量 ${_resolved!.quantity}'),
+                      if (_resolved!.ownerName.isNotEmpty)
+                        Text('领用人：${_resolved!.ownerName}'),
+                      if (_resolved!.isEntered) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          '此袋已录入系统，由个人持有，尚未入库：库存为 0。',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.error,
+                          ),
+                        ),
+                      ],
+                      if (_resolved!.isPending || _resolved!.isEntered) ...[
                         const SizedBox(height: 20),
                         TextField(
                           controller: _actual,

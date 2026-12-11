@@ -69,11 +69,18 @@ class LabPendingReceipt(models.Model):
     quantity = fields.Float(required=True)
     note = fields.Text()
     selected = fields.Boolean(default=True)
-    state = fields.Selection([('pending', '待入库'), ('done', '已入库'),
-                              ('cancelled', '已取消')], default='pending', required=True)
+    state = fields.Selection([('pending', '待入库'), ('entered', '已录入'),
+                              ('done', '已入库'), ('cancelled', '已取消')],
+                             default='pending', required=True)
     bag_id = fields.Many2one('lab.bag', ondelete='restrict')
     confirmed_by = fields.Many2one('res.users')
     confirmed_at = fields.Datetime()
+    # 已录入：袋在个人手里、库存仍为 0。领用人直接用 owner_id（只有制袋人
+    # 可见、只有他能录入，所以 holder 恒等于 owner），不新增 holder_id。
+    entered_at = fields.Datetime()
+    # 消耗记账只在入库那一刻按「初始数量 − 实际入库数量」估算，未录入直接
+    # 入库时恒为 0（供应商少发不得记成个人消耗）。
+    consumed_quantity = fields.Float(default=0.0)
     _trace_unique = models.Constraint('unique(trace_code)', '袋码不能重复。')
 
     @api.model_create_multi
@@ -104,6 +111,10 @@ class LabPendingReceipt(models.Model):
             'package': template.lab_package or '', 'sn': template.lab_sn or '',
             'parameters': template._lab_parse_specifications() if template.lab_specifications else [],
             'bag_id': self.bag_id.id or None, 'note': self.note or '',
+            'owner_id': self.owner_id.id or None,
+            'owner_name': self.owner_id.name or '',
+            'entered_at': fields.Datetime.to_string(self.entered_at) if self.entered_at else None,
+            'consumed_quantity': self.consumed_quantity,
         }
 
     def _lab_label_facts(self):
@@ -166,9 +177,13 @@ class LabPendingReceiptService(models.AbstractModel):
             domain += ['|'] * (len(leaves) - 1) + leaves
         state = str(state or '').strip().lower()
         if state and state != 'all':
-            if state not in ('pending', 'done', 'cancelled'):
+            if state not in ('open', 'pending', 'entered', 'done', 'cancelled'):
                 raise LabApiError.validation('不支持的待入库状态。')
-            domain.append(('state', '=', state))
+            if state == 'open':
+                # 待入库与已录入同时展示：两者都还没有真正入库。
+                domain.append(('state', 'in', ('pending', 'entered')))
+            else:
+                domain.append(('state', '=', state))
         total = self.env['lab.pending.receipt'].search_count(domain)
         if cursor:
             domain.append(('id', '<', int(cursor)))
@@ -231,6 +246,32 @@ class LabPendingReceiptService(models.AbstractModel):
 
     @api.model
     @internal_only
+    def lab_pending_enter(self, params):
+        """确定录入系统：袋进入个人持有，但**不写任何库存**。"""
+        return self.lab_run_with_concurrency_retry(lambda: self._lab_pending_enter_once(params))
+
+    def _lab_pending_enter_once(self, params):
+        key = self.lab_request_key(params)
+        log, replay = self.lab_begin_request(key, 'pending.enter', params)
+        if replay:
+            return replay
+        with self.lab_savepoint():
+            record = self._lab_pending_record(params.get('pending_id'), lock=True)
+            if record.state == 'entered':
+                # 状态幂等：新的 request_key 不是重放，但已录入就原样返回，
+                # 绝不覆盖 entered_at。
+                data = {'record': record._lab_pending_dict()}
+            elif record.state == 'pending':
+                record.sudo().write({'state': 'entered',
+                                     'entered_at': fields.Datetime.now()})
+                data = {'record': record._lab_pending_dict()}
+            else:
+                raise LabApiError.precondition('该袋已入库或已取消，不能录入。')
+            self.lab_finish_request(log, data)
+            return data
+
+    @api.model
+    @internal_only
     def lab_pending_update(self, params):
         return self.lab_run_with_concurrency_retry(lambda: self._lab_pending_update_once(params))
 
@@ -241,7 +282,9 @@ class LabPendingReceiptService(models.AbstractModel):
             if action == 'cancel':
                 if record.state == 'done':
                     raise LabApiError.precondition('已入库记录不能取消，请走库存纠错流程。')
-                record.sudo().write({'state': 'cancelled', 'selected': False})
+                # 已录入也可取消；取消后不再有「录入时间」。
+                record.sudo().write({'state': 'cancelled', 'selected': False,
+                                     'entered_at': False})
             elif action == 'select':
                 if record.state == 'cancelled':
                     raise LabApiError.precondition('已取消记录不能打印。')
@@ -269,6 +312,7 @@ class LabPendingReceiptService(models.AbstractModel):
             if record.state == 'done':
                 data = {'record': record._lab_pending_dict(), 'replayed': True}
             else:
+                was_entered = record.state == 'entered'
                 quantity = self.lab_check_quantity(record.product_tmpl_id.product_variant_id,
                                                    params.get('quantity'))
                 receipt, _ = self._lab_receipt_once({
@@ -283,9 +327,15 @@ class LabPendingReceiptService(models.AbstractModel):
                     'supplier_qr': (params.get('supplier_qr') or None),
                     'sn': (params.get('sn') or None),
                 }, prepared=record)
-                record.sudo().write({'state': 'done', 'selected': False, 'quantity': quantity,
+                vals = {'state': 'done', 'selected': False, 'quantity': quantity,
                     'bag_id': receipt['bag']['id'], 'confirmed_by': self.env.uid,
-                    'confirmed_at': fields.Datetime.now()})
+                    'confirmed_at': fields.Datetime.now()}
+                if was_entered:
+                    # 只有「已录入」的袋在入库时记个人消耗；owner_id / entered_at
+                    # 保留，否则消耗数字没有归属。pending 直接入库保持 0。
+                    vals['consumed_quantity'] = max(
+                        0.0, record.initial_quantity - quantity)
+                record.sudo().write(vals)
                 data = {**receipt, 'record': record._lab_pending_dict()}
             self.lab_finish_request(log, data)
             return data
