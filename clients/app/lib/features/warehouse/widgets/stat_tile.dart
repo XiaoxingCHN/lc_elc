@@ -47,12 +47,19 @@ class StatTile extends StatelessWidget {
               Icon(icon, size: 14, color: palette.muted),
               const SizedBox(width: 4),
             ],
-            Text(label, style: theme.textTheme.labelSmall),
+            Flexible(
+              child: Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall),
+            ),
           ],
         ),
         const SizedBox(height: 2),
         Text(
           value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w700,
             color: valueColor,
@@ -62,6 +69,8 @@ class StatTile extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             subtitle!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: theme.textTheme.labelSmall?.copyWith(color: palette.muted),
           ),
         ],
@@ -82,12 +91,45 @@ class StatRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: spacing,
-      runSpacing: 12,
-      crossAxisAlignment: WrapCrossAlignment.start,
-      children: tiles,
-    );
+    // Balanced rows, not a bare Wrap: five legible tiles cannot share one
+    // 326px phone row (the lone 在库数量 tile with its subtitle is ~184px, so a
+    // plain Wrap leaves it alone on row two). Give every tile an equal share of
+    // `columns` slots so the row balances into 3+2 instead of 4+1, while still
+    // wrapping (and staying reachable) at 320px.
+    return LayoutBuilder(builder: (context, constraints) {
+      final n = tiles.length;
+      if (n == 0) return const SizedBox.shrink();
+      final columns = _columnsFor(n);
+      final maxWidth = constraints.maxWidth;
+      final Widget row;
+      if (!maxWidth.isFinite) {
+        row = Wrap(
+          spacing: spacing,
+          runSpacing: 12,
+          crossAxisAlignment: WrapCrossAlignment.start,
+          children: tiles,
+        );
+      } else {
+        final itemWidth = ((maxWidth - spacing * (columns - 1)) / columns)
+            .clamp(0.0, double.infinity);
+        row = Wrap(
+          spacing: spacing,
+          runSpacing: 12,
+          crossAxisAlignment: WrapCrossAlignment.start,
+          children: <Widget>[
+            for (final tile in tiles) SizedBox(width: itemWidth, child: tile),
+          ],
+        );
+      }
+      return row;
+    });
+  }
+
+  /// Columns that keep rows balanced without a single-tile orphan.
+  static int _columnsFor(int n) {
+    if (n <= 3) return n;
+    if (n == 4) return 2;
+    return 3;
   }
 }
 

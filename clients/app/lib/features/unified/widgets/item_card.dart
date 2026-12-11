@@ -170,7 +170,10 @@ class ItemCard extends StatelessWidget {
                               label: const Text('入库'),
                               style: TextButton.styleFrom(
                                 padding: const EdgeInsets.symmetric(horizontal: 6),
-                                minimumSize: const Size(0, 28),
+                                // 44 = GlassTokens.minTapTarget: the hit box must
+                                // not shrink below it (a 28px box is unreachable
+                                // with a thumb and fails warehouse_reachability_test).
+                                minimumSize: const Size(0, 44),
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               ),
                             ),
@@ -181,7 +184,10 @@ class ItemCard extends StatelessWidget {
                               label: const Text('领料'),
                               style: TextButton.styleFrom(
                                 padding: const EdgeInsets.symmetric(horizontal: 6),
-                                minimumSize: const Size(0, 28),
+                                // 44 = GlassTokens.minTapTarget: the hit box must
+                                // not shrink below it (a 28px box is unreachable
+                                // with a thumb and fails warehouse_reachability_test).
+                                minimumSize: const Size(0, 44),
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               ),
                             ),

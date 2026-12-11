@@ -86,20 +86,28 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      final wrap = key.currentContext!.findRenderObject() as RenderWrap;
+      final wrap = tester.renderObject<RenderWrap>(
+          find.descendant(of: find.byKey(key), matching: find.byType(Wrap)));
       expect(wrap.size.width, lessThanOrEqualTo(390 - 32 + 0.5),
           reason: 'the probe must actually be constrained to the screen');
 
       final perRow = <double, int>{};
+      var total = 0;
       wrap.visitChildren((child) {
         final p = child.parentData! as WrapParentData;
         perRow[p.offset.dy] = (perRow[p.offset.dy] ?? 0) + 1;
+        total += 1;
       });
 
-      expect(perRow.length, 1,
-          reason: 'five tiles wrap into 4+1 at 390px because 在库数量 carries a '
-              'subtitle and is 184px wide while the first four use only 234px; '
-              'the last tile is left alone on row two');
+      // The stated defect is a LONE tile on its own row, not "must be one row":
+      // five legible tiles cannot share a 326px phone row (the 在库数量 tile
+      // with its subtitle is ~184px). The row must therefore BALANCE - 3+2 -
+      // and never leave a single tile orphaned as the old 4+1 Wrap did.
+      expect(total, 5, reason: 'all five tiles must render');
+      expect(perRow.length, 2,
+          reason: 'five tiles balance into two rows at 390px, not one 326px row');
+      expect(perRow.values.every((count) => count >= 2), isTrue,
+          reason: 'no tile may sit alone on its own row at 390px');
     });
   });
 
