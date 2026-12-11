@@ -69,5 +69,5 @@
 - **回滚**：数据/整套备份 `/var/backups/lc-elc/20261210T122059Z-before-upgrade`
   （含 `module-source-before-upgrade/{lab_workflow,lab_team_web}` 旧源码）；
   恢复：`sudo python3 odoo_restore.py --backup <该目录> --db LcHardwareHouse --yes`（会回退备份后所有写入）。
-- **客户端（三端）尚未发布**：Flutter 改动仅源码，需另行构建+签名+推送应用内更新。
+- **客户端（三端）已发布 1.4.5+31**（2026-12-11）：三端构建、Ed25519 签名并推送 lab-client-updates，端点验签通过；真机安装未验收。
 - 源码尚未 commit/push；server/client 快照 manifest 未重登记。

@@ -1,0 +1,24 @@
+{
+  "version": "1.4.5+31",
+  "build_number": 31,
+  "release_sequence": 31,
+  "channel": "stable",
+  "source_commit": "1d53625d1b7226df8701d3b85fc9f6b2f149fcd5",
+  "source_manifest": "maintenance/registry/source-client-1.4.5-31-20261211.json",
+  "source_tree_sha256": "2708ad8ee4c77d5b83cb447d0ddc7cce471a3445e590f18baa416482113ccb38",
+  "published_at": "2026-12-11",
+  "backup_path": "/opt/odoo/backups/client-stable-before-1.4.5-31-20261211",
+  "key_id": "release-20261019",
+  "releases": {
+    "windows": {"arch": "x64", "release_id": "windows-1.4.5-build31-20261211", "filename": "LC_ELC-Windows-1.4.5+31-x64.zip", "size": 19084870, "sha256": "30b97eeda1732194d1afb548d65a9308a9f8ff7f1a532251a7f9cf39f7fe4fb2"},
+    "android": {"arch": "universal", "release_id": "android-1.4.5-build31-20261211", "filename": "LC_ELC-Android-1.4.5+31.apk", "size": 108255004, "sha256": "e31f247e7d2e90adb3e9a31f09bf0dbb29c329ceab7228de10a855f047e02e6d"},
+    "linux": {"arch": "x64", "release_id": "linux-1.4.5-build31-20261211", "filename": "LC_ELC-Linux-1.4.5+31.tar.gz", "size": 16668454, "sha256": "1b370d64e166509915e78f4f12e30d1d5e08722aaf34ffae2cc6fd58d3f5ddef"}
+  },
+  "builds": {
+    "windows": "C:/lcw/client-windows-20261210T205120047189; Flutter 3.47.7, PDFIUM_LOCAL_ARCHIVE=pdfium-win-x64-5200.tgz, ATL Win32 补丁(pub cache); pub get/build exit 0",
+    "android": "local/build/client-android-20261210T204612480393; Flutter 3.47.7, JDK 17.0.20_12; pub get/assembleRelease exit 0; APK 证书 SHA-256 8b4c2409..ff43 与 1.4.0+26 起身份一致",
+    "linux": "WSL ~/lc-linux-build/client-linux-20261210T205528369586; Flutter 3.47.7, LC_PDFIUM_DIR prebuilt + sysroot; pub get/build exit 0"
+  },
+  "tests": "pending_receipt_test 17/17 通过；全量 flutter test 630 通过 / 5 跳过 / 3 失败（3 个均在 test/features/warehouse/warehouse_reachability_test.dart，属上一轮托盘/器件库 UI，非本功能但含在本构建内）。服务端 Odoo 测试在服务器 scratch 库 0 failures of 132。",
+  "verification": "本次通过 Odoo 端点 /lab/client/updates/manifest 三端取回并 HTTP 200，登记 Ed25519 公钥 release-20261019 验签通过，platform/arch/1.4.5/build31/filename/size/SHA-256/source_commit 一致。未做真机下载与覆盖安装验收；资产按设计对匿名请求返回登录门（303）。旧 stable 指针已备份至 backup_path。"
+}
