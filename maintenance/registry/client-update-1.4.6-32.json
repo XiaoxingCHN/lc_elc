@@ -1,0 +1,24 @@
+{
+  "version": "1.4.6+32",
+  "build_number": 32,
+  "release_sequence": 32,
+  "channel": "stable",
+  "source_commit": "d606f96fbc9e7bf134439a5a63e03af413104df4",
+  "source_manifest": "maintenance/registry/source-client-1.4.6-32-20261211.json",
+  "source_tree_sha256": "e7c9a6be1e4fe2ad132e54a509ae0e0f5839815c80f46b9ee422411297781287",
+  "published_at": "2026-12-11",
+  "backup_path": "/opt/odoo/backups/client-stable-before-1.4.6-32-20261211",
+  "key_id": "release-20261019",
+  "releases": {
+    "windows": {"arch": "x64", "release_id": "windows-1.4.6-build32-20261211", "filename": "LC_ELC-Windows-1.4.6+32-x64.zip", "size": 19085258, "sha256": "f4f1f78c1b9ce888b6260c045dfc036b9d63f71f810d6791eead48e1d5620674"},
+    "android": {"arch": "universal", "release_id": "android-1.4.6-build32-20261211", "filename": "LC_ELC-Android-1.4.6+32.apk", "size": 108255004, "sha256": "eff2406d14e753102f03a74601d790468d709c168e48cf5d0faed0b95d50cb26"},
+    "linux": {"arch": "x64", "release_id": "linux-1.4.6-build32-20261211", "filename": "LC_ELC-Linux-1.4.6+32.tar.gz", "size": 16670002, "sha256": "60b7e04c49009e7accdfbc71a87ec9ae0dca6b559186f4a71ee07813ca51fc76"}
+  },
+  "builds": {
+    "windows": "C:/lcw/client-windows-20261211T142336737137; Flutter 3.47.7, PDFIUM + ATL Win32 补丁; exit 0",
+    "android": "local/build/client-android-20261211T141805530800; Flutter 3.47.7, JDK 17.0.20_12; exit 0; APK 证书 8b4c2409..ff43 一致",
+    "linux": "WSL ~/lc-linux-build/client-linux-20261211T141812560681; Flutter 3.47.7, LC_PDFIUM_DIR + sysroot; exit 0"
+  },
+  "tests": "全量 flutter test：633 通过 / 5 跳过 / 0 失败（exit 0）；含修复 warehouse_reachability 的 3 个失败用例（item_card 44px 点击区、StatRow 3+2 均衡）。",
+  "verification": "通过 Odoo 端点 /lab/client/updates/manifest 三端取回 HTTP 200，登记公钥 release-20261019 验签通过，1.4.6/build32/filename/size/SHA-256/source_commit 一致；资产匿名 303 登录门（与设计一致）。未做真机覆盖安装验收。旧 stable 指针备份至 backup_path。"
+}
