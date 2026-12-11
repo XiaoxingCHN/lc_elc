@@ -351,40 +351,52 @@ class LabCatalogFetchRequest(models.Model):
 
         official = self._official_item(code, deadline=deadline)
 
-        detail = lcsc_remote.fetch_product_detail(
-            code, timeout=timeout, deadline=deadline)
-        parent_id = detail.get('parentCatalogId')
-        self.write({'parent_catalog_id': parent_id or 0})
-        decision = lcsc_remote.classify_root(
-            parent_id, detail.get('isMro'), self._allowed_roots())
-        if decision == 'non_electronic':
-            self._set('skipped_non_electronic',
-                      '该商品不属于电子元器件，未加入资料库。',
-                      product_id_ext=str(detail.get('productId') or ''))
-            return
-        if decision == 'unknown':
-            self._set('review', '分类无法识别，已跳过抓取，等待人工审核。',
-                      product_id_ext=str(detail.get('productId') or ''))
-            return
-
-        product_id = detail.get('productId')
+        # wmsc 产品接口并不覆盖全部立创商品（例如私有库/新品只存在于中文商城
+        # item.szlcsc.com，如 C19398）。detail 取不到时，若官方 SMT 通道已经有
+        # 完整资料，就按官方事实入库，而不是报「立创未找到」把操作员卡死。
         degraded = False
         try:
-            parsed = lcsc_remote.parse_cn_page(
-                lcsc_remote.fetch_cn_page(product_id, timeout=timeout,
-                                          deadline=deadline),
-                expected=code)
+            detail = lcsc_remote.fetch_product_detail(
+                code, timeout=timeout, deadline=deadline)
         except lcsc_remote.LcscRemoteError as exc:
-            # 中文详情页可能被立创风控验证页拦截。官方 SMT 通道若已经给出
-            # 名称/型号/品牌/封装/库存/价格/参数，就只有分类细分与文档缺失，
-            # 让整条资料失败等于把已经拿到的参数一起丢掉（用户看到的就是
-            # "详情里什么都没有"）。这里按官方事实先入库，如实告知缺什么。
-            if exc.code != 'verification_page' or not official:
+            if exc.code == 'not_found' and official:
+                detail = {}
+                parsed = self._parsed_from_official(
+                    official, code, detail, official.get('product_id'))
+                degraded = True
+            else:
                 raise
-            parsed = self._parsed_from_official(official, code, detail, product_id)
-            degraded = True
-        if official and not degraded:
-            parsed = lcsc_openapi.merge_into_parsed(parsed, official)
+
+        if not degraded:
+            parent_id = detail.get('parentCatalogId')
+            self.write({'parent_catalog_id': parent_id or 0})
+            decision = lcsc_remote.classify_root(
+                parent_id, detail.get('isMro'), self._allowed_roots())
+            if decision == 'non_electronic':
+                self._set('skipped_non_electronic',
+                          '该商品不属于电子元器件，未加入资料库。',
+                          product_id_ext=str(detail.get('productId') or ''))
+                return
+            if decision == 'unknown':
+                self._set('review', '分类无法识别，已跳过抓取，等待人工审核。',
+                          product_id_ext=str(detail.get('productId') or ''))
+                return
+
+            product_id = detail.get('productId')
+            try:
+                parsed = lcsc_remote.parse_cn_page(
+                    lcsc_remote.fetch_cn_page(product_id, timeout=timeout,
+                                              deadline=deadline),
+                    expected=code)
+            except lcsc_remote.LcscRemoteError as exc:
+                # 中文详情页可能被立创风控验证页拦截。官方 SMT 通道若已经给出
+                # 名称/型号/品牌/封装/库存/价格/参数，就按官方事实先入库。
+                if exc.code != 'verification_page' or not official:
+                    raise
+                parsed = self._parsed_from_official(official, code, detail, product_id)
+                degraded = True
+            if official and not degraded:
+                parsed = lcsc_openapi.merge_into_parsed(parsed, official)
         self.write({'product_id_ext': parsed['product_id']})
 
         leaf, root_id, category_name, category_path = self._resolve_category(parsed)
@@ -400,9 +412,8 @@ class LabCatalogFetchRequest(models.Model):
                                                   category_path)
         if changed:
             if degraded:
-                message = ('已按官方接口收录（中文详情页被立创风控拦截：'
-                           '名称/型号/品牌/封装/库存/价格/参数已到位，'
-                           '分类细分与文档暂时缺失）。')
+                message = ('已按官方接口收录（官方接口有完整资料；'
+                           '中文详情页/分类细分与文档暂时缺失）。')
             else:
                 message = '已收录，正在刷新。'
             self._set('done', message, result_item_id=catalog_item.id)
