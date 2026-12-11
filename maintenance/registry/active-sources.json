@@ -1,5 +1,5 @@
 {
   "client": "maintenance/registry/source-client-1.4.7-33-20261211.json",
-  "server": "maintenance/registry/source-server-19.0.2.0.10-20261211.json",
+  "server": "maintenance/registry/source-server-catalog-19.0.2.0.27-20261211.json",
   "eda": "maintenance/registry/source-eda-4.6.0-20261204-r23.json"
 }
