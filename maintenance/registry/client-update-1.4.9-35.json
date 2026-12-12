@@ -1,0 +1,24 @@
+{
+  "version": "1.4.9+35",
+  "build_number": 35,
+  "release_sequence": 35,
+  "channel": "stable",
+  "source_commit": "d594a7ca6faecc4b81198641e01e533ca3bd4abb",
+  "source_manifest": "maintenance/registry/source-client-1.4.9-35-20261212.json",
+  "source_tree_sha256": "bab2afb01375f38d0104bddf99e20d2b997b9b86aba29c86d8cdb07d5a2e98b7",
+  "published_at": "2026-12-12",
+  "backup_path": "/opt/odoo/backups/client-stable-before-1.4.9-35-20261212",
+  "key_id": "release-20261019",
+  "releases": {
+    "windows": {"arch": "x64", "release_id": "windows-1.4.9-build35-20261212", "filename": "LC_ELC-Windows-1.4.9+35-x64.zip", "size": 19091968, "sha256": "56fb75e0edaa3af0462115383d44cf4f328db4df1046c47c34ea46055664cb4e"},
+    "android": {"arch": "universal", "release_id": "android-1.4.9-build35-20261212", "filename": "LC_ELC-Android-1.4.9+35.apk", "size": 108255076, "sha256": "0705786962bff1bf6987d97c85e4fe0252a8db24659c64b6d03cd5094c10e058"},
+    "linux": {"arch": "x64", "release_id": "linux-1.4.9-build35-20261212", "filename": "LC_ELC-Linux-1.4.9+35.tar.gz", "size": 16671969, "sha256": "4049864202277ebdcebe709f2e11c95c33d9ede51c547aaabaf0cc1a125dff30"}
+  },
+  "builds": {
+    "windows": "C:/lcw/client-windows-20261212T202748040992",
+    "android": "local/build/client-android-20261212T202213330142; APK 证书 8b4c2409..ff43 一致",
+    "linux": "WSL ~/lc-linux-build/client-linux-20261212T202218076830"
+  },
+  "tests": "全量 flutter test 614 通过 / 5 跳过 / 0 失败（旧托盘 27 条用例改写为 7 条 Dock 用例）。",
+  "verification": "Odoo 端点三端 HTTP 200，登记公钥 release-20261019 验签通过，1.4.9/build35/source_commit 一致；资产匿名 303。未做真机覆盖安装验收。旧指针备份至 backup_path。"
+}
