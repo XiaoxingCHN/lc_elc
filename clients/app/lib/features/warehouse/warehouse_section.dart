@@ -30,7 +30,7 @@ enum WarehouseSection {
   ///
   /// These four strings are the ones the operator wrote on the sketch. They are NOT all
   /// the same length, and that is the point: the tray boxes size to their label
-  /// (see [WarehouseTrayTab]), so a longer label is a wider box. The old comment
+  /// (the dock tab label), so a longer label simply fills its slot. The old comment
   /// here said "two characters each so four fit a 320 px phone" - that was both
   /// untrue (器件库 was three) and, since the tray was rebuilt, no longer the
   /// binding constraint.
