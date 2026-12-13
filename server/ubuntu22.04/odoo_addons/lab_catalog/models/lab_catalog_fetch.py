@@ -359,7 +359,11 @@ class LabCatalogFetchRequest(models.Model):
             detail = lcsc_remote.fetch_product_detail(
                 code, timeout=timeout, deadline=deadline)
         except lcsc_remote.LcscRemoteError as exc:
-            if exc.code == 'not_found' and official:
+            # wmsc 产品接口从服务器侧网络不稳（常见 SSL UNEXPECTED_EOF / 连接
+            # 失败 / 超时），或该码根本不在 wmsc 里。只要官方 SMT 已经给出完整
+            # 资料，就直接按官方事实入库——不要因为一次网络抖动就重试/排队，
+            # 那会让「立创明明有」的料号既慢又卡在未找到/排队。
+            if official:
                 detail = {}
                 parsed = self._parsed_from_official(
                     official, code, detail, official.get('product_id'))
@@ -389,9 +393,10 @@ class LabCatalogFetchRequest(models.Model):
                                               deadline=deadline),
                     expected=code)
             except lcsc_remote.LcscRemoteError as exc:
-                # 中文详情页可能被立创风控验证页拦截。官方 SMT 通道若已经给出
-                # 名称/型号/品牌/封装/库存/价格/参数，就按官方事实先入库。
-                if exc.code != 'verification_page' or not official:
+                # 中文详情页可能被风控验证页拦截，也可能网络抖动。官方 SMT
+                # 通道若已经给出名称/型号/品牌/封装/库存/价格/参数，就按官方
+                # 事实先入库，不因中文页这一步失败而丢掉已拿到的数据。
+                if not official:
                     raise
                 parsed = self._parsed_from_official(official, code, detail, product_id)
                 degraded = True
