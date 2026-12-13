@@ -8,13 +8,12 @@ import '../warehouse_section.dart';
 /// The four-section DOCK: one translucent glass pill holding four icon+label
 /// tabs, with a fully transparent glass capsule that SLIDES to the selected
 /// tab. This replaces the earlier "four separate outlined boxes with a ring and
-/// a caret" tray - the operator's instruction was 「把四个收归到统一的dock栏」 and
-/// 「不需要这个小三角」, so there is no caret and no per-box ring anywhere here.
+/// a caret" tray (「把四个收归到统一的dock栏」「不需要这个小三角」): there is no
+/// caret and no per-box ring anywhere here.
 ///
 /// Geometry mirrors the approved preview (local/ui-preview): pill max width 420,
 /// 6 px inner padding, 999 corner radius, top icon 26 px over an 11 px label, a
-/// 320 ms slide. Values are implementation choices derived from that preview,
-/// not measurements of a photo.
+/// 320 ms slide.
 
 IconData _iconFor(WarehouseSection section) {
   switch (section) {
@@ -29,7 +28,6 @@ IconData _iconFor(WarehouseSection section) {
   }
 }
 
-/// The dock that replaces the old bottom tray.
 class WarehouseSectionSwitcher extends StatelessWidget {
   const WarehouseSectionSwitcher({
     super.key,
@@ -41,21 +39,17 @@ class WarehouseSectionSwitcher extends StatelessWidget {
   final WarehouseSection value;
   final ValueChanged<WarehouseSection> onChanged;
 
-  /// True centres the dock (phone bottom bar); false pins it to a 420 px
-  /// compact block at the start of the row (the wide-screen top strip).
+  /// True centres the dock (phone bottom bar); false pins it to the start.
   final bool expanded;
 
   static const double maxWidth = 420;
   static const double innerPadding = 6;
-  static const double slideMs = 320;
+  static const int slideMs = 320;
   static const double tabMinHeight = 60;
   static const double iconSize = 26;
 
-  /// Key for one tab (the tappable slot).
   static Key tabKey(WarehouseSection section) =>
       ValueKey<String>('dock-tab-${section.name}');
-
-  /// Key for the sliding highlight capsule.
   static const Key pillKey = ValueKey<String>('dock-pill');
 
   @override
@@ -65,78 +59,85 @@ class WarehouseSectionSwitcher extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-      child: Align(
-        alignment: expanded ? Alignment.center : Alignment.centerLeft,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: maxWidth),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(
-                sigmaX: tokens.blurOverlay,
-                sigmaY: tokens.blurOverlay,
-              ),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(999),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: <Color>[
-                      Colors.white.withValues(alpha: 0.16),
-                      Colors.white.withValues(alpha: 0.06),
+      // Row, NOT Align: Align expands to the biggest allowed size, so inside
+      // Scaffold.bottomNavigationBar (bounded max height = the screen) it grew
+      // to full height and floated the dock mid-screen while squashing the body
+      // to zero. A Row shrink-wraps to the dock's own height.
+      child: Row(
+        mainAxisAlignment:
+            expanded ? MainAxisAlignment.center : MainAxisAlignment.start,
+        children: <Widget>[
+          Flexible(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: maxWidth),
+              child: ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(
+                  sigmaX: tokens.blurOverlay,
+                  sigmaY: tokens.blurOverlay,
+                ),
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: <Color>[Color(0x29FFFFFF), Color(0x0FFFFFFF)],
+                    ),
+                    border: Border.all(color: palette.glassEdge, width: 0.5),
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(
+                        color: palette.glassShadow,
+                        blurRadius: 28,
+                        offset: const Offset(0, 10),
+                      ),
                     ],
                   ),
-                  border: Border.all(color: palette.glassEdge, width: 0.5),
-                  boxShadow: <BoxShadow>[
-                    BoxShadow(
-                      color: palette.glassShadow,
-                      blurRadius: 28,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(innerPadding),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final slot =
-                          constraints.maxWidth / WarehouseSection.values.length;
-                      final index = WarehouseSection.values.indexOf(value);
-                      return Stack(
-                        children: <Widget>[
-                          AnimatedPositioned(
-                            key: pillKey,
-                            duration: const Duration(milliseconds: 320),
-                            curve: Curves.easeOutCubic,
-                            left: slot * index,
-                            top: 0,
-                            bottom: 0,
-                            width: slot,
-                            child: const _DockPill(),
-                          ),
-                          Row(
-                            children: <Widget>[
-                              for (final section in WarehouseSection.values)
-                                Expanded(
-                                  child: _DockTab(
-                                    section: section,
-                                    selected: section == value,
-                                    tokens: tokens,
-                                    onTap: () => onChanged(section),
+                  child: Padding(
+                    padding: const EdgeInsets.all(innerPadding),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final slot = constraints.maxWidth /
+                            WarehouseSection.values.length;
+                        final index =
+                            WarehouseSection.values.indexOf(value);
+                        return Stack(
+                          children: <Widget>[
+                            AnimatedPositioned(
+                              key: pillKey,
+                              duration: const Duration(milliseconds: slideMs),
+                              curve: Curves.easeOutCubic,
+                              left: slot * index,
+                              top: 0,
+                              bottom: 0,
+                              width: slot,
+                              child: const _DockPill(),
+                            ),
+                            Row(
+                              children: <Widget>[
+                                for (final section in WarehouseSection.values)
+                                  Expanded(
+                                    child: _DockTab(
+                                      section: section,
+                                      selected: section == value,
+                                      tokens: tokens,
+                                      onTap: () => onChanged(section),
+                                    ),
                                   ),
-                                ),
-                            ],
-                          ),
-                        ],
-                      );
-                    },
+                              ],
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -208,9 +209,8 @@ class _DockTab extends StatelessWidget {
                   color: selected ? palette.accentInk : palette.textSoft,
                 ),
                 const SizedBox(height: 4),
-                // Exclude the visible short label from semantics: the tab
-                // already announces section.description above, and merging both
-                // would read as "仓位速览 仓位".
+                // Exclude the short visible label from semantics: the tab
+                // already announces section.description above.
                 ExcludeSemantics(
                   child: Text(
                     section.label,
@@ -252,10 +252,7 @@ class WarehouseSectionDropdown extends StatelessWidget {
       child: DropdownButtonFormField<WarehouseSection>(
         initialValue: value,
         isExpanded: true,
-        decoration: const InputDecoration(
-          isDense: true,
-          labelText: '分区',
-        ),
+        decoration: const InputDecoration(isDense: true, labelText: '分区'),
         items: <DropdownMenuItem<WarehouseSection>>[
           for (final section in WarehouseSection.values)
             DropdownMenuItem(
