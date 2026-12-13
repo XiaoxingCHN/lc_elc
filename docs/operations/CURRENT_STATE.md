@@ -11,7 +11,7 @@
 | 数据库 | `LcHardwareHouse` |
 | Odoo | `lab_workflow 19.0.2.0.10`、`lab_team_web 19.0.1.3.8`、`lab_eda 19.0.1.0.6`、`lab_catalog 19.0.2.0.27`，全部 installed |
 | 网关 | `/var/lib/lc-elc-bore/releases/p3-public-20261203-v1`，148 个精确 `location =`（新增 `/lab/api/eda/plugin/latest`，仅 GET/HEAD） |
-| 客户端 stable | `1.4.9+35`（三端，2026-12-12 发布） |
+| 客户端 stable | `1.4.10+36`（三端，2026-12-13 发布） |
 
 最近两次升级都在 2026-12-03，均退出码 0、0 条 ERROR/CRITICAL/Traceback、`odoo.service`
 active、`/web/login` 200：`lab_team_web` 19.0.1.3.7 → 19.0.1.3.8（修器件详情页 500），
@@ -23,11 +23,11 @@ active、`/web/login` 200：`lab_team_web` 19.0.1.3.7 → 19.0.1.3.8（修器件
 
 | 平台 | 大小 | SHA-256 前 8 位 |
 |---|---|---|
-| Windows | 19,091,968 B | `56fb75e0` |
-| Android | 108,255,076 B | `07057869` |
-| Linux | 16,671,969 B | `40498642` |
+| Windows | 19,092,098 B | `27b85ec2` |
+| Android | 108,255,072 B | `d1da6e5e` |
+| Linux | 16,672,494 B | `b78f6fab` |
 
-Android versionCode 35 / versionName 1.4.9 / minSdk 24 / targetSdk 36，
+Android versionCode 36 / versionName 1.4.10 / minSdk 24 / targetSdk 36，
 签名证书 SHA-256 `8b4c2409…ff43`（自 1.4.0+26 起未变）。
 三端 `flutter test` 563 通过 / 5 跳过。公网三份签名清单已独立验签。
 
@@ -70,7 +70,7 @@ Chromium 里白底浅灰字）。4.5.3 把「需求总数」改为包含无 C �
 
 - 新增待入库状态「已录入」：制袋后「确定录入系统」→ 袋进入个人持有、**库存仍为 0**（只有归属记录）；
   入库数量默认初始、可改、可多于初始；消耗按 `初始−实际` 记为个人消耗。
-- **客户端（三端）已发布 1.4.9+35**（2026-12-12）：底部导航改为**统一玻璃 Dock**（图标+标签、滑动透明高亮片、去掉旧分体框/描边圈/小三角）—— 此前只做在审核预览、未落 App，本次真正落地。三端构建+Ed25519 签名+推送+端点验签；APK 证书一致。全量 flutter test 614/5/0。真机覆盖安装未验收。
+- **客户端（三端）已发布 1.4.10+36**（2026-12-13）：修 UIDock 撑满底栏（`Align`→`Row`+`Flexible`），现在 Dock 贴底、正文正常显示；Dock 本体沿用 1.4.9 的统一玻璃胶囊+滑动高亮片。三端构建+Ed25519 签名+推送+端点验签；APK 证书一致。全量 flutter test 614/5/0。真机覆盖安装未验收。
 - 源码尚未 commit/push，server/client 快照 manifest 仍未重登记（`repo_check` frozen-source 会失配）。
 - 交接与证据见 `maintenance/handoffs/2026-12-10-bag-entry-holding.md`。
 
