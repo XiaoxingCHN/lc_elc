@@ -351,27 +351,23 @@ class LabCatalogFetchRequest(models.Model):
 
         official = self._official_item(code, deadline=deadline)
 
-        # wmsc 产品接口并不覆盖全部立创商品（例如私有库/新品只存在于中文商城
-        # item.szlcsc.com，如 C19398）。detail 取不到时，若官方 SMT 通道已经有
-        # 完整资料，就按官方事实入库，而不是报「立创未找到」把操作员卡死。
+        # SMT 优先：官方接口（lcsc_openapi SMT）是本项目的主数据源。它一旦给出
+        # 这件器件的完整资料（名称/型号/品牌/封装/参数/价格/库存），就直接用，
+        # 完全不去碰 wmsc —— 快（亚秒级），且不受 wmsc 从服务器侧的网络抖动
+        # （SSL UNEXPECTED_EOF / 连接失败）拖累。代价：这一条拿不到中文详情页
+        # 的数据手册/图片/分类细分（degraded 消息会如实说明）。
+        #
+        # 官方接口没有（未配置密钥、限流、该码不在 SMT 目录）时才退回 wmsc 详情
+        # + 中文页解析；分类根白名单在下方 _resolve_category 之后仍然把关，
+        # 非电子元器件依旧会被 skipped_non_electronic 挡掉。
         degraded = False
-        try:
+        if official:
+            parsed = self._parsed_from_official(
+                official, code, {}, official.get('product_id'))
+            degraded = True
+        else:
             detail = lcsc_remote.fetch_product_detail(
                 code, timeout=timeout, deadline=deadline)
-        except lcsc_remote.LcscRemoteError as exc:
-            # wmsc 产品接口从服务器侧网络不稳（常见 SSL UNEXPECTED_EOF / 连接
-            # 失败 / 超时），或该码根本不在 wmsc 里。只要官方 SMT 已经给出完整
-            # 资料，就直接按官方事实入库——不要因为一次网络抖动就重试/排队，
-            # 那会让「立创明明有」的料号既慢又卡在未找到/排队。
-            if official:
-                detail = {}
-                parsed = self._parsed_from_official(
-                    official, code, detail, official.get('product_id'))
-                degraded = True
-            else:
-                raise
-
-        if not degraded:
             parent_id = detail.get('parentCatalogId')
             self.write({'parent_catalog_id': parent_id or 0})
             decision = lcsc_remote.classify_root(
@@ -385,23 +381,11 @@ class LabCatalogFetchRequest(models.Model):
                 self._set('review', '分类无法识别，已跳过抓取，等待人工审核。',
                           product_id_ext=str(detail.get('productId') or ''))
                 return
-
             product_id = detail.get('productId')
-            try:
-                parsed = lcsc_remote.parse_cn_page(
-                    lcsc_remote.fetch_cn_page(product_id, timeout=timeout,
-                                              deadline=deadline),
-                    expected=code)
-            except lcsc_remote.LcscRemoteError as exc:
-                # 中文详情页可能被风控验证页拦截，也可能网络抖动。官方 SMT
-                # 通道若已经给出名称/型号/品牌/封装/库存/价格/参数，就按官方
-                # 事实先入库，不因中文页这一步失败而丢掉已拿到的数据。
-                if not official:
-                    raise
-                parsed = self._parsed_from_official(official, code, detail, product_id)
-                degraded = True
-            if official and not degraded:
-                parsed = lcsc_openapi.merge_into_parsed(parsed, official)
+            parsed = lcsc_remote.parse_cn_page(
+                lcsc_remote.fetch_cn_page(product_id, timeout=timeout,
+                                          deadline=deadline),
+                expected=code)
         self.write({'product_id_ext': parsed['product_id']})
 
         leaf, root_id, category_name, category_path = self._resolve_category(parsed)
