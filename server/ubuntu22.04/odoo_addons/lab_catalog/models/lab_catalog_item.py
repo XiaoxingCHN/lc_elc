@@ -92,6 +92,10 @@ class LabCatalogItem(models.Model):
     has_datasheet = fields.Boolean(string='有手册', index=True, default=False)
     doc_files_json = fields.Text(string='全部文档 (JSON)')
 
+    # SMT 优先收录时暂缺图片/手册 → 置位，由后台 cron 用 wmsc 中文页非阻塞补齐。
+    lab_enrich_pending = fields.Boolean(string='待后台补全', index=True, default=False)
+    lab_enrich_attempts = fields.Integer(string='后台补全尝试', default=0)
+
     param_ids = fields.One2many('lab.catalog.param', 'item_id', string='参数')
     param_count = fields.Integer(string='参数个数', default=0)
 

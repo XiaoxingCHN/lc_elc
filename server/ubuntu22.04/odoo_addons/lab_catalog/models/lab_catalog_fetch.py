@@ -399,6 +399,11 @@ class LabCatalogFetchRequest(models.Model):
 
         catalog_item, changed = self._upsert_item(parsed, leaf, category_name,
                                                   category_path)
+        # SMT 优先让料号立即可用；图片/手册若缺，标记为待后台补全，
+        # 由独立的 cron 稍后用 wmsc 中文页非阻塞补齐（不影响这次 done）。
+        if degraded and (not catalog_item.image_url
+                         or not catalog_item.datasheet_url):
+            catalog_item.sudo().write({'lab_enrich_pending': True})
         if changed:
             if degraded:
                 message = ('已按官方接口收录（官方接口有完整资料；'
@@ -666,6 +671,56 @@ class LabCatalogFetchRequest(models.Model):
             ])
         self._enrich_stub_templates(code)
         return item, True
+
+    # ------------------------------------------------------- background enrich
+    @api.model
+    def _lab_enrich_degraded(self, limit=5):
+        """后台用 wmsc 中文页给 SMT 优先收录、暂缺图片/手册的条目补全。
+
+        非阻塞：SMT 已经让料号立即可用，这里只是稍后把图片/数据手册/文档补上。
+        失败的条目累计尝试次数，到上限就不再自动重试（留待手动刷新）。
+        """
+        items = self.env['lab.catalog.item'].sudo().search(
+            [('lab_enrich_pending', '=', True), ('catalog_code', '!=', False)],
+            limit=max(1, int(limit or 1)), order='lab_enrich_attempts asc, id asc')
+        for item in items:
+            self._lab_enrich_one(item)
+        return len(items)
+
+    @api.model
+    def _lab_enrich_one(self, item):
+        code = lcsc_remote.normalize_catalog_code(item.catalog_code)
+        if not code:
+            item.write({'lab_enrich_pending': False})
+            return
+        try:
+            deadline = time.monotonic() + lcsc_remote.TIMEOUT
+            detail = lcsc_remote.fetch_product_detail(
+                code, timeout=lcsc_remote.TIMEOUT, deadline=deadline)
+            parsed = lcsc_remote.parse_cn_page(
+                lcsc_remote.fetch_cn_page(detail.get('productId'),
+                                          timeout=lcsc_remote.TIMEOUT,
+                                          deadline=deadline),
+                expected=code)
+        except Exception:                       # 网络抖动/风控/该码不在 wmsc
+            attempts = (item.lab_enrich_attempts or 0) + 1
+            item.write({'lab_enrich_attempts': attempts,
+                        'lab_enrich_pending': attempts < 5})
+            return
+        vals = {}
+        image = _pick_url(parsed.get('image_url'))
+        if image and not item.image_url:
+            vals.update(image_url=image, has_image=True)
+        files, datasheet = _flatten_files(parsed.get('files'))
+        if datasheet and not item.datasheet_url:
+            vals.update(datasheet_url=datasheet, has_datasheet=True)
+        if files and not item.doc_files_json:
+            vals['doc_files_json'] = json.dumps(files, ensure_ascii=False)
+        changed = bool(vals)
+        vals.update(lab_enrich_pending=False, lab_enrich_attempts=0)
+        item.write(vals)
+        if changed:
+            self.env['lab.catalog.item']._revision('catalog', bump=True)
 
     @api.model
     def _enrich_stub_templates(self, code):
