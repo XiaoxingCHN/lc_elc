@@ -1,6 +1,12 @@
 # 两阶段入库实现与验收
 
 > 此页记录 2026-10-19 候选实现。后续客户端已采用先选择或扫码确定库位、再连续扫码上架的流程。现行入口见[客户端开发](CLIENT.md)。
+>
+> **2026-12-10 后续扩展**：新增 `entered`（已录入/个人持有）状态与
+> `POST /lab/api/inventory/pending/enter`；待入库列表的 `state` 同时支持 `open`（待入库+已录入）
+> 与 `entered`。已录入不写库存（只有归属记录），入库数量允许大于初始，只有 `entered` 状态入库
+> 才按 `max(0, 初始 − 实际)` 记个人消耗。设计与验收见
+> [个人持有交接](../../maintenance/handoffs/2026-12-10-bag-entry-holding.md)。
 
 日期：2026-10-19。开发候选源：客户端 **1.1.0+3**、lab_workflow **19.0.1.1.0**。现成客户端包及已记录生产模块仍是归档版本，本轮没有发布或部署。
 
@@ -33,9 +39,10 @@
 
 | 路由后缀（前缀 /lab/api/inventory） | 请求 | 返回 data |
 |---|---|---|
-| /pending/list | 可选 cursor（递减整数 ID）、query、state（`pending` / `done` / `cancelled` / `all`） | records、下一页 cursor、过滤后的 total；每页最多 100 项。不传 state 时保持旧行为（不按状态过滤）；Web 默认传 pending |
+| /pending/list | 可选 cursor（递减整数 ID）、query、state（`pending` / `entered` / `done` / `cancelled` / `open` / `all`；`open` = `pending` + `entered`） | records、下一页 cursor、过滤后的 total；每页最多 100 项。不传 state 时保持旧行为（不按状态过滤）；Web 与客户端默认传 `open` |
 | /pending/create | request_key、quantity、count；item_key 与可选 product_template_id，或 material | records；每袋独立 ID 和码，同请求回放原结果 |
 | /pending/update | pending_id、action=select 与 selected 布尔值；或 action=cancel | record |
+| /pending/enter | pending_id、request_key | record；进入「已录入」（个人持有），**不创建库存移动**；已是 `entered` 时幂等返回且不覆盖 `entered_at`；`done`/`cancelled` 拒绝 |
 | /pending/resolve | raw 袋码 | record、recommendations；历史正式袋返回 bag |
 | /pending/confirm | request_key、pending_id、quantity、location_id | record、库存业务结果与 revision；重复确认返回原正式袋关联 |
 

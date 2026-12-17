@@ -107,7 +107,7 @@ ODOO_REV="${ODOO_REV:-}"
 #   SERVER_DEPS_DIR = <project>/lc_elc/dependencies/server
 #   ../..           = <project>/lc_elc
 PROJECT_LC_ELC_DIR="$(cd -- "${SERVER_DEPS_DIR}/../.." && pwd)"
-CRAWLER_REQ="${CRAWLER_REQ:-${PROJECT_LC_ELC_DIR}/server/ubuntu22.04/crawler/requirements.txt}"
+CRAWLER_REQ="${CRAWLER_REQ:-${PROJECT_LC_ELC_DIR}/deploy/ubuntu22.04/crawler/requirements.txt}"
 
 APT_PKG_LIST="${APT_PKG_LIST:-${SERVER_DEPS_DIR}/apt_packages.list}"
 

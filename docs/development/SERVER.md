@@ -11,7 +11,7 @@
 新建隔离Odoo/PostgreSQL测试库，绝不能把默认生产库用于自动测试。模块测试从lab_workflow/tests和tox.ini入口查起；纯Python标签/追溯逻辑可在离线工具环境验证，真实ORM测试必须在Odoo内运行。tools/pdf_selfcheck.py验证PDF逻辑，check_barcode_rendering.py验证实际ReportLab位图backend。
 
 ```sh
-python3 server/ubuntu22.04/tools/check_barcode_rendering.py
+python3 deploy/ubuntu22.04/tools/check_barcode_rendering.py
 # 真实模块测试示意，必须给测试配置和隔离DB：
 <测试venv>/bin/python3 <odoo源>/odoo-bin -c <测试配置> -d <隔离库> --test-enable -i lab_workflow --stop-after-init --no-http
 ```

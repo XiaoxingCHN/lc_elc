@@ -28,7 +28,11 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Here = $PSScriptRoot
-if (-not $Project) { $Project = Join-Path $Here '..\clients\app' }
+if (-not $Project) {
+    $Registry = Get-Content -Raw -LiteralPath (Join-Path $Here '../maintenance/registry/components.json') | ConvertFrom-Json
+    $Client = $Registry.components | Where-Object id -eq 'client'
+    $Project = Join-Path (Split-Path -Parent $Here) $Client.source_root
+}
 if (-not $PubCache) { $PubCache = Join-Path $Here 'pub-cache-windows' }
 
 $Project = (Resolve-Path $Project).Path

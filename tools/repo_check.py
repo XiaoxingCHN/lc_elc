@@ -1,6 +1,7 @@
 """Offline source, registry, link and Git credential-boundary checks."""
 import argparse,ast,hashlib,json,re,subprocess,urllib.parse
 from pathlib import Path
+from project_paths import source_root
 ROOT=Path(__file__).resolve().parents[1]
 def rawsha(p):
  h=hashlib.sha256()
@@ -51,7 +52,7 @@ def main():
    try:ast.parse(text,filename=name)
    except SyntaxError as e:errors.append({'check':'python-syntax','path':name,'line':e.lineno})
  for module in ['lab_inventory','lab_catalog','lab_workflow']:
-  base=ROOT/'server/ubuntu22.04/odoo_addons'/module
+  base=source_root(ROOT,'odoo')/module
   try:
    m=ast.literal_eval((base/'__manifest__.py').read_text(encoding='utf-8-sig'));check('odoo-manifest:'+module,all((base/x).is_file() for x in m.get('data',[])),m['version'])
   except Exception as e:errors.append({'check':'odoo-manifest','path':module,'error':str(e)})
@@ -75,7 +76,7 @@ def main():
     diff.append(name)
   check('frozen-source:'+m['component'],not diff,diff[:20] if diff else m['file_count'])
  docs=[ROOT/'README.md',ROOT/'CONTRIBUTING.md']+list((ROOT/'docs').rglob('*.md'))
- for d in ['clients/README.md','clients/app/README.md','clients/windows/README.md','clients/android/README.md','clients/linux/README.md','server/README.md','plugins/README.md','dependencies/README.md','services/lcsc/README.md','data/README.md','archive/README.md','releases/README.md']:docs.append(ROOT/d)
+ for d in ['src/README.md','src/flutter/README.md','src/jlc-eda/README.md','deploy/README.md','dependencies/README.md','data/README.md','archive/README.md','releases/README.md']:docs.append(ROOT/d)
  for doc in docs:
   if not doc.exists():errors.append({'check':'required-doc','path':str(doc.relative_to(ROOT))});continue
   for target in re.findall(r'!?\[[^\]]*\]\(([^)]+)\)',doc.read_text(encoding='utf-8-sig')):
@@ -103,8 +104,9 @@ def main():
   # 1) A stylesheet must not reference a custom property it never defines.
   #    An undefined var() makes the browser drop the whole declaration, so the
   #    element silently loses its background instead of falling back.
-  for css_rel in ['server/ubuntu22.04/odoo_addons/lab_team_web/static/src/css/team.css',
-                  'plugins/jlc-eda/src/iframe/app.css']:
+  styles = [source_root(ROOT,'odoo')/'lab_team_web/static/src/css/team.css',
+            source_root(ROOT,'eda')/'src/iframe/app.css']
+  for css_rel in styles:
    css_path=ROOT/css_rel
    if not css_path.is_file():continue
    css=css_path.read_text(encoding='utf-8-sig')
@@ -115,8 +117,7 @@ def main():
    check('design-css-vars-defined:'+Path(css_rel).name,not undefined,undefined[:20] if undefined else len(defined))
   # 2) The accent fill must never carry white text (1.18:1 on the lime).
   if accent_fill and on_accent:
-   for css_rel in ['server/ubuntu22.04/odoo_addons/lab_team_web/static/src/css/team.css',
-                   'plugins/jlc-eda/src/iframe/app.css']:
+   for css_rel in styles:
     css_path=ROOT/css_rel
     if not css_path.is_file():continue
     css=css_path.read_text(encoding='utf-8-sig')

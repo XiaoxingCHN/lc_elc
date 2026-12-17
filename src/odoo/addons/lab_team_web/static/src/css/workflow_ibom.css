@@ -1,0 +1,753 @@
+/* ==========================================================================
+ * 2D 交互式 BOM（iBOM）查看器与上传预览样式
+ * --------------------------------------------------------------------------
+ * 严格遵守 docs/design/tokens.json 与 PRINCIPLES.md：
+ *   * 所有选择器以 body.lc-body 开头；
+ *   * 仅引用 team.css 已定义的自定义属性；
+ *   * --lime 仅作填充并配 --on-lime 深色文字，--lime-ink 用于文字/描边；
+ *   * 弹层与遮罩使用高不透明度底色（>= 90%）保证可读性；
+ *   * 320–2560px 无横向溢出。
+ * ========================================================================== */
+
+body.lc-body .lc-proj-board-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+body.lc-body .lc-proj-board-actions .lc-btn {
+  flex: 1 1 130px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+body.lc-body .lc-proj-ibom[data-ready="1"] {
+  border-style: solid;
+  border-color: rgba(201, 255, 63, 0.35);
+  background: var(--lime-soft);
+  color: var(--lime-ink);
+}
+
+/* --------------------------------------------------------------------------
+   模态容器与高不透明弹层
+   -------------------------------------------------------------------------- */
+body.lc-body .lc-ibom-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 420;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(7, 8, 9, 0.88);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+body.lc-body .lc-ibom-upload-modal {
+  align-items: center;
+}
+
+body.lc-body .lc-ibom-upload-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(640px, 100%);
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding: 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--lc-radius-lg);
+  background: rgba(17, 20, 24, 0.96);
+  color: var(--text);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+}
+
+body.lc-body .lc-ibom-upload-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+body.lc-body .lc-ibom-upload-title-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+body.lc-body .lc-ibom-upload-title-wrap h2 {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+body.lc-body .lc-ibom-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px 16px;
+  border: 2px dashed var(--line-strong);
+  border-radius: var(--lc-radius);
+  background: rgba(22, 26, 32, 0.92);
+  text-align: center;
+  transition: border-color 0.2s var(--lc-ease), background 0.2s var(--lc-ease);
+}
+
+body.lc-body .lc-ibom-dropzone.is-dragover {
+  border-color: var(--lime-ink);
+  background: var(--lime-soft);
+}
+
+body.lc-body .lc-ibom-upload-error {
+  padding: 10px 12px;
+  border: 1px solid var(--red);
+  border-radius: var(--lc-radius);
+  background: rgba(255, 75, 62, 0.14);
+  color: var(--text);
+  font-size: 13px;
+}
+
+body.lc-body .lc-ibom-upload-warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--gold);
+  border-radius: var(--lc-radius);
+  background: rgba(217, 180, 106, 0.14);
+  color: var(--text);
+  font-size: 13px;
+}
+
+body.lc-body .lc-ibom-upload-preview {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--lc-radius);
+  background: var(--panel-2);
+}
+
+/* --------------------------------------------------------------------------
+   2D 查看器全屏外壳
+   -------------------------------------------------------------------------- */
+body.lc-body .lc-ibom-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--lc-wrap);
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--lc-radius-lg);
+  background: rgba(17, 20, 24, 0.96);
+  color: var(--text);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+}
+
+body.lc-body .lc-ibom-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(22, 26, 32, 0.96);
+}
+
+body.lc-body .lc-ibom-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+body.lc-body .lc-ibom-title {
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+body.lc-body .lc-ibom-meta {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+body.lc-body .lc-ibom-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+body.lc-body .lc-ibom-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--lc-radius);
+  background: var(--bg-soft);
+}
+
+body.lc-body .lc-ibom-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+body.lc-body .lc-ibom-seg-btn:hover {
+  color: var(--lime-ink);
+  background: var(--lime-soft);
+}
+
+body.lc-body .lc-ibom-seg-btn.is-active,
+body.lc-body .lc-ibom-seg-btn[aria-pressed="true"] {
+  background: var(--lime);
+  color: var(--on-lime);
+}
+
+body.lc-body .lc-ibom-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--lc-radius);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+body.lc-body .lc-ibom-tool-btn[aria-pressed="true"] {
+  border-color: rgba(201, 255, 63, 0.55);
+  background: var(--lime-soft);
+  color: var(--lime-ink);
+}
+
+/* --------------------------------------------------------------------------
+   三栏主工作区（BOM 列表 | 2D Canvas | 实时库存详情）
+   -------------------------------------------------------------------------- */
+body.lc-body .lc-ibom-workspace {
+  display: grid;
+  grid-template-columns: clamp(300px, 28vw, 410px) minmax(0, 1fr) clamp(280px, 23vw, 350px);
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+body.lc-body .lc-ibom-bom-pane,
+body.lc-body .lc-ibom-inspector {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--panel);
+}
+
+body.lc-body .lc-ibom-bom-pane {
+  border-right: 1px solid var(--line);
+}
+
+body.lc-body .lc-ibom-inspector {
+  border-left: 1px solid var(--line);
+  overflow-y: auto;
+}
+
+body.lc-body .lc-ibom-pane-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-soft);
+}
+
+body.lc-body .lc-ibom-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+body.lc-body .lc-ibom-search {
+  flex: 1 1 160px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--lc-radius);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+}
+
+body.lc-body .lc-ibom-progress-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+body.lc-body .lc-ibom-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+body.lc-body .lc-ibom-progress-track {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--panel-2);
+}
+
+body.lc-body .lc-ibom-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--lime);
+  transition: width 0.2s var(--lc-ease);
+}
+
+body.lc-body .lc-ibom-bom-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+body.lc-body .lc-ibom-bom-group {
+  border: 1px solid var(--line);
+  border-radius: var(--lc-radius);
+  background: var(--panel-2);
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+body.lc-body .lc-ibom-bom-group.is-selected {
+  border-color: var(--lime-ink);
+  background: var(--lime-soft);
+}
+
+body.lc-body .lc-ibom-bom-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+body.lc-body .lc-ibom-checks {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+body.lc-body .lc-ibom-check-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 34px;
+  min-height: 36px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg-soft);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+body.lc-body .lc-ibom-check-label input {
+  margin: 0;
+  accent-color: var(--lime);
+}
+
+body.lc-body .lc-ibom-check-label.is-checked {
+  border-color: rgba(127, 231, 176, 0.55);
+  color: var(--success);
+}
+
+body.lc-body .lc-ibom-bom-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+body.lc-body .lc-ibom-bom-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+body.lc-body .lc-ibom-bom-val {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+body.lc-body .lc-ibom-bom-qty {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--lime-ink);
+  flex-shrink: 0;
+}
+
+body.lc-body .lc-ibom-bom-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+body.lc-body .lc-ibom-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+body.lc-body .lc-ibom-pill[data-tone="success"] {
+  border-color: rgba(127, 231, 176, 0.45);
+  color: var(--success);
+}
+
+body.lc-body .lc-ibom-pill[data-tone="danger"] {
+  border-color: rgba(255, 75, 62, 0.55);
+  color: var(--red);
+}
+
+body.lc-body .lc-ibom-pill[data-tone="warning"] {
+  border-color: rgba(217, 180, 106, 0.55);
+  color: var(--gold);
+}
+
+body.lc-body .lc-ibom-pill[data-tone="accent"] {
+  border-color: rgba(201, 255, 63, 0.5);
+  color: var(--lime-ink);
+}
+
+body.lc-body .lc-ibom-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+body.lc-body .lc-ibom-des-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 10px 10px;
+  border-top: 1px solid var(--line);
+}
+
+body.lc-body .lc-ibom-des-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: var(--bg-soft);
+  cursor: pointer;
+}
+
+body.lc-body .lc-ibom-des-item.is-selected {
+  outline: 1px solid var(--lime-ink);
+  background: var(--lime-soft);
+}
+
+body.lc-body .lc-ibom-des-name {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* --------------------------------------------------------------------------
+   2D 画布区
+   -------------------------------------------------------------------------- */
+body.lc-body .lc-ibom-stage {
+  position: relative;
+  min-width: 0;
+  min-height: 280px;
+  overflow: hidden;
+  background: var(--bg);
+  touch-action: none;
+}
+
+body.lc-body .lc-ibom-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+body.lc-body .lc-ibom-canvas.is-dragging {
+  cursor: grabbing;
+}
+
+body.lc-body .lc-ibom-hud {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: calc(100% - 20px);
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--lc-radius);
+  background: rgba(17, 20, 24, 0.92);
+  color: var(--text-soft);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+body.lc-body .lc-ibom-legend {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--lc-radius);
+  background: rgba(17, 20, 24, 0.92);
+  color: var(--muted);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+body.lc-body .lc-ibom-swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+/* --------------------------------------------------------------------------
+   右侧实时库存详情面板
+   -------------------------------------------------------------------------- */
+body.lc-body .lc-ibom-inspector-head {
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-soft);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+body.lc-body .lc-ibom-inspector-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+}
+
+body.lc-body .lc-ibom-inv-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--lc-radius);
+  background: var(--panel-2);
+}
+
+body.lc-body .lc-ibom-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+body.lc-body .lc-ibom-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-soft);
+}
+
+body.lc-body .lc-ibom-kpi-label {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+body.lc-body .lc-ibom-kpi-val {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+body.lc-body .lc-ibom-bags {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+body.lc-body .lc-ibom-bag-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-soft);
+  font-size: 12px;
+}
+
+body.lc-body .lc-ibom-bag-link {
+  color: var(--lime-ink);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+body.lc-body .lc-ibom-bag-link:hover {
+  text-decoration: underline;
+}
+
+/* --------------------------------------------------------------------------
+   响应式断点：中屏两栏 / 窄屏（<=900px）上下堆叠，零横向溢出
+   -------------------------------------------------------------------------- */
+@media (max-width: 1199px) {
+  body.lc-body .lc-ibom-workspace {
+    grid-template-columns: clamp(280px, 36vw, 360px) minmax(0, 1fr);
+    grid-template-rows: minmax(280px, 1fr) auto;
+  }
+
+  body.lc-body .lc-ibom-bom-pane {
+    grid-row: 1 / 3;
+  }
+
+  body.lc-body .lc-ibom-inspector {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    max-height: 260px;
+  }
+}
+
+@media (max-width: 900px) {
+  body.lc-body .lc-ibom-modal {
+    padding: 0;
+  }
+
+  body.lc-body .lc-ibom-shell {
+    border-radius: 0;
+    border: 0;
+    overflow-y: auto;
+  }
+
+  body.lc-body .lc-ibom-workspace {
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+    flex: 0 0 auto;
+  }
+
+  body.lc-body .lc-ibom-stage {
+    order: 1;
+    height: 300px;
+    min-height: 260px;
+    flex: 0 0 auto;
+  }
+
+  body.lc-body .lc-ibom-inspector {
+    order: 2;
+    max-height: none;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    overflow: visible;
+  }
+
+  body.lc-body .lc-ibom-bom-pane {
+    order: 3;
+    border-right: 0;
+    overflow: visible;
+  }
+
+  body.lc-body .lc-ibom-bom-list {
+    overflow: visible;
+  }
+
+  body.lc-body .lc-ibom-legend {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  body.lc-body .lc-ibom-seg-btn,
+  body.lc-body .lc-ibom-tool-btn,
+  body.lc-body .lc-ibom-check-label,
+  body.lc-body .lc-ibom-expand-btn {
+    min-height: 44px;
+  }
+
+  body.lc-body .lc-ibom-topbar {
+    padding: 8px 10px;
+  }
+
+  body.lc-body .lc-ibom-upload-dialog {
+    padding: 14px;
+  }
+}
+
+@media (any-pointer: coarse) {
+  body.lc-body .lc-ibom-seg-btn,
+  body.lc-body .lc-ibom-tool-btn,
+  body.lc-body .lc-ibom-check-label,
+  body.lc-body .lc-ibom-expand-btn {
+    min-height: 44px;
+  }
+}

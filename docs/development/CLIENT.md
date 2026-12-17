@@ -1,28 +1,45 @@
 # 客户端开发与环境恢复
 
-当前共享源码与本机成品为 `1.4.4+30`，stable 状态见[当前状态](../operations/CURRENT_STATE.md)。仓位树只在仓位速览请求 `with_tree`，普通作业的库位选择器仍读取内部库位。
+当前共享源码与本机成品为 `1.4.10+36`，stable 状态见[当前状态](../operations/CURRENT_STATE.md)。
+仓位树只在仓位速览请求 `with_tree`，普通作业的库位选择器仍读取内部库位。
 
 ## 改哪里
 
-lib/features/warehouse是登录后的四个分区（库存速览/仓位速览/器件库/库存管理）与外壳；lib/features/unified是统一器件展示、详情和收/领/还/标签；lib/services/lab_api_client.dart是业务API；odoo_client.dart是登录和HTTP会话；login_memory_store.dart/secret_backend.dart是安全登录；providers/auth_provider.dart负责状态；routes负责返回/离线访问边界。修改共享源码同时考虑三端行为。
+`lib/features/warehouse/` 是登录后的四格外壳（**库存概览 / 器件库 / 仓位 / 项目**）与仓位页面；
+`lib/features/unified/` 是统一器件展示、详情、待入库/收/领/还/标签等作业；
+`lib/services/lab_api_client.dart` 是业务 API；`odoo_client.dart` 是登录和 HTTP 会话；
+`login_memory_store.dart` / `secret_backend.dart` 是安全登录；`providers/auth_provider.dart`
+负责状态；`routes` 负责返回/离线访问边界。修改共享源码同时考虑三端行为。
 
 ## 登录后的分区外壳
 
-登录落点是 `/stock`（库存速览），不是器件库。四个分区由 `StatefulShellRoute.indexedStack` 承载，各自保留页面栈：
+登录落点是 `/stock`（库存概览），不是器件库。四格由 `StatefulShellRoute.indexedStack` 承载，
+各自保留页面栈，顺序固定：
 
 | 分区 | 根路径 | 页面 |
 |---|---|---|
-| 库存速览 | `/stock` | 器件数 / 有库存数 / 仓位数 / 实物袋 / 在库数量 + 仓位分布 + 有库存器件 |
-| 仓位速览 | `/stock/locations` | 库位树、库码或路径搜索，以及管理员创建和调整上级。`/stock/locations/:id` 打开实物袋列表 |
-| 器件库 | `/catalog` | 原 `UnifiedCatalogScreen`，未改动 |
-| 库存管理 | `/stock/manage` | 入库 / 领料 / 归还 / 标签打印 / 历史追溯 五个入口 |
+| 库存概览 | `/stock` | 器件数 / 有库存数 / 仓位数 / 实物袋 / 在库数量 + 仓位分布 + 有库存器件；统计行 3+2 均衡 |
+| 器件库 | `/catalog` | 原 `UnifiedCatalogScreen`；应用栏「库存操作」面板收纳六个作业入口（入库 / 领料 / 货架拣货 / 归还 / 标签打印 / 历史追溯） |
+| 仓位 | `/stock/locations` | 库位树、库码或路径搜索，以及管理员创建和调整上级；`/stock/locations/:id` 打开实物袋列表 |
+| 项目 | `/stock/projects` | 当前为占位页，显示「项目功能开发中」，待嘉立创交互式 BOM 落地 |
 
-- 切换用 `GlassSegmentedControl`：**宽度 ≥900 放顶部，窄屏放底部**；200% 文本时换成下拉（阈值与入库页步骤切换一致）。
-- 作业页（`/receipt`、`/receipt/prepare`、`/issue`、`/pick`、`/return`、`/labels`、`/history`）**仍在根级、全屏 push**，不属于任何分区，深链、扫码 intent 与返回栈不变。库存管理页只是入口。
+- **不单独设「作业」页签**；原「库存管理」入口已移除，六个作业入口收进器件库应用栏的「库存操作」面板。
+- 切换使用统一玻璃 Dock，图标在上、标签在下，选中高亮片随分区滑动。窄屏底部居中；本地候选在 Windows / Linux 窗口宽度 ≥900 逻辑像素时将顶部 Dock 铺满内容宽度，四项等宽。安卓宽屏沿用顶部紧凑布局。大字号下，宽桌面窗口和窄屏使用下拉切换。
+- 作业页（`/receipt`、`/receipt/prepare`、`/issue`、`/pick`、`/return`、`/labels`、`/history`）**仍在根级、全屏 push**，不属于任何分区，深链、扫码 intent 与返回栈不变。
+- 再次点击当前分区（如「仓位」）返回该分区根列表，不保留深处的库位内容页。
+- 用户提供的参考图只是示意图，不是尺寸规范；不要从参考图量尺寸或写成实测依据。
 - `/pick`（货架拣货）对接 `/lab/api/picks/*`：列表只取本人拣货单（`mine: true`），扫袋匹配后必须显式点「确认拣货」才执行真实库存移动；取消只释放 2 小时软预占、不改库存。结果未知时不自动重试，保留同一 `request_key` 由操作员手动重试，服务端回放原结果。
 - `/home`、`/products`、`/products/:id` 仍重定向到 `/catalog`：这些旧链接的意思是「给我看器件」，不是「给我看汇总」。
 - 数字来源：器件数/有库存数取 `/catalog/search` 的 `total`（一次不带 `stock_only`、一次带）；仓位数与在库数量取 `locations(with_stats:1)` 的 `stock.quant` 合计。客户端不自己累加一页数据来冒充总数。
 - 仓位速览读取 `locations(with_stats: true, with_tree: true)`，单节点统计只算本库位，视图祖先用于分组。内容页使用 `/lab/api/inventory/bags`，按 `location_id` 查该分支及子仓位，通过 `next_cursor` 分页，服务端 `limit` 上限为 100。详情和标签仍使用原库位 ID、库码。
+
+### 待确认方向：入库与归还入口合并（未实施）
+
+2026-12-14 用户提出下一版本想把归还与入库合并到同一入口。当前源码仍保持六个独立作业入口、
+独立路由（`/receipt/prepare`、`/receipt`、`/return` 等）与独立服务端接口；DeepSeek 的初步方案
+只是建议：一个入口内按扫码或分段区分归还与入库，归还仍关联原领用且不超还，入库仍需库位与数量，
+`canReceipt` / `canReturn` 分别校验。合并范围、交互形态与入口名称尚待确认，未改本文件上方的
+当前实现说明。
 
 ## 热敏标签版式（40 × 20 mm）
 
@@ -63,13 +80,25 @@ lib/features/warehouse是登录后的四个分区（库存速览/仓位速览/�
 - 抓取只影响器件资料与供应商库存，不创建本地档案、不改实验室库存；离线模式下不出现该按钮。
 - 客户端测试 `catalog_fetch_test.dart`（显式 query/refresh、关键词候选、候选名称）、`catalog_suggest_search_test.dart`（零结果按钮只在服务端建议时出现）、`pending_receipt_test.dart`（表单内进度与完成）用 `FakeLabApi` 覆盖，不访问网络。
 
+## 待入库与个人持有
+
+- 待入库状态：待入库（`pending`）/ 已录入（`entered`）/ 已入库（`done`）/ 已取消（`cancelled`）。
+- 「确定录入系统」只记录归属人（`owner_id`）和 `entered_at`，**库存仍为 0**；扫码已录入袋走
+  `pendingResolve` 显示详情，不得显示为有库存。
+- 只有制袋人可见待入库与已录入袋（管理员也看不到别人的），暂不支持转交、不绑定项目。
+- 已录入袋可「扫码上架」：入库数量默认初始、可改、可多于初始；只有 `entered` 状态入库才按
+  `max(0, 初始 − 实际)` 记个人消耗，入库后保留 `owner_id` / `entered_at`。
+- 已录入袋可单独打印；入库确认区不提供打印入口。默认队列同时显示待入库与已录入。
+- 打开/刷新待入库列表时，对「（待补全）」行按 C 码自动抓取一次；失败后由操作员手动重试
+  （`1.4.8+34` 起；`1.4.7+33` 起点击该行即可抓取补全）。
+
 ## 依赖与路径
 
-默认离线Flutter在dependencies/sdk/<windows或linux>/flutter；缓存dependencies/pub-cache-<host>。源码锁文件pubspec.lock提交Git。Windows/Android恢复入口 `powershell -File dependencies/restore_client_tools.ps1 -TargetRoot <新工具目录> -AndroidProject clients/app -Verify`；已知原包布局在dependencies/README。
+源码唯一入口是 `src/flutter/`。默认离线 Flutter 在 `dependencies/sdk/<windows或linux>/flutter`；缓存 `dependencies/pub-cache-<host>`。源码锁文件 `pubspec.lock` 提交 Git。Windows/Android 恢复入口 `powershell -File dependencies/restore_client_tools.ps1 -TargetRoot <新工具目录> -AndroidProject src/flutter -Verify`；已知原包布局在 [dependencies/README](../../dependencies/README.md)。
 
 恢复脚本产生的Flutter可用 `--flutter <工具目录>/flutter`，JDK/Android分别用--jdk和--android-sdk传给build_client.py。脚本只改子进程环境，不全局改PATH。`--online`允许pubget联网；默认offline和enforce-lockfile，失败应查日志而不是抹掉锁重新解析。
 
-Linux 在开发机按平台 README 恢复原生构建依赖、`flutter_linux_3.47.7-stable.tar.xz` 与 pub 缓存。当前 EDA 4.x 在构建阶段使用 Node，安装扩展时没有 Node 或本机网桥依赖。
+Linux 在开发机按 [Linux 指南](LINUX.md) 恢复原生构建依赖、`flutter_linux_3.47.7-stable.tar.xz` 与 pub 缓存。`build_client.py` 另提供 `--pdfium-dir` / `--pkg-config-path`，用于显式传入离线 Pdfium 与 sysroot 的 pkg-config 目录，不依赖旧工作树绝对路径。当前 EDA 4.x 在构建阶段使用 Node，安装扩展时没有 Node 或本机网桥依赖。
 
 ## 隔离构建与验收
 
@@ -79,11 +108,11 @@ build_client.py以脚本自身推导仓库根，复制源码到local/build/clien
 
 Windows 原生构建的三个已知前提（2026-11-08 实测）：
 
-1. **pdfium 离线包**：`printing` 插件默认从 GitHub release 下载 pdfium，国内网络不可达。把本机包路径传给 `PDFIUM_LOCAL_ARCHIVE`（例如 `F:/…/dependencies/windows/pdfium-win-x64-5200.tgz`），插件 CMake 会直接解压、跳过 ExternalProject；不要在 URL 里写 `file:///`，Windows 上会被解析成 `/F:/…`。
+1. **pdfium 离线包**：`printing` 插件默认从 GitHub release 下载 pdfium，国内网络不可达。传 `--pdfium-archive dependencies/windows/pdfium-win-x64-5200.tgz`（或设置 `PDFIUM_LOCAL_ARCHIVE`）；`build_client.py` 也会自动识别该默认载荷。插件 CMake 会直接解压、跳过 ExternalProject；不要在 URL 里写 `file:///`，Windows 上会被解析成 `/F:/…`。
 2. **短工作根**：MSBuild 的 tlog 路径会超过 260 字符（`FTK1011`）。用 `--work-root` 指一个短目录（如 `C:/lcw`），产物再拷回 `local/build/`；默认仍是 `local/build`。
 3. **ATL**：`flutter_secure_storage_windows` 引用了 `atlstr.h` 与 `CA2W/CW2A`，需要 VS 的「C++ ATL for v143」组件；未安装时只能在本机 pub 缓存副本里用 Win32 转换替换（仅本机补丁，不入 Git）。
 
-当前业务源的66文件与各平台原构建副本一致；完整源树由归档新manifest另冻，非66文件包含项不要冒称原构建证据已覆盖。归档本轮不全量重编译三端，具体当前状态见CURRENT_STATE。
+2026-12-16 目录迁移后，已从 `src/flutter/` 用 `tools/build_client.py` 在本机完成 Windows 与 Android 构建、在 WSL 完成 Linux 构建；产物写入新的时间戳工作根，未覆盖正式发布包。这些属于迁移验证构建，不自动成为新发布或设备验收；具体证据和未验项见[当前状态](../operations/CURRENT_STATE.md)与目录迁移交接。
 
 ## 原实际WSL工具已归档
 

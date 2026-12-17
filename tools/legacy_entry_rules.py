@@ -26,9 +26,10 @@ import sys
 import types
 from pathlib import Path
 from xml.etree import ElementTree as ET
+from project_paths import source_root
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-ODOO_ADDONS = REPO_ROOT / 'server' / 'ubuntu22.04' / 'odoo_addons'
+ODOO_ADDONS = source_root(REPO_ROOT, 'odoo')
 ADDON = ODOO_ADDONS / 'lab_team_web'
 CONTROLLER = ADDON / 'controllers' / 'legacy_entries.py'
 MENU_XML = ADDON / 'views' / 'legacy_entry_menu.xml'

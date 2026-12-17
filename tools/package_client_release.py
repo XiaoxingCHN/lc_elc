@@ -1,4 +1,4 @@
-"""Package the three platform builds and publish them as immutable releases.
+"""Package finished platform builds as immutable local release candidates.
 
 Packages follow docs/development/CLIENT_UPDATE_IMPLEMENTATION.md: the bundle is
 the top level of each archive (no extra wrapper directory), Linux keeps the
@@ -8,21 +8,15 @@ Run after `tools/build_client.py` succeeded for all three platforms. Publishing
 to the in-app update channel (signed manifest + production data_dir) is a
 separate production step and is NOT performed here.
 """
+import argparse
 import hashlib
 import json
 import shutil
-import subprocess
-import sys
 import tarfile
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MAIN = Path(subprocess.check_output(
-    ['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'],
-    cwd=ROOT, text=True).strip()).resolve().parent
-VERSION = '1.4.4+30'
-MANIFEST = ROOT / 'maintenance/registry/source-client-1.4.4-30-20261130.json'
 
 
 def sha256(path: Path) -> str:
@@ -43,24 +37,26 @@ def tar_bundle(bundle: Path, target: Path) -> None:
                         recursive=False)
 
 
-def publish(platform: str, artifact: Path, name: str) -> dict:
-    releases = (MAIN / 'clients' / platform / 'releases').resolve(strict=True)
-    assert releases.is_relative_to(MAIN)
-    destination = releases / VERSION
-    assert not destination.exists(), f'{destination} exists; releases are immutable'
-    destination.mkdir()
+def pack(platform, source, version, manifest, destination):
+    destination.mkdir(parents=True)
+    suffix = {'windows': '-x64.zip', 'android': '.apk', 'linux': '.tar.gz'}[platform]
+    name = f'LC_ELC-{platform.title()}-{version}{suffix}'
     target = destination / name
-    shutil.copyfile(artifact, target)
-    assert sha256(target) == sha256(artifact)
-    shutil.copyfile(MANIFEST, destination / 'SOURCE_MANIFEST.json')
+    if platform == 'windows':
+        zip_bundle(source, target)
+    elif platform == 'linux':
+        tar_bundle(source, target)
+    else:
+        shutil.copyfile(source, target)
+    shutil.copyfile(manifest, destination / 'SOURCE_MANIFEST.json')
     record = {
         'platform': platform,
-        'file': str(target.relative_to(MAIN)).replace('\\', '/'),
+        'file': target.relative_to(ROOT).as_posix(),
         'bytes': target.stat().st_size,
         'sha256': sha256(target),
-        'version': VERSION,
-        'source_manifest': str(MANIFEST.relative_to(ROOT)).replace('\\', '/'),
-        'source_tree_sha256': json.loads(MANIFEST.read_text())['tree_sha256'],
+        'version': version,
+        'source_manifest': manifest.relative_to(ROOT).as_posix(),
+        'source_tree_sha256': json.loads(manifest.read_text(encoding='utf-8'))['tree_sha256'],
         'release_status': 'built and packaged; device acceptance and update-channel publish pending',
     }
     (destination / 'ARTIFACT.json').write_text(
@@ -68,23 +64,39 @@ def publish(platform: str, artifact: Path, name: str) -> dict:
     return record
 
 
-if __name__ == '__main__':
-    # Explicit paths, never guessed: `windows=<Release dir> android=<apk> linux=<bundle dir>`.
-    # Omitted platforms are skipped so a finished build can ship without waiting
-    # for the others; re-running for a platform already published is refused.
-    given = dict(argument.split('=', 1) for argument in sys.argv[1:])
-    scratch = ROOT / 'local/build/client-packages'
-    scratch.mkdir(parents=True, exist_ok=True)
-    records = []
-    if 'windows' in given:
-        archive = scratch / f'LC_ELC-Windows-{VERSION}-x64.zip'
-        zip_bundle(Path(given['windows']), archive)
-        records.append(publish('windows', archive, archive.name))
-    if 'android' in given:
-        records.append(publish('android', Path(given['android']),
-                               f'LC_ELC-Android-{VERSION}.apk'))
-    if 'linux' in given:
-        archive = scratch / f'LC_ELC-Linux-{VERSION}.tar.gz'
-        tar_bundle(Path(given['linux']), archive)
-        records.append(publish('linux', archive, archive.name))
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--version', required=True)
+    parser.add_argument('--source-manifest', required=True, type=Path)
+    for platform in ('windows', 'android', 'linux'):
+        parser.add_argument('--' + platform, type=Path)
+    args = parser.parse_args()
+    import re
+    if not re.fullmatch(r'\d+\.\d+\.\d+\+\d+', args.version):
+        parser.error('version must use major.minor.patch+build')
+    manifest = args.source_manifest.resolve()
+    if not manifest.is_relative_to(ROOT / 'maintenance/registry') or not manifest.is_file():
+        parser.error('select a registered source manifest')
+    metadata = json.loads(manifest.read_text(encoding='utf-8'))
+    if metadata.get('component') != 'client' or not metadata.get('tree_sha256'):
+        parser.error('a frozen client source manifest is required')
+    staging = ROOT / 'local/staging/client' / args.version
+    if staging.resolve() != staging:
+        parser.error('client staging directory must not be redirected')
+    inputs = [(platform, getattr(args, platform)) for platform in ('windows', 'android', 'linux')
+              if getattr(args, platform) is not None]
+    if not inputs:
+        parser.error('provide at least one platform build')
+    for platform, source in inputs:
+        if (staging / platform).exists():
+            parser.error(f'{platform} candidate already exists')
+        expected = source if platform == 'android' else source / ('lab_inventory_client.exe' if platform == 'windows' else 'lab_inventory_client')
+        if not expected.is_file() or (platform == 'android' and expected.suffix != '.apk'):
+            parser.error(f'missing {platform} build input')
+    records = [pack(platform, source.resolve(), args.version, manifest, staging / platform)
+               for platform, source in inputs]
     print(json.dumps(records, indent=2, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    main()

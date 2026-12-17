@@ -27,6 +27,8 @@
 - 非法 itemKey 的 400 只在「已登录且有目录权限」时可达；匿名先 303，登录无角色先 403。
 - 403 必须渲染 `page_denied`，不得用 303 回后台或 200 空页代替。
 - 权限判定以服务端 `has_group` 为准；会话接口在前端只作导航提示。
+- 库存概览 `/team/lab/overview` 的准入门槛是 `can_catalog` 或 `can_lab` 任一；已登录但两者都无
+  返回 403 `no_warehouse_role`。只拥有一个权限时，只显示该权限对应的数据区块。
 
 ## 3. 核心路由与回跳
 
@@ -35,6 +37,7 @@
 | `/team`、`/team/` | — | GET | public | 200 | 200 | 200 | 欢迎页 |
 | `/team/login` | `/login` | GET | public | 200 | 303 → next | 303 → next | 已登录不再显示表单；next 先 normalize |
 | `/team/logout` | `/logout` | POST | public，`csrf=True` | 400/403（无 token） | 400/403（无 token） | 303 → `/team/login` | 成功后清 session |
+| `/team/lab/overview` | `/lab/overview` | GET | public | 303 → 登录 | 403 `no_warehouse_role` | 200（`can_catalog` 或 `can_lab`） | 库存概览；无权限的数据源降级不阻断另一部分 |
 | `/team/lab` | `/lab` | GET | public | 303 → 登录 | 403 | 200 | `search_unified`；参数 q / category_id / cursor / stock_only / limit |
 | `/team/lab/items/<key>` | `/lab/items/<key>` | GET | public | 303 → 登录 | 403 | 200 / 404 / 400 | 守卫 → 校验 → detail |
 | `/team/api/session` | `/api/team/session` | POST | jsonrpc，public | 200 JSON | 200 JSON | 200 JSON | 不复制业务接口 |
@@ -104,3 +107,5 @@
 4. **根别名边界**：关闭 `root_aliases` 时根级别别名必须 404，且只影响别名，不影响 `/team` 规范路径。
 5. **写入边界**：页面不直接改库存；所有写操作经 JSON-RPC 调用服务端业务方法，
    由模型层 ACL 与幂等键兜底。UI 隐藏不构成权限控制。
+6. **概览边界**：库存概览的器件汇总来自 `search_unified`，仓位/袋数/在库数量来自
+   `lab_locations(with_stats=True)`；权限不足的数据区块不渲染，不把供应商库存混入实验室口径。

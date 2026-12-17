@@ -5,6 +5,7 @@
 - [真实架构](architecture/OVERVIEW.md)
 - [业务需求基线](requirements/SCOPE.md)
 - [当前版本和生产状态](operations/CURRENT_STATE.md)
+- [组件、源快照和产物登记](../maintenance/registry/README.md)
 - [验收缺口](operations/KNOWN_GAPS.md)
 - [当前维护交接](../maintenance/HANDOFF_CURRENT.md)
 - [术语表](../GLOSSARY.md)
@@ -29,6 +30,7 @@
 - [GitHub 准备与恢复](operations/GITHUB.md)
 - [当前成品与通道](../releases/README.md)
 - [工程目录权威说明](architecture/PROJECT_LAYOUT.md)
+- [源码归类和历史清理清单](architecture/REPOSITORY_PATH_PLAN.md)
 
 ## Agent 约定
 

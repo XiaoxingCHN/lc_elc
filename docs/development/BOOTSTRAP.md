@@ -10,11 +10,11 @@
 
 从payloads.json下载或离线恢复FlutterSDK、AndroidJDK/SDK、pub/Gradle缓存。Windows还需官方VS C++桌面工具；Linux需平台README列出的开发包。不要拿Windows Flutter/Node exe在Linux直接运行。
 
-现成客户端可以直接按各端安装说明使用，修改源码则从clients/app开始。第一次构建先dry-run，工具不存在应按登记获取，不能让AI猜一个旧临时目录。
+现成客户端可以直接按各端安装说明使用，修改源码则从src/flutter开始。第一次构建先dry-run，工具不存在应按登记获取，不能让AI猜一个旧临时目录。
 
 ## EDA维护
 
-安装 EDA 4.x 时导入 `.eext` 并在「连接设置」填入 EDA 密钥，按[现行插件入口](../../plugins/README.md)操作。Node 和 npm 用于源码构建，安装扩展无需再装本机网桥。旧 3.x 包的 Node 运行时只用于恢复对应历史环境。
+安装 EDA 4.x 时导入 `.eext` 并在「连接设置」填入 EDA 密钥，按[现行插件入口](EDA.md)操作。Node 和 npm 用于源码构建，安装扩展无需再装本机网桥。旧 3.x 包的 Node 运行时只用于恢复对应历史环境。
 
 ## Odoo维护
 

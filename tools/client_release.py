@@ -16,7 +16,9 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location('release_store', ROOT / 'server/ubuntu22.04/odoo_addons/lab_workflow/tools/client_release.py')
+from project_paths import source_root
+
+spec = importlib.util.spec_from_file_location('release_store', source_root(ROOT, 'odoo') / 'lab_workflow/tools/client_release.py')
 store = importlib.util.module_from_spec(spec); spec.loader.exec_module(store)
 
 

@@ -1,0 +1,42 @@
+{
+  "folders": [
+    { "path": "." }
+  ],
+  "settings": {
+    "files.exclude": {
+      ".claude/worktrees": true,
+      ".tomc": true,
+      "local": true,
+      "clients": true,
+      "plugins": true,
+      "server": true,
+      "services": true,
+      "Python": true,
+      "%SystemDrive%": true,
+      "dependencies/sdk": true,
+      "dependencies/android": true,
+      "dependencies/windows": true,
+      "dependencies/gradle-cache": true,
+      "dependencies/pub-cache-*": true,
+      "dependencies/wsl-build-tools": true,
+      "**/.dart_tool": true,
+      "**/__pycache__": true,
+      "**/node_modules": true,
+      "**/build": true,
+      "**/dist": true,
+      "**/releases/*/*.zip": true,
+      "**/releases/*/*.apk": true,
+      "**/releases/*/*.tar.gz": true,
+      "**/releases/*/*.eext": true
+    },
+    "search.exclude": {
+      "maintenance/registry/source-*.json": true,
+      "maintenance/registry/artifact-*.json": true,
+      "maintenance/audit": true,
+      "**/releases/*": true,
+      "dependencies/vendor-sdk/*.zip": true,
+      "data/checkpoint-*": true,
+      "data/catalog": true
+    }
+  }
+}

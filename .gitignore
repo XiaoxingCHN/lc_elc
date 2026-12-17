@@ -83,7 +83,9 @@ local.properties
 # Machine-local materials that must never be committed: bundled Python
 # distribution, 3D exports, and projectgraph generated artifacts/backups.
 /Python/
-clients/app/t.obj
+src/flutter/t.obj
+/clients/app/t.obj
+/clients/app/**/GeneratedPluginRegistrant.java
 /docs/architecture/.projectgraph-mcp-backups/
 /docs/architecture/warehouse-readable/
 /docs/architecture/*.prg

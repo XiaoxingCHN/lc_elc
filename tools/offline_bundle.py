@@ -2,27 +2,37 @@
 import argparse,hashlib,json,os,shutil,tarfile
 from pathlib import Path,PurePosixPath
 ROOT=Path(__file__).resolve().parents[1]
-ROOTS=('dependencies','data/catalog','clients/windows/releases','clients/android/releases','clients/linux/releases','plugins/jlc-eda/releases','plugins/jlc-eda/bridge/runtime','plugins/jlc-eda/node_modules','server/releases')
+HISTORICAL_ROOTS=('clients/windows/releases','clients/android/releases','clients/linux/releases','plugins/jlc-eda/releases','plugins/jlc-eda/bridge/runtime','server/releases')
+ROOTS=('dependencies','data/catalog','releases/current','releases/history','src/flutter/android/app/libs','src/flutter/windows/niimbot/runtime','src/jlc-eda/node_modules')+HISTORICAL_ROOTS
+LEGACY_ROOTS=('clients/app/android/app/libs','clients/app/windows/niimbot/runtime','plugins/jlc-eda/node_modules')
+RESTORE_PREFIXES={'clients/app/android/app/libs':'src/flutter/android/app/libs','clients/app/windows/niimbot/runtime':'src/flutter/windows/niimbot/runtime','plugins/jlc-eda/node_modules':'src/jlc-eda/node_modules'}
 BLOCK={'.keystore','.jks','.pem','.key','.log','.lock'}
 def digest(p):
  h=hashlib.sha256()
  with p.open('rb') as f:
   for b in iter(lambda:f.read(4*1024*1024),b''):h.update(b)
  return h.hexdigest()
-def allowed(name):
+def allowed(name,roots=ROOTS):
  p=PurePosixPath(name)
- return bool(name and '\\' not in name and ':' not in name and not p.is_absolute() and '..' not in p.parts and any(name.startswith(r+'/') for r in ROOTS) and p.suffix.lower() not in BLOCK and not any(x in p.parts for x in ['user-cache']) and p.name!='gradle.properties')
+ return bool(name and '\\' not in name and ':' not in name and not p.is_absolute() and '..' not in p.parts and any(name.startswith(r+'/') for r in roots) and p.suffix.lower() not in BLOCK and not any(x in p.parts for x in ['user-cache']) and p.name not in ('gradle.properties','lab-credentials.dat','relay-token.txt'))
+
+def restore_name(name):
+ for old,new in RESTORE_PREFIXES.items():
+  if name.startswith(old+'/'):
+   return new+name[len(old):]
+ return name
 def export_bundle(output):
  if output.exists():raise ValueError('Refusing to overwrite archive')
+ repository=ROOT.resolve()
  files={}
  for root in ROOTS:
   for p in sorted((ROOT/root).rglob('*')):
    name=p.relative_to(ROOT).as_posix()
-   if p.is_file() and not p.is_symlink() and allowed(name):files[name]={'bytes':p.stat().st_size,'sha256':digest(p)}
+   if allowed(name) and p.is_file() and not p.is_symlink() and p.resolve().is_relative_to(repository):files[name]={'bytes':p.stat().st_size,'sha256':digest(p)}
  if not files:raise ValueError('No payloads to export')
  output.parent.mkdir(parents=True,exist_ok=True)
  import io
- with tarfile.open(output,'w:gz' if output.name.endswith('.gz') else 'w') as tf:
+ with tarfile.open(output,'w:gz' if output.name.endswith('.gz') else 'w',dereference=True) as tf:
   for name,meta in files.items():
    path=ROOT/name;tf.add(path,arcname=name,recursive=False)
    if digest(path)!=meta['sha256']:raise ValueError('Source changed while exporting: '+name)
@@ -35,16 +45,19 @@ def import_bundle(archive):
   members=tf.getmembers();manifest=json.load(tf.extractfile('LC_ELC_PAYLOAD_MANIFEST.json'));assert manifest['format']==1
   files=manifest['files'];names=[m.name for m in members]
   if len(names)!=len(set(names)):raise ValueError('Duplicate archive members')
+  seen_targets=set()
   for m in members:
    if m.name=='LC_ELC_PAYLOAD_MANIFEST.json':continue
-   if not m.isfile() or not allowed(m.name) or m.name not in files:raise ValueError('Unsafe/unregistered archive member: '+m.name)
-   target=(ROOT/m.name).resolve()
+   if not m.isfile() or not allowed(m.name,ROOTS+LEGACY_ROOTS) or m.name not in files:raise ValueError('Unsafe/unregistered archive member: '+m.name)
+   target=(ROOT/restore_name(m.name)).resolve()
    if not target.is_relative_to(ROOT.resolve()):raise ValueError('Target escapes repository')
+   if target in seen_targets:raise ValueError('Different members restore to the same path: '+m.name)
+   seen_targets.add(target)
    if target.exists() and digest(target)!=files[m.name]['sha256']:raise ValueError('Existing local payload differs; refusing overwrite: '+m.name)
   if set(files)!=set(names)-{'LC_ELC_PAYLOAD_MANIFEST.json'}:raise ValueError('Manifest/member mismatch')
   for m in members:
    if m.name=='LC_ELC_PAYLOAD_MANIFEST.json':continue
-   target=(ROOT/m.name).resolve()
+   target=(ROOT/restore_name(m.name)).resolve()
    if target.exists():continue
    target.parent.mkdir(parents=True,exist_ok=True)
    with tf.extractfile(m) as inp,target.open('xb') as out:shutil.copyfileobj(inp,out,4*1024*1024)

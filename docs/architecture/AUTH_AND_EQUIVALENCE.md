@@ -5,7 +5,7 @@
 
 ## 一、EDA 密钥认证（`lab.eda.token`）
 
-代码位置：`server/ubuntu22.04/odoo_addons/lab_eda/tools/eda_token.py`、
+代码位置：`src/odoo/addons/lab_eda/tools/eda_token.py`、
 `tests/test_eda_token.py`。
 
 ### 为什么不用 Odoo 原生 API Key
@@ -71,9 +71,9 @@ def eda_auth(handler):
 
 ## 二、BOM 等效件判定规则
 
-代码位置：`server/ubuntu22.04/odoo_addons/lab_catalog/models/lab_catalog_item.py`
+代码位置：`src/odoo/addons/lab_catalog/models/lab_catalog_item.py`
 的 `equivalents(lines, limit_per_line)`（每行调 `_equivalents_for_code`）；
-比对逻辑是纯函数，在 `server/ubuntu22.04/odoo_addons/lab_inventory/tools/equivalent_match.py`
+比对逻辑是纯函数，在 `src/odoo/addons/lab_inventory/tools/equivalent_match.py`
 的 `compare()` / `confidence()`。
 
 对每条 BOM 行：

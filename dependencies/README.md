@@ -13,12 +13,14 @@ python tools/fetch_payload.py --id flutter-windows --verify
 
 ## 1. Flutter、Android、Windows
 
+- [厂商 SDK 原包](vendor-sdk/README.md)集中存放于 `vendor-sdk/`，各平台构建输入仍按对应恢复说明放置。
+
 - sdk/flutter_windows_3.47.7-stable.zip、flutter_linux_3.47.7-stable.tar.xz：来自Google Flutter官方归档，元数据sdk/flutter-*-release.json给出原URL/hash；registry也保留可直接下载URL。参见[官方archive](https://docs.flutter.dev/install/archive)。
 - Windows展开工具链sdk/windows/flutter；Linux sdk/linux/flutter。不要删SDK上游.git元数据，否则Flutter自检可能失败；它不是本项目Git历史。
 - Android包在android/和android/downloads：Google commandline tools16111833、platform36、build-tools36.0.0、NDK28.2.13676358；各JSON含URL和SHA。JDK是AWS Corretto17.0.20.12.1，jdk17-download.json保存精确地址。Google SDK获取入口为[Android Studio工具下载](https://developer.android.com/studio)。
-- 恢复到新目录：`powershell -File dependencies/restore_client_tools.ps1 -TargetRoot <新工具目录> -AndroidProject clients/app -Verify`。脚本处理cmdline-tools/latest、build-tools内部android-16目录和JDK层级；默认不修改全局PATH。随后给build_client.py传--flutter、--android-sdk和--jdk。
-- pub-cache-windows/linux来自pubspec.lock解析：在联网恢复机设置新的PUB_CACHE后从clients/app运行flutter pub get --enforce-lockfile，离线重放用保留缓存加--offline。原生Pdfium不由pubget保证齐全。
-- gradle-cache来自Gradle9.3.1 wrapper与Maven解析；wrapperURL在clients/app/android/gradle/wrapper/gradle-wrapper.properties。联网构建填充独立GRADLE_USER_HOME，再保留以供离线；代理gradle.properties不分发。
+- 恢复到新目录：`powershell -File dependencies/restore_client_tools.ps1 -TargetRoot <新工具目录> -AndroidProject src/flutter -Verify`。脚本处理cmdline-tools/latest、build-tools内部android-16目录和JDK层级；默认不修改全局PATH。随后给build_client.py传--flutter、--android-sdk和--jdk。
+- pub-cache-windows/linux来自pubspec.lock解析：在联网恢复机设置新的PUB_CACHE后从src/flutter运行flutter pub get --enforce-lockfile，离线重放用保留缓存加--offline。原生Pdfium不由pubget保证齐全。
+- gradle-cache来自Gradle9.3.1 wrapper与Maven解析；wrapperURL在src/flutter/android/gradle/wrapper/gradle-wrapper.properties。联网构建填充独立GRADLE_USER_HOME，再保留以供离线；代理gradle.properties不分发。
 - VC运行库windows/vc_redist.x64.exe有精确URL/hash；C++编译工具MSVC **未在旧离线包提供**。官方[VS安装步骤](https://learn.microsoft.com/en-us/cpp/build/vscpp-step-0-installation?view=msvc-170)选择C++桌面开发、v143和Windows SDK。原D:/VS2026便携布局不是跨机安装方法。
 
 ## 2. Ubuntu/Odoo/采集器
@@ -41,11 +43,11 @@ sha256sum -c SHA256SUMS
 
 ## 3. Linux客户端和EDA
 
-Linux 运行依赖的历史 199 个 DEB 在 `linux-runtime/out/debs` 与 1.0.1 归档内。`1.4.0+26` 释出的是完整应用 bundle，运行环境见 [Linux 指南](../clients/linux/README.md)。编译用clang/cmake/ninja/pkg-config、GTK/libsecret/CUPS开发包与运行时不同；在Ubuntu22.04联网开发机用apt安装平台README列出的明确包。原WSL私有环境路径不等于已迁出的完整工具链，具体导出状态见CURRENT_STATE。
+Linux 运行依赖的历史 199 个 DEB 在 `linux-runtime/out/debs` 与 1.0.1 归档内。`1.4.0+26` 释出的是完整应用 bundle，运行环境见 [Linux 指南](../docs/development/LINUX.md)。编译用clang/cmake/ninja/pkg-config、GTK/libsecret/CUPS开发包与运行时不同；在Ubuntu22.04联网开发机用apt安装平台README列出的明确包。原WSL私有环境路径不等于已迁出的完整工具链，具体导出状态见CURRENT_STATE。
 
 EDA 4.x 的安装仅需 `.eext`。源码构建用 [Node.js](https://nodejs.org/en/download) 和 npm，按锁文件安装。旧 3.x 的 Node 桥接只在历史包恢复中使用。
 
-EDA构建用npm package-lock完整URL/integrity。联网在plugins/jlc-eda运行npm ci --cache ../../dependencies/npm-cache；离线必须先验证缓存重放。归档时若网络超时，仍保留现成node_modules但不会虚称npm ci --offline已通过。
+EDA 构建用 npm `package-lock.json` 的完整 URL/integrity。联网在 `src/jlc-eda` 运行 `npm ci --cache ../../dependencies/npm-cache --no-audit --no-fund`；离线重放于 2026-12-16 在独立空目录通过（`npm ci --offline`，15 包）。仍以锁文件和缓存为准，不把 `node_modules` 当成唯一恢复来源。
 
 ## 4. 自制产物、数据库和历史
 
@@ -65,6 +67,7 @@ python tools/repo_check.py --verify-payloads
 ```
 
 导入拒绝路径穿越、符号链接和覆盖冲突。签名私钥另行受控备份；Git与普通载荷没有它。没有这份匹配key就不能保持Android现有安装的覆盖升级身份。
+新导出包包含统一成品目录 `releases/{current,history}/`，也包含仍由历史登记引用的旧发布目录和 EDA 3.x 运行时，恢复时沿用对应的原登记路径。旧离线包中的 SDK 与 npm 依赖仍可恢复到新的源码目录。
 
 第三方许可证随依赖保留，不因为归档而删除。不要将依赖中的SDK .git或node_modules误加入本项目Git。
 

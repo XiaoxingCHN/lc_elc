@@ -26,7 +26,7 @@ WHEEL_DIR="${WHEEL_DIR_CRAWLER}"
 
 VENV="${WORK_DIR}/venv-crawler"
 [ -f "${CRAWLER_REQ}" ] || die "crawler requirements not found: ${CRAWLER_REQ}
-  expected at <project>/lc_elc/server/ubuntu22.04/crawler/requirements.txt
+  expected at <project>/lc_elc/deploy/ubuntu22.04/crawler/requirements.txt
   override with CRAWLER_REQ=/path/to/requirements.txt"
 
 log "crawler requirements: ${CRAWLER_REQ}"

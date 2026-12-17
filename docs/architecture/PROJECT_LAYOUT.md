@@ -1,25 +1,23 @@
 # 工程目录权威说明
 
 本文件说明仓库的目录结构：每个顶层目录的用途、唯一源码入口、是否入 Git、首读文档。
-它只描述现状，**不移动、不重命名任何已跟踪路径**。
+它描述现行活动源码和部署位置。旧发布与历史清单保留原路径。
 
-> 唯一工作根是 `F:\lc_elc`。旧工作区 `F:\lc_elc_workspace` 已于 2026-11-14 审核补档后删除，
-> 退役记录见 `local/manifests/workspace-retirement-20261114.md`。
+> 当前工作根可移动，路径均以仓库根为基准。旧工作区退役记录保留在
+> `local/manifests/workspace-retirement-20261114.md`。
 
 ## 1. 顶层目录
 
 | 目录 | 用途 | 唯一源码入口 | 入 Git | 首读文档 |
 |---|---|---|---|---|
-| `clients/` | 三端共享 Flutter 源码 + 各端说明与编译成品 | `clients/app/` | 源码入 Git；`clients/*/releases/` 不入 | [clients/README.md](../../clients/README.md) |
-| `server/` | Odoo 19 模块、Ubuntu 部署/备份/恢复、采集器、网关 | `server/ubuntu22.04/odoo_addons/` | 是 | [server/README.md](../../server/README.md) |
-| `plugins/` | 嘉立创 EDA 专业版插件 | `plugins/jlc-eda/src/` | 源码与说明入 Git；`node_modules/`、`build/`、`dist/`、`releases/` 排除 | [plugins/README.md](../../plugins/README.md)、[MAINTENANCE.md](../../plugins/jlc-eda/MAINTENANCE.md) |
-| `services/` | 采集/同步服务编排与生产 systemd unit 快照 | `services/lcsc/` | 是 | [services/lcsc/README.md](../../services/lcsc/README.md) |
+| `src/` | Flutter 三端工程、Odoo 模块和嘉立创 EDA 源码 | `src/flutter/`、`src/odoo/addons/`、`src/jlc-eda/` | 源码与说明入 Git，构建缓存排除 | [源码入口](../../src/README.md) |
+| `deploy/` | Ubuntu 安装、升级、备份、采集器与网关 | `deploy/ubuntu22.04/` | 是 | [部署入口](../../deploy/README.md) |
 | `dependencies/` | 离线工具链与依赖载荷；恢复/获取脚本 | `dependencies/README.md` + `restore_client_tools.ps1` / `tools/fetch_payload.py` | 脚本与说明入 Git；`sdk/`、缓存、载荷不入 | [dependencies/README.md](../../dependencies/README.md) |
 | `data/` | 本机历史数据快照（SQLite 等） | `data/README.md`（数据本体不入 Git） | 仅 `README.md` 入 Git | [data/README.md](../../data/README.md) |
 | `docs/` | 当前架构、需求、开发、运维、ADR | `docs/README.md` | 是 | [docs/README.md](../README.md) |
 | `maintenance/` | 组件/依赖/源码/成品登记、任务、交接、检查与模板 | `maintenance/registry/components.json` | 是 | [components.json](../../maintenance/registry/components.json)、[templates/](../../maintenance/templates/) |
 | `tools/` | 检查、构建、发布、冻结、依赖获取工具 | `tools/*.py` | 是 | [repo_check.py](../../tools/repo_check.py)、[WORKFLOW.md](../development/WORKFLOW.md) |
-| `releases/` | 发布入口索引；实际成品在各组件 `releases/` 下 | `releases/README.md` | 是 | [releases/README.md](../../releases/README.md) |
+| `releases/` | 统一取用现行成品及已收拢的历史包，旧发布记录继续引用其原路径 | `releases/README.md` | 索引入 Git；成品排除 | [releases/README.md](../../releases/README.md) |
 | `evidence/` | 精选可公开的验收证据摘要 | `evidence/README.md` | 是 | [evidence/README.md](../../evidence/README.md) |
 | `archive/` | 历史资料索引；实物在 `local/archive/` | `archive/README.md` | 仅 `README.md` 入 Git | [archive/README.md](../../archive/README.md) |
 | `local/` | 本机缓存、迁移/退役记录、历史原物、私有签名、构建输出 | `local/README.md` | 不入 Git | `local/README.md`（Git 排除，本机文件） |
@@ -27,38 +25,39 @@
 
 体积随构建与载荷恢复变化，不在此登记；需要时用 `du -sh` 实测，不要把某次快照的数字当常态。
 
+`clients/`、`plugins/`、`server/`、`services/` 是迁移前目录，当前仅可能保留 Git 排除的历史成品、旧 3.x EDA 运行时和过渡缓存；它们不是现行源码入口，也不能用于新构建。历史原件清理边界见[路径迁移与清理清单](REPOSITORY_PATH_PLAN.md)。
+
 ## 2. 二层地图
 
-### `clients/`
+### `src/flutter/`
 
-- `app/`：**唯一** Flutter 源码。`lib/`、`test/`、`pubspec.yaml`、`pubspec.lock`；`android/`、`linux/`、
+- Flutter 源码包含 `lib/`、`test/`、`pubspec.yaml`、`pubspec.lock`；`android/`、`linux/`、
   `windows/` 是 Flutter 平台工程（不是各端成品目录）。
-- `windows/`、`android/`、`linux/`：各端 `README.md` + `releases/`（成品，Git 排除）。
-- `local/build/`：本机构建缓存，Git 排除。
+- 三端说明统一在 [平台指南](../development/PLATFORMS.md)，成品入口在 `releases/current/`。
+- 仓库根的 `local/build/` 是本机构建缓存，Git 排除。
 - 版本与必需文件以 `maintenance/registry/components.json` 的 `client` 为准。
 
-### `server/ubuntu22.04/`
+### `deploy/ubuntu22.04/`
 
-- `odoo_addons/`：7 个 Odoo 模块 `lab_catalog`、`lab_inventory`、`lab_workflow`、`lab_site`、
-  `lab_team_web`、`lab_theme`、`lab_eda`（当前版本见 `components.json` 的 `odoo`）。
+- Odoo 模块从 `src/odoo/addons/` 冻结并组装到 Ubuntu 暂存包的 `odoo_addons/`。版本见组件登记。
 - `crawler/`：立创采集与快照（`snapshot_catalog.py`、`lcsc_catalog_archive.py` 等）。
 - `bore/`：公网入口网关（`nginx/` 精确 location 白名单、`netlify/`、`systemd/`、`tests/`、`scripts/`）。
 - `systemd/`：`odoo.service.example`、`lcsc-crawler.service`。
 - `tools/`：条码/视图检查（`check_barcode_rendering.py`、`check_views.py`、`configure_workspace_ui.py` 等）。
-- 部署/备份/恢复脚本直接在 `server/ubuntu22.04/` 根：`odoo_backup.py`、`odoo_restore.py`、
+- 部署/备份/恢复脚本直接在 `deploy/ubuntu22.04/` 根：`odoo_backup.py`、`odoo_restore.py`、
   `upgrade_modules.sh`、`install_offline.sh`、`install_crawler.sh`、`verify_checkpoint.py`、
   `lc_archive.py`、`lc_odoo_conf.py`、`lc_service.py`、`lc_ops_tests.py`。没有单独的 `ops/` 子目录。
 
-### `plugins/jlc-eda/`
+### `src/jlc-eda/`
 
 - `src/`：插件源码（`iframe/`、`main/`、`shared/`、`tests/`）。
 - 4.x 插件使用 EDA 密钥直连 Odoo `lab_eda`，原 3.x 本机 Node 桥接属于历史架构。
 - `assets/`、`locales/`、`scripts/`：资源、语言包、构建脚本。
-- `releases/4.4.2/`：当前本机候选成品；`releases/4.4.0/`、`releases/4.4.1/` 为保留的旧发行目录。
+- 构建输出位于组件的 `build/`，现行成品在 `releases/current/`，旧包与原登记保持原位置。
 
 ### `maintenance/`
 
-- `registry/`：组件、依赖载荷、源码清单、成品、路由登记。**被引用的路径不得随意移动。**
+- [registry/](../../maintenance/registry/README.md)：现行指针、组件、载荷、历史源码、成品和路由登记。
 - `tasks/`：任务单（模板 `templates/TASK.md`）。
 - `handoffs/`：交接记录（模板 `templates/HANDOFF.md`）；`HANDOFF_CURRENT.md` 是当前入口。
 - `audit/`：可被外部引用的验收证据（JSON 为主）；逐轮叙述性审计已归档进 TOMC 记忆。
@@ -82,6 +81,8 @@
 `archive/`（历史原物）、`build/`（隔离构建工作根）、`logs/`、`manifests/`（迁移/审核/冻结/退役逐文件记录）、
 `private/`（签名材料，绝不进 Git），加 `README.md` 说明分类规则。
 
+日常使用 [VS Code 工作区](../../lc-elc.code-workspace) 集中查看源码与现行说明。构建副本、私有材料、SDK 和历史冻结 JSON 可以按路径单独打开。
+
 ## 3. 本机材料索引
 
 | 材料 | 位置 | 说明 |
@@ -89,8 +90,8 @@
 | 历史原物 | `local/archive/` | 旧发布、旧源码、旧数据、旧 EDA、迁移前修订、一次性产物 |
 | 迁移/退役记录 | `local/manifests/` | 逐文件来源、哈希、审核与删除日志；与 CHANGELOG/交接互相引用 |
 | SQLite 唯一副本 | `data/catalog/checkpoint-20261015/components.sqlite3` | 3,547,037,696 B / `ac536621…60823`；`local/archive/data/lcsc_cn_archive` 为既有归档原库 |
-| 离线工具链 | `dependencies/` | Flutter/Android/Gradle/pub 缓存、SDK 与恢复脚本；逐项登记见 `maintenance/registry/payloads.json` |
-| 各端成品 | `clients/*/releases/`、`plugins/jlc-eda/releases/` | Git 排除；现行登记见[成品索引](../../releases/README.md) |
+| 离线工具链 | `dependencies/` | Flutter/Android/Gradle/pub 缓存、[厂商 SDK 原包](../../dependencies/vendor-sdk/README.md)与恢复脚本 |
+| 各端成品 | 现行 `releases/current/`、历史 `releases/history/` 与各组件原发布路径 | Git 排除；见[成品索引](../../releases/README.md) |
 
 ## 4. 不要动清单
 
@@ -103,7 +104,8 @@
 
 ## 5. 已知问题（只记录，不处理）
 
-- `clients/app/build/`、`clients/local/build/`：本机构建产物，已被忽略。
+- `src/flutter/build/`、`src/flutter/windows/flutter/ephemeral/`、`src/flutter/android/.gradle/`：本机构建产物，已被忽略。
+- 旧 `clients/`、`plugins/`、`server/` 中残留的缓存或历史包：Git 排除，不参与现行构建；清理清单见路径规划。
 - `.idea/`：本机 IDE 配置，Git 排除。
 - `docs/architecture/*.prg`、`*.html` 中的业务图：生成物，Git 排除，源在 `docs/architecture/` 的说明文档里。
 

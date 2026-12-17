@@ -1,9 +1,9 @@
 # 当前验收缺口与待办
 
-更新于 **2026-12-03**。当前版本见 [CURRENT_STATE](CURRENT_STATE.md)；历史逐轮缺口已归档进
+更新于 **2026-12-15**。当前版本见 [CURRENT_STATE](CURRENT_STATE.md)；历史逐轮缺口已归档进
 TOMC 记忆（`lc-elc-open-work`），本文件只列「现在还没做到的事」。
 
-## 唯一实质阻塞
+## 核心阻塞
 
 **EDA 插件 4.6.0 未在真实宿主验收。** 两件事都无法离线证明：
 
@@ -12,7 +12,7 @@ TOMC 记忆（`lc-elc-open-work`），本文件只列「现在还没做到的事
 2. 扩展管理器是否已授予「工程管理 > 下载工程」权限。
 
 验收方法：在装有嘉立创 EDA 专业版、已登录并绑定 EDA 密钥的机器上导入
-`plugins/jlc-eda/releases/4.6.0/` 的 `.eext`，打开「同步工程资料」面板，逐来源点一次，
+`releases/current/lab-inventory-odoo_v4.6.0.eext`，打开「同步工程资料」面板，逐来源点一次，
 确认四类资料（整工程备份 / PCB BOM / 位号坐标 / PCB PDF）各自成功或给出可读错误。
 任一来源失败不算通过，因为设计上它们本就独立失败。
 
@@ -20,9 +20,9 @@ TOMC 记忆（`lc-elc-open-work`），本文件只列「现在还没做到的事
 
 端点和网关规则已上线，但 `data` 目前是 `null`，所以插件不会提示任何更新：
 
-1. **填公告**：Odoo 系统参数里设置 `lab_eda.plugin_latest_version`（如 `4.5.0`）、
-   `lab_eda.plugin_latest_url`（可下载的 `.eext` 绝对地址）、可选
-   `lab_eda.plugin_latest_sha256` 与 `lab_eda.plugin_latest_notes`。四项不全会返回 `null`。
+1. **填公告**：Odoo 系统参数里至少要设置 `lab_eda.plugin_latest_version`（如 `4.6.0`）与
+   `lab_eda.plugin_latest_url`（可下载的 `.eext` 绝对地址）；`lab_eda.plugin_latest_sha256`
+   与 `lab_eda.plugin_latest_notes` 可选。缺少有效的 version/url 时端点返回 `null`。
 2. **提供下载地址**：目前没有托管 `.eext` 的公开位置，`plugin_latest_url` 必须指向
    一个真实可下载的地址（服务器静态目录或 GitHub Release 均可）。
 
@@ -30,19 +30,47 @@ TOMC 记忆（`lc-elc-open-work`），本文件只列「现在还没做到的事
 
 | 对象 | 已验 | 待验 |
 | --- | --- | --- |
-| 客户端 1.4.4+30 | 三端构建、563 通过 / 5 跳过、签名、stable 切换、公网三份清单独立验签 | 真实设备下载与覆盖安装；Windows/Linux 原生升级演练；WSLg 首帧 |
+| 客户端 1.4.10+36 | 三端构建、全量测试 614 通过 / 5 跳过 / 0 失败、Ed25519 签名、stable 切换与端点验签、APK 证书核对 | 真实设备下载与覆盖安装；Windows/Linux 原生升级演练；WSLg 首帧 |
+| lab_catalog 19.0.2.0.30 | 生产真实料号验证（`C19398`、`C41417360`、`C3029359`）；`.30` 手动触发补全图片/手册为 `True`；cron 已创建 | 本机 Odoo 单测未跑；后台补全长期运行与失败 5 次上限未做生产验收 |
+| 网页图片短期修复（已部署 `lab_team_web 19.0.1.3.9` / `lab_catalog 19.0.2.0.31`） | 网页纯 Python 232 项（228 通过 / 4 跳过）、图片契约 4 项、网关 CSP 契约 23 项、两个 JS 语法检查；生产升级退出码 0、0 条 ERROR、服务 active、模块版本/文件哈希、公网 CSP、`team.js` 与单张真实 `alimg` 图片 200 | Odoo HttpCase；真实账号登录后浏览器逐页验收；`atta.szlcsc.com` 实际 URL 样本；服务器 fake-ip/DNS 根因 |
+| 网页自适应布局（已部署 `lab_team_web 19.0.1.3.10`） | `lab_team_web` 纯 Python 238 项（234 通过 / 4 跳过，含 6 项自适应契约）；Edge 159 静态预览覆盖 320–2560px，无横向溢出、左右边距一致；生产升级退出码 0、0 条 ERROR、服务 active、70 个模块文件一致、公网 `/team` 200 且新 `team.css` 生效 | 真实账号登录后的详情页/作业页/长表格逐页检查；Odoo HttpCase；1024px 两列与 1023px 三列断点取舍待确认 |
+| 网页库存概览、冻结检索与两阶段加载（`lab_team_web 19.0.1.3.11` / `lab_catalog 19.0.2.0.32`） | Odoo 版本和 124 个部署文件校验一致。公网匿名正确跳转，真实账号的两个概览入口及库存/无库存切换通过。本地网页测试 244 通过 / 4 跳过 | Odoo HttpCase、供应商合并、窄屏触摸和无障碍抽查 |
+| 网页「确定录入系统」 | Web 与客户端均调用 `POST /lab/api/inventory/pending/enter`，Odoo 已注册，当前公网网关模板缺少规则 | 需单独审查并确认是否放行该写接口，验收登录会话、角色及幂等 |
 | 拣货单与工程资料 | 模型、网页、接口的单测与隔离验证 | 真实账号在生产跑完整链路（建单 → 预占 → 发放 → 过期释放） |
 | 网页库位树 | 隔离浏览器交互、生产数据与公网新版资源 | 生产账号完整交互 |
 | 发布渠道 | 本机成品与服务器 stable 已登记 | Windows 和 Android 包内精臣组件的公开再分发许可待确认 |
 
+## 待确认需求（均未开始）
+
+- **入库与归还合并到同一入口**：2026-12-14 用户提出下一版本方向，DeepSeek 已梳理现状和约束；
+  合并范围、交互形态与入口名称未定，客户端/服务端未改。当前仍是 `/receipt`、`/receipt/prepare`、
+  `/return` 及两个独立 API。详见[当前状态](CURRENT_STATE.md)的「下一版本待确认」一节。
+- **旧器件条目一次性回填图片/手册**：`lab_catalog 19.0.2.0.30` 只对之后 SMT 优先抓取且缺资料的条目
+  入队，更早的旧条目不自动补全。是否批量标记 `lab_enrich_pending` 尚未确认、未执行；如获授权，
+  先统计数量并准备可回滚记录，再由现有 5 分钟 cron 补齐并抽样核验。
+- **BagScan 与 EDA 插件融合**：DeepSeek 已完成 1.0.3 初读和本机失败定位（EDA 4.1.117 下板图坐标
+  NaN），尚未决定独立共存、移植核心逻辑或深度整合；未引入依赖、代码或密钥，也未修复 BagScan。
+  详见[当前状态](CURRENT_STATE.md)的「BagScan 外部调研」一节。
+
+## 仓库级既有失败（2026-12-16 迁移核对）
+
+- `deploy/ubuntu22.04/bore/tests/test_p3_gateway_contract.py` 的源码对照仍缺
+  `/lab/api/inventory/pending/enter` 一条；该控制器在迁移前 HEAD 已注册，网关模板与测试白名单当时也没有该条。
+  这是公网入口待审查问题，不是目录迁移造成。
+- `tools/legacy_entry_rules.py` 为 317 项检查，304 通过 / 13 失败。控制器在迁移前 HEAD 已显式接收
+  `GET/POST/PUT/PATCH/DELETE` 以返回 405，而检查脚本仍要求 `methods == ['GET']`；本轮未改业务入口契约。
+
 ## 需要单独授权的事项
 
+- **服务器 DNS fake-ip 根治**：网页图片短期修复已部署；要消除 `/lab/api/asset` 代理回退仍可能
+  403 的根因，需调整服务器 DNS/代理规则，且不能放宽 `_is_blocked_ip` 等 SSRF 校验，需另行授权与验证。
 - **服务器清理**：`lc-bore-public` / `lc-bore-netlify` 两个废弃 unit 仍在
   `activating auto-restart` 空转（重启计数 1500+），日志刷 `159.223.110.159:7835` 连接失败。
   现行入口是 cloudflared；这两个 unit 停用/删除需要本轮授权。
-- **CI 结果只覆盖仓库检查**：`main` 已推送至 `40920b8`；`3b3229d`、`7377069` 的云端
-  `Repository checks` 为 success，`40920b8` 尚未核对。CI 只跑 repo_check、维护单测、
-  路由一致性和 diff 检查，不构建客户端、不连生产、不跑 Odoo 模块测试。云端通过不等于业务验收。
+- **CI 结果只覆盖仓库检查**：本地 `main` 当前为 `64c122c`，比 `origin/main`（`914a849`）
+  领先 22 个提交，尚未推送，最新云端 CI 未核对；之前的 `3b3229d`、`7377069` 为 success
+  只代表当时提交。CI 只跑 repo_check、维护单测、路由一致性和 diff 检查，不构建客户端、
+  不连生产、不跑 Odoo 模块测试。云端通过不等于业务验收。
 
 ## v2 架构图后续项（均未开始）
 
@@ -68,8 +96,8 @@ TOMC 记忆（`lc-elc-open-work`），本文件只列「现在还没做到的事
 | 生产完整离机备份 | 备份路径与 hash 已记录；需管理员受控复制完整成套备份并验证，不能只留路径 |
 | Android 签名密钥单独备份 | 公证书与私有来源已确认；单独受控备份，不进 Git 或普通 payload |
 | cp312 完整生产重建闭包 | 生产 cp312 与隔离环境 cp310 不等价，不能混装；需同 ABI 准备机构建 wheel 并隔离安装验收 |
-| npm 离线缓存重放 | 现成 `node_modules` 与锁文件可用；网络恢复后填缓存并在全新目录 `npm ci --offline` 验证 |
-| 器件图片 403 | 服务器 DNS 把 `alimg.szlcsc.com` 解析成 Clash fake-ip `198.18.0.48`，资源代理按内网地址拒绝（这是正确的安全行为）。修 DNS/代理规则，不要放宽 `_is_blocked_ip` |
+| npm 离线缓存重放 | 2026-12-16 已在独立空目录使用 `dependencies/npm-cache` 完成 `npm ci --offline`（15 包）；`node_modules` 仍不入 Git |
+| 器件图片 403 | 根因仍是服务器 DNS 把 `alimg.szlcsc.com`、`atta.szlcsc.com` 解析到 Clash fake-ip 段，资源代理按内网地址拒绝（安全行为正确）。短期精确 CDN 直连 → 一次代理回退 → 占位已于 2026-12-15 部署（`19.0.1.3.9` / `19.0.2.0.31`、网关 `p3-public-20261215-v1`）；代理回退仍可能 403。修 DNS/代理规则仍是根治项，不要放宽 `_is_blocked_ip` |
 | 部分图片 404 | 生产原有图片资源问题，需单独定位，不因归档视为已修复 |
 | 「货架拣货」入口副标题过时 | `inventory_manage_screen.dart` 仍写「服务端接口待接入」，实际已对接 `/lab/api/picks/*`。改文案需重新构建三端，留到下一个客户端版本 |
 

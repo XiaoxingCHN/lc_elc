@@ -6,7 +6,7 @@
 
 ## 操作入口
 
-- 全新Ubuntu22.04：server/ubuntu22.04/install_offline.sh；`--fresh-odoo <dependencies/server/out绝对路径>`。脚本会拒绝覆盖已有实例。只有明确全新目标和管理员输入密码时运行。
+- 全新Ubuntu22.04：deploy/ubuntu22.04/install_offline.sh；`--fresh-odoo <dependencies/server/out绝对路径>`。脚本会拒绝覆盖已有实例。只有明确全新目标和管理员输入密码时运行。
 - 现有实例升级：同目录upgrade_modules.sh；先看其参数帮助，备份后安装候选代码并验证日志/HTTP/模块状态。
 - 成套备份：odoo_backup.py（数据库+filestore+源码指纹）。
 - 恢复计划：odoo_restore.py --list及--dry-run；实际恢复会覆盖指定目标库，需要明确数据库/filestore配对和维护窗口。
@@ -27,7 +27,15 @@
 
 ## 备份与回滚入口
 
-最近一次升级（2026-11-30）的备份与回滚点见[当前状态](CURRENT_STATE.md)。以下是历史全量备份定位。
+最近升级记录（2026-12-15 `lab_team_web` 19.0.1.3.9 → 19.0.1.3.10、同日 `lab_catalog`
+19.0.2.0.30 → 19.0.2.0.31 与 `lab_team_web` 19.0.1.3.8 → 19.0.1.3.9，2026-12-10
+`lab_workflow` / `lab_team_web`、2026-12-11–14 `lab_catalog` 19.0.2.0.27–.30）的已登记回滚点见
+[当前状态](CURRENT_STATE.md)。两次 2026-12-15 升级前备份分别为
+`/var/backups/lc-elc/20261215T120600Z-before-upgrade`（`lab_team_web` 自适应布局）与
+`/var/backups/lc-elc/20261215T101441Z-before-upgrade`（图片修复与 `.3.9`）；网关新 release 为
+`/var/lib/lc-elc-bore/releases/p3-public-20261215-v1`，切换前 include 备份为
+`/etc/nginx/conf.d/lc-bore-public.conf.bak-20261215`。此前 `lab_catalog` 各次升级的备份路径
+未写回仓库，恢复前必须在服务器 `/var/backups/lc-elc/` 核对真实目录。以下是历史全量备份定位。
 
 20261018完整备份：`/opt/odoo/backups/module-cleanup-production-20261018T153740Z`，DB dump SHA256 `1bd86e42ca5c2055f856203d88718a0314cc14ca0f89a9e7d6efc8e784a9f310`。
 

@@ -1,0 +1,932 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- 独立布局：不使用 website.layout / web.layout，避免接管旧官网与后台 -->
+    <template id="layout" name="LC Team Layout">
+        <html t-att-lang="lc_lang or 'zh-CN'">
+            <head>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <meta name="robots" content="noindex, nofollow"/>
+                <!-- 品牌图标：不写这条浏览器会去请求 /favicon.ico（该路径本服务 404，控制台报错）。
+                     图标是本模块自己的静态资源，同源、无需 CDN，也不放宽 CSP。 -->
+                <link rel="icon" type="image/png" href="/lab_team_web/static/src/img/favicon.png"/>
+                <title t-esc="(lc_page_title + ' · ' if lc_page_title else '') + lc_site_title"/>
+                <link rel="stylesheet" t-attf-href="/lab_team_web/static/src/css/team.css?v=#{lc_css_v}"/>
+                <!-- 业务页面专属样式：只有子任务文件存在（内容哈希 != '0'）时才输出，
+                     避免文件还没创建时浏览器 404；旧页面没有 lc_domain，不会命中。 -->
+                <t t-if="lc_domain and lc_domain_css_v and lc_domain_css_v != '0'">
+                    <link rel="stylesheet"
+                          t-attf-href="/lab_team_web/static/src/css/workflow_#{lc_domain}.css?v=#{lc_domain_css_v}"/>
+                </t>
+                <!-- 脚本顺序契约（全部 defer，按文档顺序执行）：core → team.js → 页面脚本。
+                     放在 <head> 而页面脚本在正文里，才能保证 window.LC 一定先就绪；
+                     只有外链脚本，没有内联脚本/事件属性（CSP script-src 'self'）。 -->
+                <script t-attf-src="/lab_team_web/static/src/js/workflow_core.js?v=#{lc_core_v}"
+                        defer="defer"></script>
+                <script t-attf-src="/lab_team_web/static/src/js/team.js?v=#{lc_js_v}"
+                        defer="defer"></script>
+                <!-- 域级共享脚本（例如 project 域两个页面共用的用料单渲染器）。
+                     只有文件存在时才输出；head 中的 defer 脚本先于正文里的页面
+                    脚本执行，顺序仍是 core → team → domain → page。 -->
+                <t t-if="lc_domain and lc_domain_js_v and lc_domain_js_v != '0'">
+                    <script t-attf-src="/lab_team_web/static/src/js/workflow_#{lc_domain}.js?v=#{lc_domain_js_v}"
+                            defer="defer"></script>
+                </t>
+            </head>
+            <body class="lc-body"
+                  t-att-data-base="lc_base"
+                  t-att-data-authenticated="'0' if lc_anonymous else '1'"
+                  t-att-data-active-page="lc_active_page or ''"
+                  t-att-data-workflow-config="lc_workflow_config_json"
+                  data-api-search="/lab/api/catalog/search"
+                  data-api-supplier="/lab/api/catalog/supplier_search">
+                <a class="lc-skip" href="#lc-main">跳到主要内容</a>
+
+                <!-- 顶部条：品牌 + 账号区。桌面端导航不在这里，而在左侧固定侧栏
+                     （见下方 .lc-shell / .lc-rail）；窄屏时侧栏变成抽屉，按钮在账号区左侧。 -->
+                <header class="lc-header">
+                    <div class="lc-header-inner">
+                        <button class="lc-nav-toggle" type="button" data-lc-action="nav-toggle"
+                                aria-expanded="false" aria-controls="lc-nav" aria-label="打开主导航">
+                            <span class="lc-nav-toggle-bars" aria-hidden="true"></span>
+                            <span>菜单</span>
+                        </button>
+                        <a class="lc-brand" t-att-href="lc_welcome_url">
+                            <span class="lc-brand-text">
+                                <strong>力创实验室</strong>
+                                <span class="lc-brand-sub">TEAM WAREHOUSE</span>
+                            </span>
+                        </a>
+                        <div class="lc-account">
+                            <t t-if="not lc_anonymous">
+                                <span class="lc-user-name" t-esc="lc_user_name"/>
+                                <form class="lc-logout-form" t-att-action="lc_logout_url" method="post">
+                                    <input type="hidden" name="csrf_token" t-att-value="lc_csrf_token"/>
+                                    <button class="lc-btn lc-btn-ghost" type="submit">退出</button>
+                                </form>
+                            </t>
+                            <t t-else="">
+                                <a class="lc-btn lc-btn-ghost" t-att-href="lc_login_url">登录</a>
+                            </t>
+                        </div>
+                    </div>
+                </header>
+
+                <div class="lc-nav-scrim" data-lc-action="nav-close" aria-hidden="true"></div>
+
+                <div t-attf-class="lc-shell #{'' if lc_nav else 'lc-shell-plain'}">
+                    <t t-if="lc_nav">
+                        <aside class="lc-rail" id="lc-nav">
+                            <!-- 抽屉内的独立关闭手柄（≤1023px 显示）。窄屏抽屉整层盖在
+                                 顶栏之上，顶栏菜单按钮此时被遮罩覆盖，触控用户需要一个
+                                 始终可见的关闭入口；桌面固定侧栏不显示这个按钮。 -->
+                            <div class="lc-nav-head">
+                                <span class="lc-nav-head-title" aria-hidden="true">主导航</span>
+                                <button class="lc-nav-close" type="button"
+                                        data-lc-action="nav-close" aria-label="关闭主导航">
+                                    <span aria-hidden="true">×</span>
+                                    <span>关闭</span>
+                                </button>
+                            </div>
+                            <nav class="lc-nav" aria-label="主导航">
+                                <t t-foreach="lc_nav" t-as="nav">
+                                    <a t-attf-class="lc-nav-link #{'is-active' if nav.get('active') else ''}"
+                                       t-att-href="nav.get('href')"
+                                       t-att-aria-current="'page' if nav.get('active') else None"
+                                       t-esc="nav.get('title')"/>
+                                </t>
+                            </nav>
+                        </aside>
+                    </t>
+                    <div class="lc-content">
+                        <main id="lc-main" class="lc-main" tabindex="-1">
+                            <t t-out="0"/>
+                        </main>
+
+                        <footer class="lc-footer">
+                            <span t-esc="lc_site_title"/>
+                        </footer>
+                    </div>
+                </div>
+            </body>
+        </html>
+    </template>
+
+    <!-- 欢迎页 -->
+    <template id="page_welcome" name="LC Team Welcome">
+        <t t-call="lab_team_web.layout">
+            <section class="lc-hero">
+                <p class="lc-kicker">TEAM WAREHOUSE</p>
+                <h1 class="lc-title">热爱我的<span class="lc-accent">热爱</span></h1>
+                <p class="lc-lead">力创实验室仓库管理入口：查看器件资料与实验室库存，完成扫码入库、领用与归还。</p>
+                <div class="lc-actions">
+                    <t t-if="lc_anonymous">
+                        <a class="lc-btn lc-btn-primary" t-att-href="lc_login_url">登录</a>
+                    </t>
+                    <t t-else="">
+                        <a class="lc-btn lc-btn-primary" t-att-href="lc_lab_url">进入仓库</a>
+                    </t>
+                </div>
+            </section>
+
+            <section class="lc-entries" aria-label="功能入口">
+                <div class="lc-card-grid">
+                    <t t-foreach="lc_entries" t-as="entry">
+                        <article t-attf-class="lc-card lc-card-#{entry.get('state') or 'available'}">
+                            <h2 class="lc-card-title" t-esc="entry.get('title')"/>
+                            <p class="lc-card-desc" t-esc="entry.get('desc')"/>
+                            <t t-if="entry.get('href')">
+                                <a class="lc-card-link" t-att-href="entry.get('href')">打开</a>
+                            </t>
+                            <t t-else="">
+                                <span class="lc-card-link is-disabled" t-esc="'未开放' if entry.get('state') == 'planned' else '无权限'"/>
+                            </t>
+                        </article>
+                    </t>
+                </div>
+            </section>
+
+            <p class="lc-note">用实验室系统账号登录；日常库存作业全部在本站完成，管理员维护入口另行内网提供。</p>
+        </t>
+    </template>
+
+    <!-- 登录页（复用 Odoo 原生 /web/session/authenticate） -->
+    <template id="page_login" name="LC Team Login">
+        <t t-call="lab_team_web.layout">
+            <section class="lc-auth">
+                <div class="lc-auth-card">
+                    <h1 class="lc-auth-title">登录</h1>
+                    <p class="lc-auth-desc">使用实验室系统账号登录，登录后回到刚才要访问的页面。</p>
+                    <!-- method 必须显式 POST：默认 GET 会把账号密码写进 URL 和访问日志。
+                         无 JS 时提交回本页（POST body），页面只重新渲染，不回显任何字段。 -->
+                    <form id="lc-login-form" class="lc-form" method="post"
+                          t-att-action="lc_login_action"
+                          t-att-data-db="lc_db"
+                          t-att-data-next="lc_next"
+                          t-att-data-endpoint="lc_auth_endpoint">
+                        <input type="hidden" name="next" t-att-value="lc_next"/>
+                        <input type="hidden" name="csrf_token" t-att-value="lc_csrf_token"/>
+                        <label class="lc-field">
+                            <span class="lc-field-label">账号</span>
+                            <input class="lc-input" type="text" name="login"
+                                   autocomplete="username" required="required" autofocus="autofocus"/>
+                        </label>
+                        <label class="lc-field">
+                            <span class="lc-field-label">密码</span>
+                            <input class="lc-input" type="password" name="password"
+                                   autocomplete="current-password" required="required"/>
+                        </label>
+                        <p class="lc-form-error" role="alert" t-att-hidden="not lc_error" t-esc="lc_error"/>
+                        <noscript>
+                            <p class="lc-alert lc-alert-error">登录需要启用 JavaScript。当前不会提交账号密码。</p>
+                        </noscript>
+                        <button class="lc-btn lc-btn-primary" type="button"
+                                disabled="disabled" data-lc-login-submit="1"
+                                data-lc-label="登录">正在加载…</button>
+                    </form>
+                    <p class="lc-note">日常流程使用本页面；管理员维护入口另行提供。</p>
+                </div>
+                <aside class="lc-auth-side">
+                    <h2 class="lc-side-title">说明</h2>
+                    <ul class="lc-side-list">
+                        <li>使用实验室系统账号登录，本页不保存任何密码。</li>
+                        <li>没有仓库权限的账号可以登录，但看不到器件资料。</li>
+                        <li>入库、领用、归还与标签按账号角色开放；无权限的入口不会显示。</li>
+                    </ul>
+                </aside>
+            </section>
+        </t>
+    </template>
+
+    <!-- 库存概览 -->
+    <template id="page_overview" name="LC Team Stock Overview">
+        <t t-call="lab_team_web.layout">
+            <div class="lc-overview">
+                <header class="lc-page-head">
+                    <h1 class="lc-page-title">库存概览</h1>
+                    <p class="lc-page-desc">
+                        先看当前库存、仓位分布与有库存器件；需要搜索、筛选或查看无库存器件时再进入器件库。
+                    </p>
+                    <div class="lc-page-actions">
+                        <a class="lc-btn lc-btn-primary" t-if="lc_can_catalog"
+                           t-att-href="lc_library_url">打开器件库</a>
+                        <a class="lc-btn lc-btn-outline" t-if="lc_can_lab"
+                           t-att-href="lc_locations_url">查看全部仓位</a>
+                    </div>
+                </header>
+
+                <div class="lc-alert lc-alert-error" role="alert" t-if="lc_catalog_error"
+                     t-esc="lc_catalog_error"/>
+                <div class="lc-alert lc-alert-error" role="alert" t-if="lc_inventory_error"
+                     t-esc="lc_inventory_error"/>
+                <div class="lc-alert lc-alert-error" role="alert" t-if="lc_health_error"
+                     t-esc="lc_health_error"/>
+
+                <section class="lc-overview-stats" aria-label="库存摘要">
+                    <article class="lc-stat-card">
+                        <span class="lc-stat-label">器件种类</span>
+                        <strong class="lc-stat-value" t-esc="lc_item_count_display"/>
+                        <span class="lc-stat-note">器件库卡片总数</span>
+                    </article>
+                    <article t-attf-class="lc-stat-card #{'is-highlight' if lc_has_in_stock_count and lc_in_stock_count else ''}">
+                        <span class="lc-stat-label">有库存器件</span>
+                        <strong class="lc-stat-value" t-esc="lc_in_stock_count_display"/>
+                        <span class="lc-stat-note">当前有实验室库存</span>
+                    </article>
+                    <article class="lc-stat-card">
+                        <span class="lc-stat-label">仓位</span>
+                        <strong class="lc-stat-value" t-esc="lc_location_count_display"/>
+                        <span class="lc-stat-note">内部库位</span>
+                    </article>
+                    <article class="lc-stat-card">
+                        <span class="lc-stat-label">实物袋</span>
+                        <strong class="lc-stat-value" t-esc="lc_bag_count_display"/>
+                        <span class="lc-stat-note">有数量的袋</span>
+                    </article>
+                    <article t-attf-class="lc-stat-card #{'is-highlight' if lc_has_total_quantity and lc_total_quantity and lc_total_quantity > 0 else ''}">
+                        <span class="lc-stat-label">在库数量</span>
+                        <strong class="lc-stat-value" t-esc="lc_quantity_display"/>
+                        <span class="lc-stat-note">按 stock.quant 合计 · 混合单位</span>
+                    </article>
+                </section>
+
+                <!-- 库存健康分布 + 低库存预警 + 项目配套进度（Wave 3B） -->
+                <section class="lc-panel lc-overview-health" t-if="lc_can_lab and lc_has_health_summary"
+                         data-lc-overview-health="1" aria-labelledby="lc-overview-health-title">
+                    <div class="lc-panel-head">
+                        <h2 class="lc-section-title" id="lc-overview-health-title">库存健康分布</h2>
+                        <div class="lc-inline">
+                            <span class="lc-badge" t-esc="'全局默认低库存阈值：%d' % lc_health_default_threshold"/>
+                            <a class="lc-btn lc-btn-ghost" t-if="lc_is_manager"
+                               t-att-href="lc_settings_url">调整阈值</a>
+                        </div>
+                    </div>
+                    <div class="lc-panel-body">
+                        <div class="lc-health-bar" t-if="lc_health_counts.get('total')">
+                            <div class="lc-health-seg lc-health-ok"
+                                 t-if="lc_health_counts.get('ok')"
+                                 t-att-style="'width:%.2f%%' % lc_health_pct.get('ok', 0)"
+                                 t-att-title="'充足 %d 种' % lc_health_counts.get('ok', 0)"></div>
+                            <div class="lc-health-seg lc-health-low"
+                                 t-if="lc_health_counts.get('low')"
+                                 t-att-style="'width:%.2f%%' % lc_health_pct.get('low', 0)"
+                                 t-att-title="'偏低 %d 种' % lc_health_counts.get('low', 0)"></div>
+                            <div class="lc-health-seg lc-health-empty"
+                                 t-if="lc_health_counts.get('empty')"
+                                 t-att-style="'width:%.2f%%' % lc_health_pct.get('empty', 0)"
+                                 t-att-title="'缺货 %d 种' % lc_health_counts.get('empty', 0)"></div>
+                        </div>
+                        <div class="lc-health-chips">
+                            <span class="lc-badge lc-health-chip-ok" data-tone="ok"
+                                  t-esc="'充足 %d' % lc_health_counts.get('ok', 0)"/>
+                            <span class="lc-badge lc-health-chip-low" data-tone="warn"
+                                  t-esc="'偏低 %d' % lc_health_counts.get('low', 0)"/>
+                            <span class="lc-badge lc-health-chip-empty" data-tone="bad"
+                                  t-esc="'缺货 %d' % lc_health_counts.get('empty', 0)"/>
+                            <span class="lc-hint" t-esc="'共统计 %d 个在库建档器件（按 stock.quant 可用量判定）' % lc_health_counts.get('total', 0)"/>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="lc-overview-panels lc-overview-decision" t-if="lc_can_lab and lc_has_health_summary">
+                    <section class="lc-panel" data-lc-overview-low-stock="1"
+                             aria-labelledby="lc-overview-low-title">
+                        <div class="lc-panel-head">
+                            <h2 class="lc-section-title" id="lc-overview-low-title">低库存预警</h2>
+                            <span class="lc-badge" t-att-data-tone="'warn' if lc_low_stock_items else 'ok'"
+                                  t-esc="len(lc_low_stock_items)"/>
+                        </div>
+                        <div class="lc-panel-body">
+                            <t t-if="lc_low_stock_items">
+                                <div class="lc-overview-alerts">
+                                    <t t-foreach="lc_low_stock_items" t-as="low">
+                                        <a class="lc-overview-alert-row" t-att-href="low.get('href')">
+                                            <div class="lc-overview-alert-main">
+                                                <span class="lc-overview-item-code"
+                                                      t-esc="low.get('catalog_code') or low.get('sn') or low.get('item_key')"/>
+                                                <span class="lc-overview-alert-name" t-esc="low.get('name')"/>
+                                            </div>
+                                            <div class="lc-overview-alert-meta">
+                                                <span t-if="low.get('primary_location_code')"
+                                                      class="lc-mono" t-esc="low.get('primary_location_code')"/>
+                                                <span class="lc-badge" data-tone="warn"
+                                                      t-esc="'可用 %s / 阈值 %d' % (low.get('available_display'), low.get('effective_threshold'))"/>
+                                            </div>
+                                        </a>
+                                    </t>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <div class="lc-empty" data-lc-empty="low-stock">
+                                    <t t-if="lc_health_default_threshold == 0">
+                                        当前全局默认低库存阈值为 0，未单独覆盖阈值的物料不会触发「偏低」预警；可在器件详情或管理页按需调整。
+                                    </t>
+                                    <t t-else="">
+                                        当前没有触发低库存预警的物料。
+                                    </t>
+                                </div>
+                            </t>
+                        </div>
+                    </section>
+
+                    <section class="lc-panel" data-lc-overview-projects="1"
+                             aria-labelledby="lc-overview-proj-title">
+                        <div class="lc-panel-head">
+                            <h2 class="lc-section-title" id="lc-overview-proj-title">项目配套进度</h2>
+                            <a class="lc-btn lc-btn-ghost" t-att-href="lc_projects_url">全部项目</a>
+                        </div>
+                        <div class="lc-panel-body">
+                            <t t-if="lc_project_readiness">
+                                <div class="lc-readiness-list">
+                                    <t t-foreach="lc_project_readiness" t-as="proj">
+                                        <a class="lc-readiness-card" t-att-href="proj.get('href')">
+                                            <div class="lc-readiness-head">
+                                                <strong class="lc-readiness-name" t-esc="proj.get('name')"/>
+                                                <span class="lc-badge"
+                                                      t-att-data-tone="'ok' if proj.get('is_ready') else ('warn' if proj.get('total_lines') else None)"
+                                                      t-esc="proj.get('progress_pct_display')"/>
+                                            </div>
+                                            <div class="lc-readiness-meta">
+                                                <span t-esc="'计划 %s 套' % proj.get('planned_sets_display')"/> ·
+                                                <span t-esc="'齐料行 %s' % proj.get('progress_display')"/> ·
+                                                <span t-esc="'缺料行 %s' % proj.get('shortage_lines_display')"/>
+                                            </div>
+                                            <div class="lc-readiness-track" t-if="proj.get('progress_pct') is not None">
+                                                <div class="lc-readiness-fill"
+                                                     t-att-style="'width:%.1f%%' % proj.get('progress_pct', 0)"></div>
+                                            </div>
+                                        </a>
+                                    </t>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <div class="lc-empty" data-lc-empty="project-readiness">
+                                    当前没有进行中的可见项目；可到项目管理中心创建项目或导入 BOM。
+                                </div>
+                            </t>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="lc-overview-panels">
+                    <section class="lc-panel" t-if="lc_can_lab"
+                             aria-labelledby="lc-overview-locations-title">
+                        <div class="lc-panel-head">
+                            <h2 class="lc-section-title" id="lc-overview-locations-title">仓位分布</h2>
+                            <a class="lc-btn lc-btn-ghost" t-att-href="lc_locations_url">全部仓位</a>
+                        </div>
+                        <div class="lc-panel-body">
+                            <t t-if="lc_top_locations">
+                                <div class="lc-overview-locations">
+                                    <t t-foreach="lc_top_locations" t-as="loc">
+                                        <a class="lc-overview-location" t-att-href="loc.get('href')">
+                                            <span class="lc-overview-location-label"
+                                                  t-esc="loc.get('label')"/>
+                                            <span class="lc-overview-location-meta">
+                                                <span t-esc="'%d 袋' % loc.get('bag_count')"/> ·
+                                                <span t-esc="'%s 件' % loc.get('quantity_display')"/>
+                                            </span>
+                                        </a>
+                                    </t>
+                                </div>
+                                <p class="lc-hint" t-if="lc_locations_more">
+                                    按在库数量显示前 5 个仓位；共
+                                    <span t-esc="lc_location_count"/> 个内部库位。
+                                </p>
+                            </t>
+                            <t t-elif="lc_inventory_error">
+                                <div class="lc-empty">暂无法读取仓位统计，请稍后刷新页面。</div>
+                            </t>
+                            <t t-else="">
+                                <div class="lc-empty">还没有内部库位。</div>
+                            </t>
+                        </div>
+                    </section>
+
+                    <section class="lc-panel" t-if="lc_can_catalog"
+                             aria-labelledby="lc-overview-items-title">
+                        <div class="lc-panel-head">
+                            <h2 class="lc-section-title" id="lc-overview-items-title">有库存器件</h2>
+                            <a class="lc-btn lc-btn-ghost" t-att-href="lc_library_url">打开器件库</a>
+                        </div>
+                        <div class="lc-panel-body">
+                            <t t-if="lc_catalog_error">
+                                <div class="lc-empty">暂无法读取器件摘要，请稍后刷新页面。</div>
+                            </t>
+                            <t t-elif="lc_top_items">
+                                <div class="lc-overview-items">
+                                    <t t-foreach="lc_top_items" t-as="item">
+                                        <a class="lc-overview-item" t-att-href="item.get('href')">
+                                            <div class="lc-overview-thumb">
+                                                <t t-if="item.get('image_src')">
+                                                    <img class="lc-overview-img"
+                                                         t-att-src="item.get('image_src')"
+                                                         t-att-data-proxy-src="item.get('image_proxy_src') or None"
+                                                         referrerpolicy="no-referrer"
+                                                         t-att-alt="item.get('name') or '器件图片'"
+                                                         loading="lazy"/>
+                                                </t>
+                                                <t t-else="">
+                                                    <span class="lc-item-noimg" aria-hidden="true">无图</span>
+                                                </t>
+                                            </div>
+                                            <div class="lc-overview-item-body">
+                                                <span class="lc-overview-item-code"
+                                                      t-esc="item.get('catalog_code') or item.get('item_key')"/>
+                                                <span class="lc-overview-item-name"
+                                                      t-esc="item.get('name') or '—'"/>
+                                                <span class="lc-overview-item-meta">
+                                                    <t t-if="item.get('mpn')"><t t-esc="item.get('mpn')"/></t>
+                                                    <t t-if="item.get('brand')">
+                                                        <t t-if="item.get('mpn')"> · </t>
+                                                        <t t-esc="item.get('brand')"/>
+                                                    </t>
+                                                </span>
+                                                <span class="lc-overview-item-stock"
+                                                      t-esc="'库存 ' + item.get('lab_quantity_display')"/>
+                                            </div>
+                                        </a>
+                                    </t>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <div class="lc-empty">还没有有库存的器件；可到器件库查看全部器件或办理入库。</div>
+                            </t>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="lc-overview-notes">
+                    <p class="lc-note" t-if="not lc_can_lab">
+                        当前账号没有实验室库存权限，仓位、实物袋与在库数量不显示。
+                    </p>
+                    <p class="lc-note" t-if="not lc_can_catalog">
+                        当前账号没有器件资料权限，器件种类与有库存器件不显示。
+                    </p>
+                    <p class="lc-note">
+                        数字来自服务器：器件数按卡片计，在库数量按 stock.quant 合计；
+                        不同器件单位不同，数量合计仅作参考。
+                    </p>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- 仓库列表 -->
+    <template id="page_lab" name="LC Team Warehouse">
+        <t t-call="lab_team_web.layout">
+            <div class="lc-lab">
+                <aside class="lc-sidebar" aria-label="分类">
+                    <div class="lc-sidebar-title">分类</div>
+                    <ul class="lc-cats">
+                        <li>
+                            <a t-attf-class="lc-cat #{'is-active' if not lc_category_id else ''}"
+                               t-att-href="lc_all_url" data-category-id="">
+                                <span class="lc-cat-name">全部分类</span>
+                            </a>
+                        </li>
+                        <t t-foreach="lc_categories" t-as="cat">
+                            <li>
+                                <a t-attf-class="lc-cat #{'is-active' if lc_category_id == cat.get('id') else ''}"
+                                   t-att-href="cat.get('href')"
+                                   t-att-data-category-id="cat.get('id')"
+                                   t-att-style="'padding-left:%dpx' % (10 + (cat.get('level') or 0) * 10)">
+                                    <span class="lc-cat-name" t-esc="cat.get('name')"/>
+                                    <span class="lc-cat-count" t-esc="cat.get('product_count') or ''"/>
+                                </a>
+                            </li>
+                        </t>
+                    </ul>
+                </aside>
+
+                <section class="lc-results" id="lc-results"
+                         t-att-data-total="lc_total"
+                         t-att-data-stock-total="lc_stock_total"
+                         t-att-data-stage="lc_stage"
+                         t-att-data-has-unstocked="'1' if lc_has_unstocked else '0'">
+                    <form class="lc-searchbar" id="lc-search-form" role="search" method="get" t-att-action="lc_all_url">
+                        <input id="lc-q" class="lc-input lc-search-input" type="search" name="q"
+                               t-att-value="lc_query"
+                               placeholder="C 编号 / 型号 (MPN) / 名称 / 品牌，回车检索"
+                               aria-label="检索器件"/>
+                        <input id="lc-package" type="hidden" name="package" t-att-value="lc_package or ''"/>
+                        <div class="lc-pkg-filter" data-lc-package-dd="1"
+                             t-att-data-package="lc_package or ''"
+                             t-att-data-packages="lc_packages_json or '[]'"></div>
+                        <label class="lc-check">
+                            <input id="lc-stock-only" type="checkbox" name="stock_only" value="1"
+                                   t-att-checked="lc_stock_only"/>
+                            <span>只看有库存</span>
+                        </label>
+                        <input type="hidden" name="category_id" t-att-value="lc_category_id or ''"/>
+                        <button class="lc-btn lc-btn-primary" type="submit">检索</button>
+                        <button class="lc-btn lc-btn-outline" type="button"
+                                data-lc-action="export-inventory">导出 CSV</button>
+                    </form>
+
+                    <div class="lc-results-meta">
+                        实验室 <b t-esc="lc_total"/> 件
+                        <t t-if="not lc_stock_only"><span> · 有库存 <span class="lc-stock-total" t-esc="lc_stock_total"/> 件</span></t>
+                        <span> · 已显示 <span class="lc-shown-count" t-esc="lc_shown_count"/> 件</span>
+                        <t t-if="lc_stock_only"><span> · 只看有库存</span></t>
+                        <t t-else=""><span> · 先显示有库存</span></t>
+                        <t t-if="lc_package"><span> · 封装：<span t-esc="lc_package"/></span></t>
+                        <t t-if="lc_query"><span> · 关键词：<span t-esc="lc_query"/></span></t>
+                    </div>
+
+                    <t t-if="lc_error">
+                        <div class="lc-alert lc-alert-error" role="alert" t-esc="lc_error"/>
+                    </t>
+
+                    <div class="lc-grid" id="lc-grid">
+                        <t t-foreach="lc_items" t-as="item">
+                            <article class="lc-item"
+                                     t-att-data-item-key="item.get('item_key')"
+                                     t-att-data-catalog-code="item.get('catalog_code') or ''">
+                                <a class="lc-item-link" t-att-href="item.get('href')">
+                                    <div class="lc-item-media">
+                                        <t t-if="item.get('image_src')">
+                                            <img class="lc-item-img" t-att-src="item.get('image_src')"
+                                                 t-att-data-proxy-src="item.get('image_proxy_src') or None"
+                                                 referrerpolicy="no-referrer"
+                                                 t-att-alt="item.get('name') or '器件图片'" loading="lazy"/>
+                                        </t>
+                                        <t t-else="">
+                                            <div class="lc-item-noimg" aria-hidden="true">无图</div>
+                                        </t>
+                                    </div>
+                                    <div class="lc-item-body">
+                                        <div class="lc-item-code" t-esc="item.get('catalog_code') or item.get('item_key')"/>
+                                        <h3 class="lc-item-name" t-esc="item.get('name') or '—'"/>
+                                        <div class="lc-item-meta">
+                                            <t t-if="item.get('mpn')"><span t-esc="item.get('mpn')"/></t>
+                                            <t t-if="item.get('brand')"><span t-esc="item.get('brand')"/></t>
+                                            <t t-if="item.get('package')"><span t-esc="item.get('package')"/></t>
+                                        </div>
+                                        <div class="lc-item-foot">
+                                            <t t-if="item.get('has_stock')">
+                                                <span class="lc-stock lc-in-stock" t-esc="'库存 ' + item.get('lab_quantity_display')"/>
+                                            </t>
+                                            <t t-else="">
+                                                <span class="lc-stock lc-no-stock">无库存</span>
+                                            </t>
+                                            <span class="lc-item-price" t-esc="item.get('price_display')"/>
+                                        </div>
+                                    </div>
+                                </a>
+                                <div class="lc-item-compare-row">
+                                    <button class="lc-btn lc-btn-ghost lc-item-compare-btn" type="button"
+                                            data-lc-action="compare-toggle"
+                                            t-att-data-item-key="item.get('item_key')"
+                                            t-att-data-item-name="item.get('name') or item.get('item_key')"
+                                            aria-pressed="false">加入对比</button>
+                                </div>
+                            </article>
+                        </t>
+                    </div>
+
+                    <div class="lc-compare-bar" data-lc-compare-bar="1" hidden="hidden"
+                         role="region" aria-label="器件参数对比栏">
+                        <div class="lc-compare-chips" data-lc-compare-chips="1"></div>
+                        <div class="lc-actions">
+                            <button class="lc-btn lc-btn-primary" type="button"
+                                    data-lc-action="compare-open" disabled="disabled">参数横排对比</button>
+                            <button class="lc-btn lc-btn-ghost" type="button"
+                                    data-lc-action="compare-clear">清空</button>
+                        </div>
+                    </div>
+
+                    <section class="lc-modal-backdrop" data-lc-compare-modal="1" hidden="hidden"
+                             role="dialog" aria-modal="true" aria-labelledby="lc-compare-title"
+                             tabindex="-1">
+                        <div class="lc-modal-dialog lc-compare-dialog">
+                            <div class="lc-panel-head">
+                                <h2 class="lc-modal-title" id="lc-compare-title">器件参数横排对比</h2>
+                                <button class="lc-btn lc-btn-ghost" type="button"
+                                        data-lc-action="compare-close">关闭</button>
+                            </div>
+                            <div class="lc-panel-body">
+                                <p class="lc-hint">已高亮参数存在差异的行（最多对比 4 颗器件）。</p>
+                                <div class="lc-loading" data-lc-compare-loading="1" hidden="hidden">加载器件参数…</div>
+                                <div class="lc-alert lc-alert-error" data-lc-compare-error="1" hidden="hidden" role="alert"></div>
+                                <div class="lc-table-wrap">
+                                    <table class="lc-table lc-compare-table" data-lc-compare-table="1">
+                                        <thead data-lc-compare-head="1"></thead>
+                                        <tbody data-lc-compare-body="1"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div class="lc-empty" id="lc-empty"
+                         t-att-hidden="'hidden' if (lc_items or lc_error) else None">
+                        <t t-if="lc_has_more">
+                            当前没有有库存的匹配器件，点击下方「<span t-esc="lc_more_label"/>」查看无库存器件。
+                        </t>
+                        <t t-elif="lc_stock_only">
+                            没有匹配的有库存器件，试试取消「只看有库存」或调整关键词。
+                        </t>
+                        <t t-else="">
+                            没有匹配的器件，试试其他关键词或调整筛选条件。
+                        </t>
+                    </div>
+
+                    <t t-if="lc_has_more">
+                        <button class="lc-btn lc-load-more" id="lc-more" type="button"
+                                t-att-data-cursor="lc_next_cursor or None"
+                                t-att-data-label="lc_more_label"
+                                t-esc="lc_more_label"/>
+                    </t>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- 器件详情 -->
+    <template id="page_detail" name="LC Team Item Detail">
+        <t t-call="lab_team_web.layout">
+            <article class="lc-detail">
+                <div class="lc-detail-head">
+                    <a class="lc-back" t-att-href="lc_lab_url">← 返回仓库</a>
+                    <span class="lc-detail-code" t-esc="lc_item.get('catalog_code') or lc_item.get('item_key')"/>
+                </div>
+
+                <!-- 仅有本地档案（索引里还没有这个 C 编号）：不能把空参数页
+                     当成"器件资料就这些"。如实说明缺的是抓取，不是器件本身。 -->
+                <p t-if="lc_item.get('local_only')" class="lc-note" role="status"
+                   data-lc-slot="local-only-note">
+                    这个 C 编号还没有从立创抓取资料：下面只有实验室档案与流水，暂时没有参数与文档。
+                    请到「采购入库」重新输入该编号并抓取一次；抓取成功后这里会显示完整参数。
+                </p>
+
+                <div class="lc-detail-main">
+                    <div class="lc-detail-media">
+                        <t t-if="lc_image_src">
+                            <img t-att-src="lc_image_src"
+                                 t-att-data-proxy-src="lc_image_proxy_src or None"
+                                 referrerpolicy="no-referrer"
+                                 t-att-alt="lc_item.get('name') or '器件图片'"/>
+                        </t>
+                        <t t-else="">
+                            <div class="lc-item-noimg" aria-hidden="true">无图</div>
+                        </t>
+                    </div>
+                    <div class="lc-detail-info">
+                        <h1 class="lc-detail-title" t-esc="lc_item.get('name') or '—'"/>
+                        <p class="lc-detail-sub">
+                            <t t-if="lc_item.get('mpn')"><span t-esc="lc_item.get('mpn')"/></t>
+                            <t t-if="lc_item.get('brand')"><span> · <span t-esc="lc_item.get('brand')"/></span></t>
+                            <t t-if="lc_item.get('package')"><span> · <span t-esc="lc_item.get('package')"/></span></t>
+                        </p>
+                        <p class="lc-stock-badge">
+                            实验室库存：<b t-esc="lc_quantity_display"/>（可用 <span t-esc="lc_available_display"/>）
+                            <span class="lc-badge"
+                                  t-att-data-tone="'ok' if lc_stock_health == 'ok' else ('warn' if lc_stock_health == 'low' else 'bad')"
+                                  t-esc="lc_stock_health_label"/>
+                        </p>
+                        <p class="lc-hint" t-if="lc_can_lab">
+                            生效低库存阈值：<span t-esc="lc_effective_threshold"/>
+                            <t t-if="lc_item_threshold == -1">（继承全局默认）</t>
+                            <t t-elif="lc_item_threshold == 0">（该件已关闭预警）</t>
+                            <t t-else="">（单件自定义）</t>
+                        </p>
+                        <t t-if="lc_item.get('catalog_stock') is not None and lc_item.get('catalog_stock') != False">
+                            <p class="lc-note">商城库存（仅参考，不计入实验室库存）：<span t-esc="lc_item.get('catalog_stock')"/></p>
+                        </t>
+                    </div>
+                </div>
+
+                <section class="lc-section">
+                    <h2 class="lc-section-title">参数</h2>
+                    <t t-if="lc_parameters">
+                        <dl class="lc-kv">
+                            <t t-foreach="lc_parameters" t-as="param">
+                                <dt t-esc="param.get('name') or param.get('code')"/>
+                                <dd t-esc="param.get('value')"/>
+                            </t>
+                        </dl>
+                    </t>
+                    <t t-else="">
+                        <p class="lc-note">该器件没有已导入的参数。</p>
+                    </t>
+                </section>
+
+                <section class="lc-section">
+                    <h2 class="lc-section-title">实验室库存分布</h2>
+                    <t t-if="lc_locations">
+                        <table class="lc-table">
+                            <thead><tr><th>库位</th><th>数量</th><th>可用</th></tr></thead>
+                            <tbody>
+                                <t t-foreach="lc_locations" t-as="loc">
+                                    <tr>
+                                        <td t-esc="loc.get('location')"/>
+                                        <td t-esc="format_qty(loc.get('quantity'))"/>
+                                        <td t-esc="format_qty(loc.get('available_quantity'))"/>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </t>
+                    <t t-else="">
+                        <p class="lc-note">当前没有内部库位库存。</p>
+                    </t>
+                </section>
+
+                <section class="lc-section">
+                    <h2 class="lc-section-title">实物袋</h2>
+                    <t t-if="lc_bags">
+                        <table class="lc-table">
+                            <thead><tr><th>追溯码</th><th>数量</th><th>未归还</th><th>入库日期</th></tr></thead>
+                            <tbody>
+                                <t t-foreach="lc_bags" t-as="bag">
+                                    <tr>
+                                        <td class="lc-mono" t-esc="bag.get('trace_code') or bag.get('name') or bag.get('id')"/>
+                                        <td t-esc="format_qty(bag.get('quantity'))"/>
+                                        <td t-esc="format_qty(bag.get('outstanding_quantity'))"/>
+                                        <td t-esc="format_date(bag.get('receipt_date'))"/>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </t>
+                    <t t-else="">
+                        <p class="lc-note">没有实物袋记录。</p>
+                    </t>
+                </section>
+
+                <section class="lc-section">
+                    <h2 class="lc-section-title">未归还领用</h2>
+                    <t t-if="lc_issues">
+                        <table class="lc-table">
+                            <thead><tr><th>领用单</th><th>数量</th><th>已还</th><th>未还</th><th>领用人</th></tr></thead>
+                            <tbody>
+                                <t t-foreach="lc_issues" t-as="issue">
+                                    <tr>
+                                        <td t-esc="issue.get('id')"/>
+                                        <td t-esc="format_qty(issue.get('quantity'))"/>
+                                        <td t-esc="format_qty(issue.get('returned_quantity'))"/>
+                                        <td t-esc="format_qty(issue.get('outstanding_quantity'))"/>
+                                        <td t-esc="(issue.get('borrower_id') or [0, '—'])[1] if issue.get('borrower_id') else '—'"/>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </t>
+                    <t t-else="">
+                        <p class="lc-note">没有未归还领用。</p>
+                    </t>
+                </section>
+
+                <section class="lc-section">
+                    <h2 class="lc-section-title">资料</h2>
+                    <t t-if="lc_files">
+                        <ul class="lc-files">
+                            <t t-foreach="lc_files" t-as="doc">
+                                <li>
+                                    <t t-if="doc.get('href')">
+                                        <a t-att-href="doc.get('href')" rel="noopener noreferrer"
+                                           t-att-target="'_blank' if (doc.get('href') or '').startswith('http') else None"
+                                           t-esc="doc.get('name') or doc.get('label') or '资料'"/>
+                                    </t>
+                                    <t t-else="">
+                                        <span t-esc="doc.get('name') or doc.get('label') or '资料'"/>
+                                    </t>
+                                </li>
+                            </t>
+                        </ul>
+                    </t>
+                    <t t-else="">
+                        <p class="lc-note">没有已登记的资料文件。</p>
+                    </t>
+                </section>
+
+                <!-- 单件低库存阈值覆盖（仅库存管理员，Wave 3B） -->
+                <section class="lc-section" t-if="lc_is_manager" data-lc-threshold-section="1">
+                    <h2 class="lc-section-title">低库存阈值（仅管理员）</h2>
+                    <t t-if="lc_primary_template_id">
+                        <form class="lc-form-grid lc-threshold-form" data-lc-item-threshold-form="1"
+                              method="post" action="#"
+                              t-att-data-template-id="lc_primary_template_id"
+                              t-att-data-item-key="lc_item_key"
+                              t-att-data-default-threshold="lc_default_threshold"
+                              t-att-data-item-threshold="lc_item_threshold">
+                            <div class="lc-field">
+                                <span class="lc-field-label">阈值模式</span>
+                                <div data-lc-item-threshold-mode="1"></div>
+                            </div>
+                            <div class="lc-field" data-lc-item-threshold-custom-wrap="1"
+                                 t-att-hidden="'hidden' if lc_item_threshold &lt;= 0 else None">
+                                <label class="lc-field-label" for="lc-item-threshold-custom">自定义阈值</label>
+                                <input class="lc-input" id="lc-item-threshold-custom" type="number"
+                                       min="1" step="1" data-lc-item-threshold-custom="1"
+                                       t-att-value="lc_item_threshold if lc_item_threshold &gt; 0 else 5"/>
+                            </div>
+                            <div class="lc-actions">
+                                <button class="lc-btn lc-btn-primary" type="submit">保存单件阈值</button>
+                            </div>
+                        </form>
+                        <p class="lc-hint" data-lc-item-threshold-msg="1">
+                            当前生效阈值：<span t-esc="lc_effective_threshold"/>（全局默认 <span t-esc="lc_default_threshold"/>）。
+                        </p>
+                    </t>
+                    <t t-else="">
+                        <p class="lc-note">该器件尚未建立本地物料档案；采购入库建档后可设置单件低库存阈值。</p>
+                    </t>
+                </section>
+
+                <!-- 器件团队笔记（避坑 / 平替 / 资料，Wave 4A） -->
+                <section class="lc-section lc-notes-section" data-lc-notes-section="1"
+                         t-att-data-item-key="lc_item_key"
+                         t-att-data-catalog-code="lc_item.get('catalog_code') or ''"
+                         t-att-data-template-id="lc_primary_template_id or ''"
+                         t-att-data-can-note="'1' if lc_can_note else '0'">
+                    <h2 class="lc-section-title">器件笔记（避坑 / 平替 / 资料）</h2>
+                    <div class="lc-tabs lc-notes-filters" role="group" aria-label="笔记类型筛选">
+                        <button class="lc-tab is-active" type="button" data-lc-note-filter="" aria-pressed="true">全部</button>
+                        <button class="lc-tab" type="button" data-lc-note-filter="pitfall" aria-pressed="false">避坑</button>
+                        <button class="lc-tab" type="button" data-lc-note-filter="substitute" aria-pressed="false">平替</button>
+                        <button class="lc-tab" type="button" data-lc-note-filter="doc" aria-pressed="false">资料</button>
+                    </div>
+                    <div class="lc-loading" data-lc-notes-loading="1" hidden="hidden">加载笔记…</div>
+                    <div class="lc-alert lc-alert-error" data-lc-notes-error="1" hidden="hidden" role="alert"></div>
+                    <p class="lc-note" data-lc-notes-empty="1" hidden="hidden">暂无团队笔记，可在下方新增避坑经验、实测平替或参考资料。</p>
+                    <div class="lc-notes-list" data-lc-notes-list="1"></div>
+
+                    <form class="lc-notes-form" data-lc-notes-form="1" method="post" action="#"
+                          t-if="lc_can_note">
+                        <h3 class="lc-notes-form-title">新增团队笔记</h3>
+                        <div class="lc-form-grid">
+                            <div class="lc-field">
+                                <span class="lc-field-label">笔记类型</span>
+                                <div data-lc-note-kind-dd="1"></div>
+                            </div>
+                            <div class="lc-field">
+                                <label class="lc-field-label" for="lc-note-title">标题（可选）</label>
+                                <input class="lc-input" id="lc-note-title" type="text" name="title"
+                                       maxlength="120" autocomplete="off" placeholder="例如：1脚丝印与数据手册相反"/>
+                            </div>
+                            <div class="lc-field">
+                                <label class="lc-field-label" for="lc-note-sub">平替 C 码（可选）</label>
+                                <input class="lc-input" id="lc-note-sub" type="text" name="substitute_code"
+                                       maxlength="32" autocomplete="off" placeholder="例如：C123456"/>
+                            </div>
+                        </div>
+                        <div class="lc-field">
+                            <label class="lc-field-label" for="lc-note-body">正文（纯文本）</label>
+                            <textarea class="lc-input" id="lc-note-body" name="body" rows="3"
+                                      maxlength="4000" required="required"
+                                      placeholder="写下实测踩坑、可平替型号/条件或关键资料摘要…"></textarea>
+                        </div>
+                        <div class="lc-actions">
+                            <button class="lc-btn lc-btn-primary" type="submit">发布笔记</button>
+                        </div>
+                        <p class="lc-hint" data-lc-notes-msg="1"></p>
+                    </form>
+                </section>
+            </article>
+        </t>
+    </template>
+
+    <!-- 详情加载失败（服务端可渲染的状态页，不是空白） -->
+    <template id="page_detail_error" name="LC Team Detail Error">
+        <t t-call="lab_team_web.layout">
+            <section class="lc-error-page">
+                <h1 class="lc-title-sm">暂时无法显示器件</h1>
+                <p class="lc-alert lc-alert-error" role="alert" t-esc="lc_error"/>
+                <p class="lc-note">器件标识：<span class="lc-mono" t-esc="lc_item_key"/></p>
+                <a class="lc-btn lc-btn-primary" t-att-href="lc_lab_url">返回仓库</a>
+            </section>
+        </t>
+    </template>
+
+    <!-- 无权限 / 找不到 -->
+    <template id="page_denied" name="LC Team Denied">
+        <t t-call="lab_team_web.layout">
+            <section class="lc-error-page">
+                <t t-if="lc_denied_title">
+                    <h1 class="lc-title-sm" t-esc="lc_denied_title"/>
+                    <p class="lc-lead" t-esc="lc_denied_lead"/>
+                </t>
+                <t t-elif="lc_denied_code == 'FORBIDDEN'">
+                    <h1 class="lc-title-sm">没有访问权限</h1>
+                    <p class="lc-lead">当前账号没有实验室库存或器件库权限。请联系库存管理员分配角色后重试。</p>
+                </t>
+                <t t-elif="lc_denied_code == 'INVALID_REQUEST'">
+                    <h1 class="lc-title-sm">器件标识不合法</h1>
+                    <p class="lc-lead">合法形式为 lcsc:C123（C 加数字）或 lab:42（本地档案 id）。</p>
+                </t>
+                <t t-else="">
+                    <h1 class="lc-title-sm">页面不存在</h1>
+                    <p class="lc-lead">链接可能已失效，或者该器件已经不在资料库中。</p>
+                </t>
+                <div class="lc-actions">
+                    <a class="lc-btn lc-btn-primary" t-att-href="lc_lab_url">返回仓库</a>
+                    <a class="lc-btn lc-btn-outline" t-att-href="lc_welcome_url">回到首页</a>
+                </div>
+            </section>
+        </t>
+    </template>
+
+</odoo>

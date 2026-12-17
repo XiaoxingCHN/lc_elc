@@ -1,28 +1,31 @@
 # 当前发布入口
 
-**发布状态（客户端 2026-11-30，EDA 2026-12-02）**：三端应用内 stable 为 `1.4.4+30`，三份签名清单已从正式域名
-独立验签。EDA 插件 `4.6.0` 为手动导入包；插件能检查并打开下载地址，但没有自动安装。
+**发布状态（客户端 2026-12-13，EDA 2026-12-04）**：三端应用内 stable 为 `1.4.10+36`，三份签名清单已从正式域名
+独立验签，端点验签与 APK 证书核对通过；真机覆盖安装未验收。EDA 插件 `4.6.0` 为手动导入包；
+插件能检查并打开下载地址，但没有自动安装，也没有真实 EDA 宿主验收记录。
 
-桌面手动包顶层直接是程序文件；应用内通道包以 `bundle/` 为顶层。两种包哈希独立登记，不可混用。
+取最新成品请打开本机 `releases/current/`。下面三个客户端文件均与 `1.4.10+36` stable 登记的哈希一致。应用内更新仍使用原有签名通道及签名清单。
 
 | 组件 | 版本 | 本机成品目录 | 源码 |
 |---|---|---|---|
-| Windows 客户端 | 1.4.4+30 | `clients/windows/releases/1.4.4+30/` | `clients/app/` |
-| Android 客户端 | 1.4.4+30（仅 ARM） | `clients/android/releases/1.4.4+30/` | `clients/app/` |
-| Linux 客户端 | 1.4.4+30（无精臣 Linux SDK） | `clients/linux/releases/1.4.4+30/` | `clients/app/` |
-| 嘉立创 EDA 专业版 | 4.6.0 | `plugins/jlc-eda/releases/4.6.0/` | `plugins/jlc-eda/` |
+| Windows 客户端 | 1.4.10+36 | `current/LC_ELC-Windows-1.4.10+36-x64.zip` | `src/flutter/` |
+| Android 客户端 | 1.4.10+36（仅 ARM） | `current/LC_ELC-Android-1.4.10+36.apk` | `src/flutter/` |
+| Linux 客户端 | 1.4.10+36（无精臣 Linux SDK） | `current/LC_ELC-Linux-1.4.10+36.tar.gz` | `src/flutter/` |
+| 嘉立创 EDA 专业版 | 4.6.0 | `current/lab-inventory-odoo_v4.6.0.eext`、`current/lab-inventory-odoo_v4.6.0-bundle.zip` | `src/jlc-eda/` |
 
-## 1.4.4+30
+## 1.4.10+36
 
 | 平台 | 大小 | SHA-256 |
 |---|---|---|
-| Windows | 37,787,900 B | `9c24b98883bb12d80f6380b581fb16da224123d01f5c82f8eef6beb8cb7770ab` |
-| Android | 108,222,608 B | `781a3d0314462426cea082a92310ee5699670de359baf386db56796270ece67e` |
-| Linux | 16,525,778 B | `da1bc4d85bb05e6e7b66bb64e0cac0714aad1e9e25fb4bbf4fe6dc7729044b28` |
+| Windows | 19,092,098 B | `27b85ec27fa61d7edff05c780140594a0270e1f668f00f22ecf25dd9ee203d8f` |
+| Android | 108,255,072 B | `d1da6e5ee858bd0a0f93446e16c1416ccc13f48bb6e197e5899370fe52563b49` |
+| Linux | 16,672,494 B | `b78f6fab7b06064fafb311a546b4ff366dd2d8ce93b91e33e774a8df908c6473` |
 
-三端 `flutter test` 563 通过 / 5 跳过。Android versionCode 30，证书 SHA-256 `8b4c2409…ff43`。
-发布登记见 [client-update-1.4.4-30.json](../maintenance/registry/client-update-1.4.4-30.json)，
-备份 `/opt/odoo/backups/client-stable-before-1.4.4-30-pod6b0iu`。
+三端 `flutter test` 614 通过 / 5 跳过 / 0 失败。Android versionCode 36 / versionName 1.4.10，
+证书 SHA-256 `8b4c2409…ff43`（自 1.4.0+26 起未变）。
+发布登记见 [client-update-1.4.10-36.json](../maintenance/registry/client-update-1.4.10-36.json)，
+备份 `/opt/odoo/backups/client-stable-before-1.4.10-36-20261213`。
+`1.4.5+31` 至 `1.4.9+35` 的登记保留在 `maintenance/registry/client-update-1.4.*.json`，未覆盖旧包。
 
 ## EDA 插件 4.6.0
 
@@ -33,10 +36,27 @@
 
 ## 获取成品
 
-发布物由 Git 排除。按 [dependencies/README](../dependencies/README.md) 与离线载荷流程恢复；
+Flutter `1.5.0+37` 三端本地候选集中在 `releases/candidates/1.5.0+37/`，含 Windows x64 ZIP、Android ARM APK 和 Linux x64 tar.gz。试用说明、复审发现和待验收事项见[三端候选交接](../maintenance/handoffs/2026-12-17-client-candidates-visual-review.md)。
+
+Windows 全宽 Dock 试用包位于 `releases/candidates/desktop-dock-20261216/windows/`。
+解压完整 ZIP 后运行 `lab_inventory_client.exe`。同目录附源码清单和 SHA-256 登记，状态为本地候选。
+
+发布物由 Git 排除。主工作区运行 `python tools/collect_current_releases.py` 校验成品；`current/` 缺失时可从 `history/<版本>/` 按登记哈希恢复。
+运行 `python tools/collect_current_releases.py --archive-current` 可为这批已登记的现行成品建立校验过的备用副本。
+客户端 `1.4.5+31` 至 `1.4.9+35` 的 15 个 stable 包也已按登记哈希备取到 `history/<版本>/`。
+缺少本机原件时，按 [dependencies/README](../dependencies/README.md) 与离线载荷流程恢复；
 不要只取 Windows exe 或 Linux ELF，应保留完整同目录资源。
 
 GitHub [客户端 Release](https://github.com/XiaoxingCHN/lc_elc/releases/tag/client-v1.4.0%2B26)
 提供 Linux x64 手动包（历史标签）。Windows 与 Android 通过登录后的应用内 stable 分发。
 
 历史成品仍以各自清单与校验值为准，不因版本更新而改写。
+从 Claude 快照找回的 16 个包集中在 `releases/history/<版本>/`，其中 14 个匹配既有成品登记；
+`1.3.3+15` Windows 包和 `4.4.0` EDA bundle 仅作为未验收的历史备份。见[收拢审查](../docs/architecture/REPOSITORY_PATH_PLAN.md)。
+
+## 迁移后的旧目录
+
+`clients/*/releases/`、`plugins/jlc-eda/releases/` 与 `server/releases/` 仍可能在本机存在，仅用于保持
+`maintenance/registry/releases.json` 中不可改写的历史 artifact 关联和旧包恢复原路径；它们不是新成品的
+取用入口，也不参与现行构建。统一取用/归档入口是根下的 `releases/current/` 与 `releases/history/`。
+旧 3.x EDA 运行时保留在 `plugins/jlc-eda/bridge/runtime/`，4.x 插件不再依赖它。

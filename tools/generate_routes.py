@@ -1,10 +1,11 @@
 """Extract route registration metadata from the maintained Odoo controllers (no imports)."""
 import argparse,ast,json
 from pathlib import Path
+from project_paths import source_root
 ROOT=Path(__file__).resolve().parents[1]
 def routes():
  result=[]
- for file in sorted((ROOT/'server/ubuntu22.04/odoo_addons').glob('*/controllers/*.py')):
+ for file in sorted(source_root(ROOT,'odoo').glob('*/controllers/*.py')):
   tree=ast.parse(file.read_text(encoding='utf-8-sig'))
   for func in ast.walk(tree):
    if not isinstance(func,(ast.FunctionDef,ast.AsyncFunctionDef)):continue

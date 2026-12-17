@@ -1,6 +1,7 @@
 """Build a disposable client worktree; never overwrite a published release."""
 import argparse,datetime,json,os,platform,shutil,subprocess,sys
 from pathlib import Path
+from project_paths import source_root
 ROOT=Path(__file__).resolve().parents[1]
 def plan(a):
  host='windows' if os.name=='nt' else 'linux'
@@ -20,22 +21,33 @@ def plan(a):
  return host,flutter,cache,commands
 
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--platform',choices=['windows','android','linux'],required=True);p.add_argument('--flutter');p.add_argument('--pub-cache');p.add_argument('--android-sdk');p.add_argument('--jdk');p.add_argument('--signing-key');p.add_argument('--gradle-cache')
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--platform',choices=['windows','android','linux'],required=True);p.add_argument('--flutter');p.add_argument('--pub-cache');p.add_argument('--android-sdk');p.add_argument('--jdk');p.add_argument('--signing-key');p.add_argument('--gradle-cache');p.add_argument('--pdfium-archive',type=Path);p.add_argument('--pdfium-dir',type=Path);p.add_argument('--pkg-config-path')
  # Default to the PUBLIC deployment: the client must work off the lab network.
  # The LAN address is a per-run setting inside the app, never baked in unless a
  # build explicitly passes --server.
  p.add_argument('--server',default='https://team.l-creation.club');p.add_argument('--database',default='LcHardwareHouse');p.add_argument('--online',action='store_true');p.add_argument('--test',action='store_true');p.add_argument('--test-only',action='store_true');p.add_argument('--dry-run',action='store_true');p.add_argument('--work-root');a=p.parse_args()
  if a.test_only:a.test=True
  host,flutter,cache,commands=plan(a)
- print(json.dumps({'source':'clients/app','host':host,'platform':a.platform,'pub_cache':str(cache),'commands':commands,'writes':'new timestamp directory under local/build; no release overwrite'},ensure_ascii=False,indent=2))
+ source=source_root(ROOT,'client')
+ pdfium=a.pdfium_archive or (Path(os.environ['PDFIUM_LOCAL_ARCHIVE']) if os.environ.get('PDFIUM_LOCAL_ARCHIVE') else None)
+ if pdfium is None and a.platform=='windows':
+  candidate=ROOT/'dependencies/windows/pdfium-win-x64-5200.tgz'
+  if candidate.is_file():pdfium=candidate
+ linux_pdfium=a.pdfium_dir or (Path(os.environ['LC_PDFIUM_DIR']) if os.environ.get('LC_PDFIUM_DIR') else None)
+ print(json.dumps({'source':source.relative_to(ROOT).as_posix(),'host':host,'platform':a.platform,'pub_cache':str(cache),'pdfium_archive':str(pdfium) if pdfium else None,'linux_pdfium_dir':str(linux_pdfium) if linux_pdfium else None,'pkg_config_path':a.pkg_config_path or os.environ.get('PKG_CONFIG_PATH'),'commands':commands,'writes':'new timestamp directory under local/build; no release overwrite'},ensure_ascii=False,indent=2))
  if a.dry_run:return
  if a.platform=='windows' and os.name!='nt':p.error('Windows native build must run on Windows')
- if a.platform=='linux' and platform.system()!='Linux':p.error('Linux native build must run on Linux/WSL; see clients/linux/README.md')
+ if a.platform=='linux' and platform.system()!='Linux':p.error('Linux native build must run on Linux/WSL; see docs/development/LINUX.md')
  if not flutter.is_file():p.error('Flutter missing; restore dependencies first, see dependencies/README.md')
+ if pdfium is not None and not pdfium.is_file():p.error('Pdfium archive missing; pass --pdfium-archive or restore the offline bundle')
+ if a.platform=='linux' and a.pdfium_dir is not None and not a.pdfium_dir.is_dir():p.error('Linux Pdfium directory missing; pass --pdfium-dir or set LC_PDFIUM_DIR')
  if host=='linux' and not a.flutter and (ROOT/'dependencies/sdk/linux/EXPANDED_ON_WINDOWS_INCOMPLETE.txt').exists():p.error('Restore the preserved Linux SDK tar or WSL tool archive onto a Linux filesystem and pass --flutter explicitly; the Windows-expanded Linux SDK is not a complete runtime.')
  stamp=datetime.datetime.now().strftime('%Y%m%dT%H%M%S%f');base=(Path(a.work_root).resolve() if a.work_root else ROOT/'local/build');work=base/('client-'+a.platform+'-'+stamp);work.mkdir(parents=True)
- src=work/'source';shutil.copytree(ROOT/'clients/app',src,ignore=shutil.ignore_patterns('.dart_tool','build','ephemeral','.gradle','.cxx','.idea','local.properties','.flutter-plugins-dependencies','*.iml','GeneratedPluginRegistrant.java'))
+ src=work/'source';shutil.copytree(source,src,ignore=shutil.ignore_patterns('.dart_tool','build','ephemeral','.gradle','.cxx','.idea','local.properties','.flutter-plugins-dependencies','*.iml','GeneratedPluginRegistrant.java'))
  env=os.environ.copy();env['PUB_CACHE']=str(cache);env['CMAKE_BUILD_PARALLEL_LEVEL']='2';env['FLUTTER_SUPPRESS_ANALYTICS']='true';env['GRADLE_OPTS']='-Dorg.gradle.workers.max=2 -Dorg.gradle.parallel=false';env['GRADLE_USER_HOME']=str(Path(a.gradle_cache).resolve() if a.gradle_cache else ROOT/'dependencies/gradle-cache');env['PATH']=str(flutter.parent)+os.pathsep+env.get('PATH','')
+ if pdfium is not None:env['PDFIUM_LOCAL_ARCHIVE']=pdfium.resolve().as_posix()
+ if linux_pdfium is not None:env['LC_PDFIUM_DIR']=str(linux_pdfium.resolve())
+ if a.pkg_config_path:env['PKG_CONFIG_PATH']=a.pkg_config_path
  if a.platform=='android':
   sdk=Path(a.android_sdk) if a.android_sdk else ROOT/'dependencies/android/sdk';jdk=Path(a.jdk) if a.jdk else ROOT/'dependencies/android/java'
   # Restored archives may contain one JDK subdirectory; choose only unambiguous layout.

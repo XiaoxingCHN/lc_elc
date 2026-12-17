@@ -1,0 +1,357 @@
+{
+  "name": "lab-inventory",
+  "uuid": "1329a87d576b4b8cbb8592b1c1012b8b",
+  "displayName": "实验室库存联动（Odoo 19）",
+  "description": "画图助手：在嘉立创 EDA 专业版中按立创 C 编号查询实验室实时库存、库位与袋追溯码，支持器件战队笔记查看、一键放到原理图、多页原理图扫描体检、BOM 四桶齐套与替代料、一键出库及项目用料与 PCB 板图（iBOM）同步。入库、归还与扫码追溯请在网页端或 Flutter 客户端办理。",
+  "version": "4.9.0",
+  "publisher": "lab",
+  "engines": {
+    "eda": "^4.0.0"
+  },
+  "license": "Apache-2.0",
+  "categories": "Other",
+  "keywords": [
+    "Inventory",
+    "BOM",
+    "Odoo",
+    "Stock"
+  ],
+  "images": {
+    "logo": "./images/logo.png"
+  },
+  "activationEvents": {},
+  "entry": "./dist/index",
+  "dependentExtensions": {},
+  "headerMenus": {
+    "home": [
+      {
+        "id": "labInventoryMenuHome",
+        "title": "库存联动",
+        "menuItems": [
+          {
+            "id": "showInventoryPanelHome",
+            "title": "器件库与库存",
+            "registerFn": "showInventoryPanel"
+          },
+          {
+            "id": "bomCompareHome",
+            "title": "原理图库存",
+            "registerFn": "bomCompare"
+          },
+          {
+            "id": "openSettingsHome",
+            "title": "连接与账户",
+            "registerFn": "openSettings"
+          },
+          {
+            "id": "showDebugLogHome",
+            "title": "诊断日志",
+            "registerFn": "showDebugLog"
+          },
+          {
+            "id": "checkUpdatesHome",
+            "title": "检查更新",
+            "registerFn": "checkUpdates"
+          }
+        ]
+      }
+    ],
+    "blank": [
+      {
+        "id": "labInventoryMenuBlank",
+        "title": "库存联动",
+        "menuItems": [
+          {
+            "id": "showInventoryPanelBlank",
+            "title": "器件库与库存",
+            "registerFn": "showInventoryPanel"
+          },
+          {
+            "id": "bomCompareBlank",
+            "title": "原理图库存",
+            "registerFn": "bomCompare"
+          },
+          {
+            "id": "openSettingsBlank",
+            "title": "连接与账户",
+            "registerFn": "openSettings"
+          },
+          {
+            "id": "showDebugLogBlank",
+            "title": "诊断日志",
+            "registerFn": "showDebugLog"
+          },
+          {
+            "id": "checkUpdatesBlank",
+            "title": "检查更新",
+            "registerFn": "checkUpdates"
+          }
+        ]
+      }
+    ],
+    "sch": [
+      {
+        "id": "labInventoryMenu",
+        "title": "库存联动",
+        "menuItems": [
+          {
+            "id": "showInventoryPanel",
+            "title": "器件库与库存",
+            "registerFn": "showInventoryPanel"
+          },
+          {
+            "id": "bomCompare",
+            "title": "原理图库存",
+            "registerFn": "bomCompare"
+          },
+          {
+            "id": "openSettings",
+            "title": "连接与账户",
+            "registerFn": "openSettings"
+          },
+          {
+            "id": "showDebugLog",
+            "title": "诊断日志",
+            "registerFn": "showDebugLog"
+          },
+          {
+            "id": "checkUpdatesSch",
+            "title": "检查更新",
+            "registerFn": "checkUpdates"
+          }
+        ]
+      }
+    ],
+    "symbol": [
+      {
+        "id": "labInventoryMenuSymbol",
+        "title": "库存联动",
+        "menuItems": [
+          {
+            "id": "showInventoryPanelSymbol",
+            "title": "器件库与库存",
+            "registerFn": "showInventoryPanel"
+          },
+          {
+            "id": "bomCompareSymbol",
+            "title": "原理图库存",
+            "registerFn": "bomCompare"
+          },
+          {
+            "id": "openSettingsSymbol",
+            "title": "连接与账户",
+            "registerFn": "openSettings"
+          },
+          {
+            "id": "showDebugLogSymbol",
+            "title": "诊断日志",
+            "registerFn": "showDebugLog"
+          },
+          {
+            "id": "checkUpdatesSymbol",
+            "title": "检查更新",
+            "registerFn": "checkUpdates"
+          }
+        ]
+      }
+    ],
+    "pcb": [
+      {
+        "id": "labInventoryMenuPcb",
+        "title": "库存联动",
+        "menuItems": [
+          {
+            "id": "showInventoryPanelPcb",
+            "title": "器件库与库存",
+            "registerFn": "showInventoryPanel"
+          },
+          {
+            "id": "bomComparePcb",
+            "title": "原理图库存",
+            "registerFn": "bomCompare"
+          },
+          {
+            "id": "openSettingsPcb",
+            "title": "连接与账户",
+            "registerFn": "openSettings"
+          },
+          {
+            "id": "showDebugLogPcb",
+            "title": "诊断日志",
+            "registerFn": "showDebugLog"
+          },
+          {
+            "id": "checkUpdatesPcb",
+            "title": "检查更新",
+            "registerFn": "checkUpdates"
+          }
+        ]
+      }
+    ],
+    "footprint": [
+      {
+        "id": "labInventoryMenuFootprint",
+        "title": "库存联动",
+        "menuItems": [
+          {
+            "id": "showInventoryPanelFootprint",
+            "title": "器件库与库存",
+            "registerFn": "showInventoryPanel"
+          },
+          {
+            "id": "bomCompareFootprint",
+            "title": "原理图库存",
+            "registerFn": "bomCompare"
+          },
+          {
+            "id": "openSettingsFootprint",
+            "title": "连接与账户",
+            "registerFn": "openSettings"
+          },
+          {
+            "id": "showDebugLogFootprint",
+            "title": "诊断日志",
+            "registerFn": "showDebugLog"
+          },
+          {
+            "id": "checkUpdatesFootprint",
+            "title": "检查更新",
+            "registerFn": "checkUpdates"
+          }
+        ]
+      }
+    ],
+    "pcbView": [
+      {
+        "id": "labInventoryMenuPcbView",
+        "title": "库存联动",
+        "menuItems": [
+          {
+            "id": "showInventoryPanelPcbView",
+            "title": "器件库与库存",
+            "registerFn": "showInventoryPanel"
+          },
+          {
+            "id": "bomComparePcbView",
+            "title": "原理图库存",
+            "registerFn": "bomCompare"
+          },
+          {
+            "id": "openSettingsPcbView",
+            "title": "连接与账户",
+            "registerFn": "openSettings"
+          },
+          {
+            "id": "showDebugLogPcbView",
+            "title": "诊断日志",
+            "registerFn": "showDebugLog"
+          },
+          {
+            "id": "checkUpdatesPcbView",
+            "title": "检查更新",
+            "registerFn": "checkUpdates"
+          }
+        ]
+      }
+    ],
+    "panel": [
+      {
+        "id": "labInventoryMenuPanel",
+        "title": "库存联动",
+        "menuItems": [
+          {
+            "id": "showInventoryPanelPanel",
+            "title": "器件库与库存",
+            "registerFn": "showInventoryPanel"
+          },
+          {
+            "id": "bomComparePanel",
+            "title": "原理图库存",
+            "registerFn": "bomCompare"
+          },
+          {
+            "id": "openSettingsPanel",
+            "title": "连接与账户",
+            "registerFn": "openSettings"
+          },
+          {
+            "id": "showDebugLogPanel",
+            "title": "诊断日志",
+            "registerFn": "showDebugLog"
+          },
+          {
+            "id": "checkUpdatesPanel",
+            "title": "检查更新",
+            "registerFn": "checkUpdates"
+          }
+        ]
+      }
+    ],
+    "panelLibrary": [
+      {
+        "id": "labInventoryMenuPanelLibrary",
+        "title": "库存联动",
+        "menuItems": [
+          {
+            "id": "showInventoryPanelPanelLibrary",
+            "title": "器件库与库存",
+            "registerFn": "showInventoryPanel"
+          },
+          {
+            "id": "bomComparePanelLibrary",
+            "title": "原理图库存",
+            "registerFn": "bomCompare"
+          },
+          {
+            "id": "openSettingsPanelLibrary",
+            "title": "连接与账户",
+            "registerFn": "openSettings"
+          },
+          {
+            "id": "showDebugLogPanelLibrary",
+            "title": "诊断日志",
+            "registerFn": "showDebugLog"
+          },
+          {
+            "id": "checkUpdatesPanelLibrary",
+            "title": "检查更新",
+            "registerFn": "checkUpdates"
+          }
+        ]
+      }
+    ],
+    "panelView": [
+      {
+        "id": "labInventoryMenuPanelView",
+        "title": "库存联动",
+        "menuItems": [
+          {
+            "id": "showInventoryPanelPanelView",
+            "title": "器件库与库存",
+            "registerFn": "showInventoryPanel"
+          },
+          {
+            "id": "bomComparePanelView",
+            "title": "原理图库存",
+            "registerFn": "bomCompare"
+          },
+          {
+            "id": "openSettingsPanelView",
+            "title": "连接与账户",
+            "registerFn": "openSettings"
+          },
+          {
+            "id": "showDebugLogPanelView",
+            "title": "诊断日志",
+            "registerFn": "showDebugLog"
+          },
+          {
+            "id": "checkUpdatesPanelView",
+            "title": "检查更新",
+            "registerFn": "checkUpdates"
+          }
+        ]
+      }
+    ]
+  }
+}

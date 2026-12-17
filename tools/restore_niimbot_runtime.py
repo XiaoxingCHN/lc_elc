@@ -5,11 +5,11 @@ refuses *.dll and binary payloads). This script extracts ONLY the x64 runtime
 files the Flutter Windows client needs from the registered SDK archive, checks
 each SHA256, and writes them to:
 
-    clients/app/windows/niimbot/runtime/         (DLLs + icudtl.dat)
-    clients/app/windows/niimbot/runtime/font/    (ZT001.ttf + language.json)
+    src/flutter/windows/niimbot/runtime/         (DLLs + icudtl.dat)
+    src/flutter/windows/niimbot/runtime/font/    (ZT001.ttf + language.json)
 
 CMake then copies them beside lab_inventory_client.exe (see
-clients/app/windows/runner/CMakeLists.txt).
+src/flutter/windows/runner/CMakeLists.txt).
 
 The script never runs anything from the archive, never touches Resources_x86,
 and refuses to overwrite a file whose hash does not match.
@@ -25,10 +25,11 @@ import json
 import sys
 import zipfile
 from pathlib import Path
+from project_paths import source_root
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_ZIP = ROOT / 'CPP-4.0.6_release_20251114.zip'
-TARGET = ROOT / 'clients/app/windows/niimbot/runtime'
+DEFAULT_ZIP = ROOT / 'dependencies/vendor-sdk/CPP-4.0.6_release_20251114.zip'
+TARGET = source_root(ROOT, 'client') / 'windows/niimbot/runtime'
 ARCHIVE_PREFIX = 'CPP-4.0.6_release_20251114/接入包/Resources_x64/'
 ZIP_SHA256 = 'dbe9c4d0bbb256f4eb9fe2ce4e961f1353a4ea45833c3f41f61c52995b70793f'
 
@@ -82,10 +83,10 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
-def verify_existing():
+def verify_existing(target):
     missing, bad = [], []
     for _archive_name, relative, expected in FILES:
-        destination = TARGET / relative
+        destination = target / relative
         if not destination.is_file():
             missing.append(relative)
         elif sha256_file(destination) != expected:
@@ -96,10 +97,10 @@ def verify_existing():
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--zip', default=str(DEFAULT_ZIP),
+    parser.add_argument('--zip', type=Path,
                         help='path to CPP-4.0.6_release_20251114.zip')
     parser.add_argument('--target', default=str(TARGET),
-                        help='destination directory (default: clients/app/windows/niimbot/runtime)')
+                        help='destination directory (default: under the registered Flutter source root)')
     parser.add_argument('--verify-only', action='store_true',
                         help='only check the files already present')
     parser.add_argument('--skip-zip-hash', action='store_true',
@@ -114,7 +115,7 @@ def main():
         return 2
 
     if args.verify_only:
-        missing, bad = verify_existing()
+        missing, bad = verify_existing(target)
         ok = not missing and not bad
         print(json.dumps({'result': 'PASS' if ok else 'FAIL',
                           'target': str(target.relative_to(ROOT)),
@@ -123,7 +124,12 @@ def main():
                          ensure_ascii=False, indent=2))
         return 0 if ok else 1
 
-    archive = Path(args.zip).resolve()
+    archive = args.zip or DEFAULT_ZIP
+    if args.zip is None and not archive.is_file():
+        legacy_zip = ROOT / DEFAULT_ZIP.name
+        if legacy_zip.is_file():
+            archive = legacy_zip
+    archive = archive.resolve()
     if not archive.is_file():
         print(json.dumps({'result': 'FAIL',
                           'error': 'SDK archive not found: %s' % archive,

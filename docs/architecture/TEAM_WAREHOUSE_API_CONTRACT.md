@@ -6,6 +6,14 @@
 不新增业务规则、不改动既有 API 行为。基线代码：lab_catalog 19.0.2.0.4、
 lab_workflow 19.0.1.2.0、lab_inventory 19.0.1.0.0。
 
+> **2026-12-15 同步**：两阶段待入库后续新增「已录入/个人持有」状态与
+> `POST /lab/api/inventory/pending/enter`；待入库列表 `state` 增加 `entered` 与 `open`
+> （`pending` + `entered`）。器件按需抓取改为官方 SMT 优先，wmsc 作为回退；缺图片/手册的
+> SMT 条目由后台 5 分钟 cron 补全（`lab_enrich_pending`，失败最多 5 次）。下文其余缺口清单
+> 仍反映首批盘点时点，最新实现见 `CURRENT_STATE.md` 与源码。统一检索另增
+> `without_stock`，供网页首屏先取有库存、再按需加载无库存；生产版本与候选状态以
+> `CURRENT_STATE.md` 为准。
+
 ## 1. 传输与会话
 
 | 项 | 约定 |
@@ -25,7 +33,7 @@ lab_workflow 19.0.1.2.0、lab_inventory 19.0.1.0.0。
 
 | 接口 | 方法/路由 | 权限 | 关键参数 | 返回要点 |
 |---|---|---|---|---|
-| 统一检索 | POST `/lab/api/catalog/search` | lab_catalog 读取组 / lab_catalog 管理组 / system | query, category_id, brands[], packages[], parameters{}, stock_only, cursor, limit(1..200) | items[], next_cursor, total, inventory_revision, catalog_revision, param_index_ready, fetch_suggestion（仅无筛选、零结果时：精确 C 码/MPN 为 kind=c_code/mpn，长关键词为 kind=keyword） |
+| 统一检索 | POST `/lab/api/catalog/search` | lab_catalog 读取组 / lab_catalog 管理组 / system | query, category_id, brands[], packages[], parameters{}, stock_only, without_stock, cursor, limit(1..200) | items[], next_cursor, total, inventory_revision, catalog_revision, param_index_ready, fetch_suggestion（仅无筛选、零结果时：精确 C 码/MPN 为 kind=c_code/mpn，长关键词为 kind=keyword） |
 | 按需抓取 | POST `/lab/api/catalog/fetch` | 登录用户 | query（精确 C 码、完整 MPN，或**大于 5 个字符且含字母**的关键词——关键词只换候选）, catalog_code?（选择候选时；`refresh=true` 时必填）, sync?（默认 true：15 秒预算内当场抓）, refresh?（默认 false：重抓库中已有的一条，绝不批量） | request_id, state, query_kind ∈ c_code/mpn/keyword, catalog_code, item_key, message, candidates[]（每项含 name/mpn/brand/package/catalog_code）；锁被占用或预算用完时返回 queued，由每分钟 cron 接力，客户端继续轮询 |
 | 抓取状态 | POST `/lab/api/catalog/fetch_status` | 登录用户 | request_id | 同上；state ∈ queued/resolving/fetching/done/failed/skipped_non_electronic/review/not_found/candidates |
 | 器件详情 | POST `/lab/api/catalog/detail` | 同上 | item_key（`lcsc:C123` / `lab:42`） | item, parameters[], files[], lab_templates[], locations[], bags[], issues[], history[] |
@@ -37,6 +45,9 @@ lab_workflow 19.0.1.2.0、lab_inventory 19.0.1.0.0。
 
 检索排序语义：**有库存优先**（rank），同 rank 按 sort_key；游标 keyset 分页，
 不含"上一页"游标。首批页面照此实现"加载更多"。
+`stock_only=true` 只返回有实验室库存的行（rank=0），`without_stock=true` 只返回无实验室库存的行
+（rank=1）；两者同时传入时 `stock_only` 优先。网页端首屏先请求有库存页，翻完后才按需请求
+无库存页；带 `without_stock` 的空结果不触发按需抓取的 `fetch_suggestion`。
 
 `query` 按空白拆词，每个词必须以 AND 命中身份字段（名称/SN/MPN/C 编号等）或关键参数值；
 不提供拼音、纠错或模糊匹配。参数值在导入/参数变更时归一化为独立检索文本，
@@ -46,6 +57,8 @@ lab_workflow 19.0.1.2.0、lab_inventory 19.0.1.0.0。
 
 按需抓取默认**同步**：`fetch` 在 15 秒预算内当场处理这一条；锁被占用或预算用完时如实返回
 `queued`，由 Odoo cron 每分钟接力，客户端继续轮询 `fetch_status`。精确 C 码或完整 MPN 直接抓取；
+官方 SMT 资料完整时直接使用并跳过 wmsc；官方没有或 wmsc 失败时按可用来源回退，缺图片/手册的
+SMT 条目标记 `lab_enrich_pending` 由 5 分钟 cron 非阻塞补全（失败最多 5 次）；
 规范化后**大于 5 个字符**且至少含一个字母的关键词只做**候选检索**——服务端只调用一次公开搜索
 接口，候选只含 `name`/`mpn`/`brand`/`package`/`catalog_code`，**不打开中文详情页、不写库**；
 人选定某个 C 码后带 `catalog_code` 重新提交，那一步才真正抓取。MPN 必须与立创 `productModel`
@@ -62,7 +75,7 @@ lab_workflow 19.0.1.2.0、lab_inventory 19.0.1.0.0。
 | 库位 | POST `/lab/api/inventory/locations` | lab 角色 | 第二批 |
 | 条码解析 | POST `/lab/api/inventory/resolve_code` | lab 角色 | 第二批 |
 | 入库 | POST `/lab/api/inventory/receipt` | operator | 第二批（当前为直接 receipt，新网页将走 pending 两阶段） |
-| 待入库 | POST `/lab/api/inventory/pending/{list,create,update,resolve,confirm}` | lab 角色 | 第二批；`pending/list` 可选 query/state，返回过滤后的 total |
+| 待入库 | POST `/lab/api/inventory/pending/{list,create,update,enter,resolve,confirm}` | lab 角色 | 第二批；`pending/list` 可选 query/state（含 `pending` / `entered` / `open` / `done` / `cancelled` / `all`），返回过滤后的 total；`enter` 进入个人持有、不写库存 |
 | 领用/归还 | POST `/lab/api/inventory/{issue,return,issues,history}` | operator | 第二批 |
 | 历史遗留库存 | POST `/lab/api/inventory/{legacy_stock,adopt_stock}` | manager | 第三批 |
 | 标签排版/PDF | POST `/lab/api/labels/{plan,preview}` | operator | 第二批 |

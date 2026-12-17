@@ -4,9 +4,9 @@
 
 ## 权威源码
 
-- clients/app：三端共享Flutter源码，一处修改后验证受影响平台。clients/<platform>/releases 是不可变成品，不能当源码改。
-- server/ubuntu22.04/odoo_addons：本项目 Odoo 模块的唯一源码。保持运维脚本和辅助Python同目录；crawler也保留在现有部署布局，services/lcsc负责服务编排说明和生产unit快照。
-- plugins/jlc-eda：EDA 4.x 扩展源码，通过 Odoo `lab_eda` 与绑定用户的 EDA 密钥连接。Node 和 npm 仅用于构建，旧本机桥接随历史版本保管。
+- src/flutter：三端共享Flutter源码，一处修改后验证受影响平台。releases/current 与已登记的历史成品是不可变产物，不能当源码改；旧组件 releases 目录只作历史登记与保留。
+- src/odoo/addons：本项目 Odoo 模块的唯一源码。deploy/ubuntu22.04 保留运维脚本与辅助 Python 的同级布局及 crawler，生产 unit 历史快照在 maintenance/audit/lcsc/systemd。
+- src/jlc-eda：EDA 4.x 扩展源码，通过 Odoo `lab_eda` 与绑定用户的 EDA 密钥连接。Node 和 npm 仅用于构建，旧本机桥接随历史版本保管。
 - dependencies：恢复工具和离线载荷；本机数据、归档实物和成品由 Git 排除；各目录的索引、恢复说明和来源登记随仓库维护。
 
 ## 每次接手
