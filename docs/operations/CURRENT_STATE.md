@@ -13,14 +13,13 @@
 > 同日后续将 `lab_team_web 19.0.1.3.11` 与 `lab_catalog 19.0.2.0.32` 部署至 Odoo。
 > 库存概览的公网网关规则于 2026-12-16 发布，匿名和真实账号均已验证两个入口。
 
-## 2026-12-18 已有袋重复入库拦截与网页时间修复（本地候选，未部署）
+## 2026-12-18 客户端 1.5.1+38 stable 与生产部署（已部署）
 
-- 生产只读核查确认：`TRC00000959` / `TRC00000960` / `TRC00000961` 为 2026-12-18 直接入库新建袋（无待入库确认记录、无领用），`TRC00000666`、`TRC00000832` 为 2026-11-21 历史正常入库并已整袋领出的旧袋。
-- `src/odoo/addons/lab_workflow` `19.0.2.0.11 → 19.0.2.0.12`（本地候选）：`/lab/api/inventory/receipt` 拒绝 `supplier_qr` 中的已有 `LABB:` 袋（`PRECONDITION_FAILED` / `existing_bag`）及重复 `trace_code`（`duplicate`），不再新建袋或移动库存。
-- Flutter 入库流程：`ReceiptController.resolve()` 扫描已有袋后清空选择并提示「归还 / 扫码上架」，不发送入库请求；`ResolvedCode.canReceipt` 排除已有袋。未重新构建/发布客户端包；线上旧客户端在服务端升级后会收到同样的拒绝。
-- 网页 `lab_team_web 19.0.1.4.2`（尚未部署，与 iBOM 滚动修复同一候选）：`workflow_config` 下发 `tz_offset_minutes`，`LC.fmt.datetime/date` 按用户时区（未配置时回退浏览器本地时区）换算 Odoo UTC；修复作业流水 UTC 显示（如 `04:46:38 → 12:46:38`）、笔记与 EDA 令牌时间。
-- 验证：JS 22/22；`lab_team_web` Python 286 项（4 跳过）；Flutter 650 通过 / 5 跳过 / 0 失败；WSL 隔离 Odoo 19 + PostgreSQL 14 安装/升级 `lab_catalog 19.0.2.0.33`、`lab_team_web 19.0.1.4.2`、`lab_workflow 19.0.2.0.12` 成功且 2 项新增守卫测试 0 失败；`repo_check` 65 项 / `--verify-payloads` 93 项 PASS；路由 180 条一致。
-- 未完成：生产部署与真实登录浏览器核对、客户端新包构建、三个错误新增袋的撤销、网页「实物袋」写管理入口。生产仍为 `lab_team_web 19.0.1.4.1`、`lab_workflow 19.0.2.0.11`。见[修复交接](../../maintenance/handoffs/2026-12-18-bag-duplicate-and-web-time.md)。
+- 客户端 `1.5.1+38` 完成 Windows、Android、Linux 三端构建，并以应用内 stable 发布。正式包位于 `releases/current/`，同哈希副本归档在 `releases/history/1.5.1+38/`；Windows ZIP 与 Linux tar.gz 采用 `bundle/` 顶层，Android 保持既有签名证书 `8b4c2409…ff43`。发布登记见[client-update-1.5.1-38.json](../../maintenance/registry/client-update-1.5.1-38.json)，源提交 `c8fecb1fe2322a44e1f089cba4692c6b1a0770b0`，源清单 `source-client-1.5.1-38-20261218.json`。
+- 生产 Odoo 已升级 `lab_team_web 19.0.1.4.1 → 19.0.1.4.2`、`lab_workflow 19.0.2.0.11 → 19.0.2.0.12`；`lab_catalog 19.0.2.0.33`、`lab_eda 19.0.1.0.7`、`lab_inventory 19.0.1.1.3` 未变，公网网关未改（仍为 `p3-public-20261217-build37`）。升级前备份 `/var/backups/lc-elc/20261218T072104Z-before-upgrade`，客户端旧 stable 指针备份 `/var/backups/lc-elc/client-stable-before-1.5.1-38-20261218`。
+- 入库已有袋拦截与网页时区修复已随本版上线：`lab_workflow` 拒绝 `supplier_qr` 中的已有 `LABB:` 袋（`existing_bag`）及重复 `trace_code`（`duplicate`）；Flutter 入库页拦截已有袋并提示归还/扫码上架，归还页新增扫码定位未还领料行；`lab_team_web` 按用户/浏览器时区显示作业流水、笔记与 EDA 令牌时间。
+- 验证：JS 22/22；`lab_team_web` Python 286 项（4 跳过）；Flutter 串行全量 650 通过 / 5 跳过 / 0 失败；三端构建源文件各核对 246 项；WSL 隔离 Odoo 19 + PostgreSQL 14 安装/升级成功且 2 项守卫测试 0 失败；回环与公网三端 stable 清单一致，Ed25519 独立验签通过，匿名资产请求返回 303；odoo/nginx/cloudflared active，回环 `/web/login` 200，公网 `/team` 200，`/lab/overview` 匿名 303，升级后 Odoo 日志错误数 0。
+- 未完成：真实设备下载与覆盖安装、Windows/Linux 原生升级演练、真实登录浏览器逐页核对、`TRC00000959`/`960`/`961` 三个错误新增袋的撤销、网页「实物袋」写管理入口。见[本轮部署交接](../../maintenance/handoffs/2026-12-18-client-1.5.1-38-deploy.md)。
 
 ## 2026-12-17 三端发布
 
@@ -33,11 +32,11 @@
 - 生产已升级 `lab_team_web 19.0.1.4.1`：升级退出码 0、0 条 ERROR/CRITICAL/Traceback，81 个模块文件逐文件校验一致，`ir_ui_view` 已含预计算样式；odoo/nginx/cloudflared active，回环 `/web/login` 200，公网 `/team` 200，`/lab/overview` 与 `/team/lab/overview` 匿名请求 303 返回登录页。升级前备份为 `/var/backups/lc-elc/20261217T132328Z-before-upgrade`。真实账号登录后的浏览器逐页回归待补。
 - PartLab 对齐的库存健康分布、低库存预警与项目配套进度已随本版恢复可见；其余功能分散在仓库、项目、设置、器件详情等业务页，没有独立 PartLab 工作台。见[修复交接](../../maintenance/handoffs/2026-12-17-web-overview-percent-500.md)。
 
-## 2026-12-17 网页 iBOM 桌面滚动与模板值修复（本地候选，未部署）
+## 2026-12-17 网页 iBOM 桌面滚动与模板值修复（2026-12-18 网页部分已部署）
 
 - 桌面网页端 `.lc-ibom-bom-list` 是独立滚动容器；旧实现勾选「备 / 焊」后重建整张列表，`scrollTop` 归零。iPad 窄屏下该列表改为页面滚动，因此不表现回顶。现在勾选改为原地同步复选框与进度，不再重建列表；展开位号或选择 BOM 行重建时保存并恢复 `scrollTop`，仅搜索、筛选与新开 iBOM 回顶。
 - EDA PCB 原语兜底读取原先直接把 `getState_Name()` / `getState_ManufacturerId()` 当成值，导致 `={Value}` / `={Manufacturer Part}` 写入 iBOM。现已复用 `resolveTemplateName()` 展开模板，并从 `OtherProperty` 大小写不敏感回退；网页查看器还增加了旧 iBOM 模板字面量的显示兜底。已保存的旧 iBOM 要显示真实值，仍需在 EDA 重新同步一次。
-- 本轮仅本地候选：`lab_team_web 19.0.1.4.2`、`jlc-eda 4.9.1`（候选包 `src/jlc-eda/build/lab-inventory-odoo_v4.9.1.eext`）。未连接生产、未部署；生产仍为 `lab_team_web 19.0.1.4.1`、EDA 分发版本 `4.6.0`。验证：EDA 单元 306 项 + 包测试 26 项通过，`lab_team_web` Python 285 项（4 跳过）通过；真实 EDA 宿主、真实桌面浏览器登录态与 Odoo HttpCase 未测。
+- 网页修复已随 `lab_team_web 19.0.1.4.2` 于 2026-12-18 部署生产。`jlc-eda 4.9.1`（候选包 `src/jlc-eda/build/lab-inventory-odoo_v4.9.1.eext`）仍为本地候选，正式分发版本仍为 `4.6.0`；真实 EDA 宿主与真实登录浏览器复测仍待补。验证：EDA 单元 306 项 + 包测试 26 项通过，`lab_team_web` Python 285 项（4 跳过）通过。
 
 ## 仓库结构与构建依赖（2026-12-16，本地变更）
 
@@ -52,9 +51,15 @@
 |---|---|
 | 站点 | `https://team.l-creation.club`（Cloudflare Tunnel → nginx `127.0.0.1:18443` → Odoo `8069`） |
 | 数据库 | `LcHardwareHouse` |
-| Odoo | 2026-12-17 核验为 installed：`lab_team_web 19.0.1.4.1`、`lab_catalog 19.0.2.0.33`、`lab_workflow 19.0.2.0.11`、`lab_eda 19.0.1.0.7`、`lab_inventory 19.0.1.1.3` |
+| Odoo | 2026-12-18 核验为 installed：`lab_team_web 19.0.1.4.2`、`lab_catalog 19.0.2.0.33`、`lab_workflow 19.0.2.0.12`、`lab_eda 19.0.1.0.7`、`lab_inventory 19.0.1.1.3` |
 | 网关 | `/var/lib/lc-elc-bore/releases/p3-public-20261217-build37`，168 个精确 `location =` |
-| 客户端 stable | `1.5.0+37`（三端，2026-12-17 发布） |
+| 客户端 stable | `1.5.1+38`（三端，2026-12-18 发布） |
+
+2026-12-18 已完成本轮客户端发布与后端更新：Odoo 升级退出码 0、0 条 ERROR/CRITICAL/Traceback，
+`lab_team_web 19.0.1.4.2` 与 `lab_workflow 19.0.2.0.12` installed，odoo/nginx/cloudflared active；
+回环 `/web/login` 200、公网 `/team` 200、`/lab/overview` 匿名 303；升级后 Odoo 日志错误数 0。
+客户端三端 stable 指针已切换并完成回环与公网验签，旧 `1.5.0+37` 指针备份在
+`/var/backups/lc-elc/client-stable-before-1.5.1-38-20261218`。
 
 2026-12-15 已部署 `lab_catalog 19.0.2.0.30 → 19.0.2.0.31` 与
 `lab_team_web 19.0.1.3.8 → 19.0.1.3.9`：`upgrade_modules.sh` 顺序完成备份、停服、换码、`-u`
@@ -195,7 +200,20 @@ docs-sync 时为 `maintenance/registry/source-server-catalog-19.0.2.0.30-docsync
 
 ## 客户端
 
-现行 stable 为 `1.5.0+37`。Windows、Android、Linux 安装包与签名结果见[发布登记](../../maintenance/registry/client-update-1.5.0-37.json)。
+现行 stable 为 `1.5.1+38`。Windows、Android、Linux 正式安装包与签名结果见[发布登记](../../maintenance/registry/client-update-1.5.1-38.json)；正式包位于 `releases/current/`，历史副本位于 `releases/history/1.5.1+38/`。桌面正式包采用 `bundle/` 顶层。
+
+| 平台 | 大小 | SHA-256 前 8 位 |
+|---|---|---|
+| Windows | 37,112,036 B | `97285707` |
+| Android | 109,025,784 B | `58cdb069` |
+| Linux | 16,695,346 B | `fbdebf94` |
+
+Android versionCode 38 / versionName 1.5.1 / minSdk 24 / targetSdk 36，签名证书 SHA-256
+`8b4c2409…ff43`（自 1.4.0+26 起未变）。Flutter 串行全量 650 通过 / 5 跳过 / 0 失败；
+三端源文件各核对 246 项；三端构建、Ed25519 签名、stable 切换及公网端点验签通过，APK 证书核对一致。
+**真机覆盖安装未验收**。客户端 stable 回滚点
+`/var/backups/lc-elc/client-stable-before-1.5.1-38-20261218`。
+
 以下为 `1.4.10+36` 的历史构建与发布数据。
 
 | 平台 | 大小 | SHA-256 前 8 位 |
@@ -219,11 +237,13 @@ APK 证书核对一致。**真机覆盖安装未验收**。发布登记
 - **1.4.8+34**（2026-12-11）：打开/刷新待入库列表自动抓取「（待补全）」行，每条自动尝试一次，失败后可手动重试；634 通过 / 5 跳过 / 0 失败。
 - **1.4.9+35**（2026-12-12）：统一玻璃 Dock 落入真实 App（图标在上、标签在下、透明滑动高亮片，去掉旧四分体框和小三角）；614 通过 / 5 跳过 / 0 失败。
 - **1.4.10+36**（2026-12-13）：修复 Dock 撑满底栏（`Align` → `Row` + `Flexible`），Dock 贴底、正文恢复；614 通过 / 5 跳过 / 0 失败。
+- **1.5.0+37**（2026-12-17）：项目中心、原生 2D iBOM、库存预警、器件笔记与 PC 宽窗口全宽 Dock；644 通过 / 5 跳过 / 0 失败，正式包采用应用内通道 `bundle/` 顶层。
+- **1.5.1+38**（2026-12-18）：归还页扫码定位未还领料；入库拦截已有实物袋，避免生成新追溯码；网页作业流水时区与 iBOM 滚动/模板值修复随同上线；650 通过 / 5 跳过 / 0 失败。
 
 ## EDA 插件
 
 当前扩展源码候选为 **4.9.1**，现行分发成品为 **4.6.0**，其 `.eext` 141,615 B / `1fa4627f…3f1a`，扩展 UUID 沿用
-`1329a87d…8b8`；4.9.1 本机候选已通过 306 单元 + 26 包测试并重建于 `src/jlc-eda/build/`。4.6.0 统一三端主题
+`1329a87d…8b8`；4.9.1 本机候选已通过 306 单元 + 26 项包测试并重建于 `src/jlc-eda/build/`。4.6.0 统一三端主题
 （荧光绿填充 + 深色字、强调色拆分填充与文字）；4.5.0 新增自更新检查，4.5.4–4.5.6
 完成自绘下拉。**未在真实嘉立创 EDA 宿主验收**，也没有自动分发渠道。
 
@@ -288,8 +308,8 @@ active EDA source manifest 由[当前指针](../../maintenance/registry/active-s
 ## 已知限制
 
 1. **EDA 插件 4.6.0 未在真实宿主验收**——唯一实质阻塞。`getProjectFile` 的工程名参数因
-   EDA 版本而异，且需要「工程管理 > 下载工程」权限，两者都无法离线证明。
-2. 客户端 `1.4.10+36` 未做真实设备下载与覆盖安装；Windows/Linux 原生升级演练未做；WSLg 首帧未检查。
+   EDA 版本而异，且需要「工程管理 > 下载工程」权限，两者都无法离线证明；`4.9.1` 仍为本地候选，未分发。
+2. 客户端 `1.5.1+38` 未做真实设备下载与覆盖安装；Windows/Linux 原生升级演练未做；WSLg 首帧未检查。
 3. 未用真实账号在生产跑完整链路：网页端拣货单队列与工程资料下载、客户端 `/pick` 扫袋拣货
    （确认与取消会真正移动库存，只验证过隔离环境）。
 4. 生产 cp312 与隔离环境 cp310 不等价，不能混装，也不能声称等价。
@@ -297,9 +317,9 @@ active EDA source manifest 由[当前指针](../../maintenance/registry/active-s
    仅做生产真实料号验证与静态检查；后台补全 cron 的失败重试上限为源码实现，长期运行场景未验收。
 6. 网页图片短期修复已部署并完成公网/CSP/文件/服务/单张 CDN 图片检查；尚未用真实账号在浏览器逐页
    验收，也未跑 Odoo HttpCase。服务器 DNS fake-ip 根因仍在，代理回退在根因修复前仍可能返回 403。
-7. 仓库 Git 状态：本地 `main` 为 `64c122c`，比 `origin/main`（`914a849`）领先 22 个提交，
-   尚未推送；另有 Claude 工作树分支 `claude/magical-robinson-dadfcb`（`999c2e2`）。
-   2026-12-15 文档同步与图片修复改动尚未提交，实际以 `git status` 为准。历史未提交内容备份在
+7. 仓库 Git 状态：本地 `main` 已包含 `c8fecb1` 等发布提交，领先 `origin/main`，尚未推送；
+   另有 Claude 工作树分支 `claude/magical-robinson-dadfcb`（`999c2e2`）。本轮文档/交接提交
+   以后以 `git status` 和 `git log` 为准。历史未提交内容备份在
    `F:/lc_elc_presync_backup_20261130`（Git 之外，2026-11-30 时点）。
 8. 网页自适应布局 `lab_team_web 19.0.1.3.10` 已于 2026-12-15 部署，模块文件、服务和公网响应已核对；
    尚未跑 Odoo HttpCase，也未在真实账号下逐页检查详情、作业、表格和长文本。1024px 因桌面固定
@@ -320,6 +340,8 @@ active EDA source manifest 由[当前指针](../../maintenance/registry/active-s
 
 | 对象 | 位置 |
 |---|---|
+| 服务端升级前（2026-12-18 lab_team_web+lab_workflow） | `/var/backups/lc-elc/20261218T072104Z-before-upgrade` |
+| 服务端升级前（2026-12-17 五模块） | `/var/backups/lc-elc/20261217T120113Z-before-upgrade` |
 | 服务端升级前（2026-12-15 lab_team_web 自适应布局） | `/var/backups/lc-elc/20261215T120600Z-before-upgrade` |
 | 服务端升级前（2026-12-15 lab_catalog+lab_team_web） | `/var/backups/lc-elc/20261215T101441Z-before-upgrade` |
 | 网关 include 切换前（2026-12-15） | `/etc/nginx/conf.d/lc-bore-public.conf.bak-20261215`（旧 release `p3-public-20261203-v1`） |
@@ -327,6 +349,8 @@ active EDA source manifest 由[当前指针](../../maintenance/registry/active-s
 | 服务端升级前（2026-12-03 lab_eda） | `/var/backups/lc-elc/20261203T104735Z-before-upgrade` |
 | 服务端升级前（2026-12-03 lab_team_web） | `/var/backups/lc-elc/20261203T021338Z-before-upgrade` |
 | 网关 | 各 release 目录下的 `rollback-lc-bore-public.conf.before` |
+| 客户端通道（2026-12-18 切到 1.5.1+38 前） | `/var/backups/lc-elc/client-stable-before-1.5.1-38-20261218` |
+| 客户端通道（2026-12-17 切到 1.5.0+37 前） | `/var/backups/lc-elc/client-stable-before-1.5.0-37-20261217` |
 | 客户端通道（2026-12-13 切到 1.4.10+36 前） | `/opt/odoo/backups/client-stable-before-1.4.10-36-20261213` |
 | 客户端通道（历史 1.4.4+30） | `/opt/odoo/backups/client-stable-before-1.4.4-30-pod6b0iu` |
 

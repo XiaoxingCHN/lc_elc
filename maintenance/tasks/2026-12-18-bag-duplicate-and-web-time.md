@@ -47,3 +47,7 @@
   - 新源清单：`maintenance/registry/source-server-bag-guard-tz-20261218.json`、`maintenance/registry/source-client-receipt-bag-guard-20261218.json`（均已激活，旧清单保留）。
   - 未生成新客户端/EDA 成品，未覆盖 `releases/current` 或 `releases/history`。
   - 回滚源清单：`maintenance/registry/source-server-ibom-desktop-scroll-20261217.json`、`maintenance/registry/source-client-1.5.0-37-20261217.json`。
+
+## 后续进展
+
+- 2026-12-18：本轮修复已随生产 `lab_team_web 19.0.1.4.2` / `lab_workflow 19.0.2.0.12` 与客户端 `1.5.1+38` 上线；见[部署交接](../handoffs/2026-12-18-client-1.5.1-38-deploy.md)。错误袋撤销与网页实物袋写管理入口仍待实现/授权。

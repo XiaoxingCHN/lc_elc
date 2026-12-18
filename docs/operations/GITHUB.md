@@ -2,7 +2,7 @@
 
 ## 现状
 
-仓库 `XiaoxingCHN/lc_elc` 为公开可见。当前三端 stable 是 `1.4.10+36`，通过登录后的应用内通道
+仓库 `XiaoxingCHN/lc_elc` 为公开可见。当前三端 stable 是 `1.5.1+38`，通过登录后的应用内通道
 分发；GitHub Release 上唯一的客户端标签仍是旧的 `client-v1.4.0+26`（Linux x64 手动包 + SHA-256，
 指向构建提交 `d98c73a`）。EDA 插件 `4.6.0` 使用独立扩展包，**没有自动分发渠道**，只能手动导入，
 且尚未在真实 EDA 宿主验收。
@@ -10,9 +10,9 @@
 安装包目录由 Git 忽略，只有明确创建 GitHub Release 并上传附件后才会出现在该入口。
 Odoo 的应用内更新从正式域名读取另一套已签名清单，状态见[当前状态](CURRENT_STATE.md)。
 
-**当前本地状态（2026-12-15 核对）**：`main` 为 `64c122c`，比 `origin/main`（`914a849`）
-领先 22 个提交，尚未推送；本地另有一个 Claude 工作树分支
-`claude/magical-robinson-dadfcb`（`999c2e2`）。2026-12-15 文档同步改动也尚未提交。
+**当前本地状态（2026-12-18 核对）**：`main` 已包含 `c8fecb1` 等发布提交，继续领先
+`origin/main`，尚未推送；本地另有一个 Claude 工作树分支
+`claude/magical-robinson-dadfcb`（`999c2e2`）。本轮文档/登记提交仍在本地。
 此前云端 `Repository checks` 在 `3b3229d`、`7377069` 上为 success；未核对最新提交的云端结果。
 
 `AGENTS.md` 禁止自创远端或未经授权推送；开新分支、发 Release 都需要用户当轮明确指示。

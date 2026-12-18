@@ -1,0 +1,45 @@
+{
+  "version": "1.5.1+38",
+  "build_number": 38,
+  "release_sequence": 38,
+  "channel": "stable",
+  "source_commit": "c8fecb1fe2322a44e1f089cba4692c6b1a0770b0",
+  "source_manifest": "maintenance/registry/source-client-1.5.1-38-20261218.json",
+  "source_tree_sha256": "0c654de6930f8b1a46097e6819cf643c988f4b2e5ee77fdeb7f2703e96d911e9",
+  "published_at": "2026-12-18",
+  "backup_path": "/var/backups/lc-elc/client-stable-before-1.5.1-38-20261218",
+  "key_id": "release-20261019",
+  "releases": {
+    "windows": {
+      "arch": "x64",
+      "release_id": "windows-1.5.1-build38-20261218",
+      "filename": "LC_ELC-Windows-1.5.1+38-x64.zip",
+      "size": 37112036,
+      "sha256": "972857072bbe74c4617cf71593741a4f23b3228321c9ca8566f86e806fc61427"
+    },
+    "android": {
+      "arch": "universal",
+      "release_id": "android-1.5.1-build38-20261218",
+      "filename": "LC_ELC-Android-1.5.1+38.apk",
+      "size": 109025784,
+      "sha256": "58cdb069f093b0a2cb9a3471f089b51b9ddee37474e39d3f408a84ad14b1c132"
+    },
+    "linux": {
+      "arch": "x64",
+      "release_id": "linux-1.5.1-build38-20261218",
+      "filename": "LC_ELC-Linux-1.5.1+38.tar.gz",
+      "size": 16695346,
+      "sha256": "fbdebf945b1e22dd1af1d1944a5c1b02f911f7e17d13d2505ba47ae323ef4ee1"
+    }
+  },
+  "build_environment": {
+    "windows": "Windows 11",
+    "android": "Windows 11, Android build-tools 36.0.0",
+    "linux": "Ubuntu 22.04 WSL",
+    "flutter": "3.47.7",
+    "dart": "3.13.5"
+  },
+  "android_certificate_sha256": "8b4c2409604fcd6fdd65dc5344afca7bffb81f07df2c77c210bcef1a78a9ff43",
+  "tests": "Flutter serial full suite: 650 passed, 5 skipped, 0 failed. lab_team_web Python tests: 286 run, 4 skipped. JS time-format tests: 22 passed. lab_workflow duplicate-receipt guard tests: 2 passed. Isolated Odoo 19 / PostgreSQL 14 install and upgrade passed. Device install and upgrade still pending.",
+  "verification": "Loopback and public stable manifests match for all three platforms. Public Ed25519 signatures verified independently; anonymous asset requests returned 303. Android certificate matches previous stable."
+}

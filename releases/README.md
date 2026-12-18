@@ -1,17 +1,31 @@
 # 当前发布入口
 
-**发布状态（客户端 2026-12-17，EDA 2026-12-04）**：三端应用内 stable 为 `1.5.0+37`，三份签名清单已从正式域名
+**发布状态（客户端 2026-12-18，EDA 2026-12-04）**：三端应用内 stable 为 `1.5.1+38`，三份签名清单已从正式域名
 独立验签，端点验签与 APK 证书核对通过；真机覆盖安装未验收。EDA 插件 `4.6.0` 为手动导入包；
 插件能检查并打开下载地址，但没有自动安装，也没有真实 EDA 宿主验收记录。
 
-取最新成品请打开本机 `releases/current/`。三个客户端文件均与 [1.5.0+37 stable 登记](../maintenance/registry/client-update-1.5.0-37.json)的哈希一致。桌面包解压后运行 `bundle/` 内的主程序，并保留整个资源目录。
+取最新成品请打开本机 `releases/current/`。三个客户端文件均与 [1.5.1+38 stable 登记](../maintenance/registry/client-update-1.5.1-38.json)的哈希一致。桌面正式包采用应用内通道的 `bundle/` 顶层；解压后运行 `bundle/` 内的主程序，并保留整个资源目录。
 
 | 组件 | 版本 | 本机成品目录 | 源码 |
 |---|---|---|---|
-| Windows 客户端 | 1.5.0+37 | `current/LC_ELC-Windows-1.5.0+37-x64.zip` | `src/flutter/` |
-| Android 客户端 | 1.5.0+37（仅 ARM） | `current/LC_ELC-Android-1.5.0+37.apk` | `src/flutter/` |
-| Linux 客户端 | 1.5.0+37（无精臣 Linux SDK） | `current/LC_ELC-Linux-1.5.0+37.tar.gz` | `src/flutter/` |
+| Windows 客户端 | 1.5.1+38 | `current/LC_ELC-Windows-1.5.1+38-x64.zip` | `src/flutter/` |
+| Android 客户端 | 1.5.1+38（仅 ARM） | `current/LC_ELC-Android-1.5.1+38.apk` | `src/flutter/` |
+| Linux 客户端 | 1.5.1+38（无精臣 Linux SDK） | `current/LC_ELC-Linux-1.5.1+38.tar.gz` | `src/flutter/` |
 | 嘉立创 EDA 专业版 | 4.6.0 | `current/lab-inventory-odoo_v4.6.0.eext`、`current/lab-inventory-odoo_v4.6.0-bundle.zip` | `src/jlc-eda/` |
+
+## 1.5.1+38
+
+| 平台 | 大小 | SHA-256 |
+|---|---|---|
+| Windows | 37,112,036 B | `972857072bbe74c4617cf71593741a4f23b3228321c9ca8566f86e806fc61427` |
+| Android | 109,025,784 B | `58cdb069f093b0a2cb9a3471f089b51b9ddee37474e39d3f408a84ad14b1c132` |
+| Linux | 16,695,346 B | `fbdebf945b1e22dd1af1d1944a5c1b02f911f7e17d13d2505ba47ae323ef4ee1` |
+
+Flutter 串行全量 `650 passed / 5 skipped / 0 failed`；三端构建源文件各核对 246 项；Android
+`versionCode=38` / `versionName=1.5.1`，证书 SHA-256 `8b4c2409…ff43`。发布登记见
+[client-update-1.5.1-38.json](../maintenance/registry/client-update-1.5.1-38.json)，备份
+`/var/backups/lc-elc/client-stable-before-1.5.1-38-20261218`。历史副本在 `history/1.5.1+38/`，
+`1.5.0+37` 与更早版本保留在 `history/` 和各自登记中，不覆盖。
 
 ## 1.4.10+36
 
@@ -36,7 +50,7 @@
 
 ## 获取成品
 
-Flutter `1.5.0+37` 三端本地候选集中在 `releases/candidates/1.5.0+37/`，含 Windows x64 ZIP、Android ARM APK 和 Linux x64 tar.gz。试用说明、复审发现和待验收事项见[三端候选交接](../maintenance/handoffs/2026-12-17-client-candidates-visual-review.md)。
+Flutter `1.5.1+38` 三端候选集中在 `releases/candidates/1.5.1+38/`，含 Windows x64 ZIP、Android ARM APK 和 Linux x64 tar.gz；它们是未加 `bundle/` 包装的候选原件，正式应用内通道成品以 `releases/current/` 为准。`1.5.0+37` 及更早候选和历史包保留在原目录。
 
 Windows 全宽 Dock 试用包位于 `releases/candidates/desktop-dock-20261216/windows/`。
 解压完整 ZIP 后运行 `lab_inventory_client.exe`。同目录附源码清单和 SHA-256 登记，状态为本地候选。

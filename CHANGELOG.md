@@ -3,18 +3,24 @@
 只记录对外可感知的变化。逐日历史与详细证据见 TOMC 记忆与
 [当前交接](maintenance/HANDOFF_CURRENT.md)。
 
-## 2026-12-18 已有袋重复入库拦截与网页时间修复（本地候选，未部署）
+## 2026-12-18 客户端 1.5.1+38 stable 与生产部署（已部署）
+
+- 客户端 `1.5.1+38` 完成 Windows、Android、Linux 三端构建和三端 stable 发布。Windows/Linux 使用应用内通道的 `bundle/` 顶层包，Android 保留既有证书（`8b4c2409…ff43`）。正式包位于 `releases/current/`，同哈希副本归档在 `releases/history/1.5.1+38/`；公网三份清单已独立验签，匿名资产请求返回 303。
+- 生产 Odoo 已升级 `lab_team_web 19.0.1.4.1 → 19.0.1.4.2`、`lab_workflow 19.0.2.0.11 → 19.0.2.0.12`；其他模块保持 `lab_catalog 19.0.2.0.33`、`lab_eda 19.0.1.0.7`、`lab_inventory 19.0.1.1.3`，网关未改（仍为 `p3-public-20261217-build37`）。升级前备份 `/var/backups/lc-elc/20261218T072104Z-before-upgrade`，客户端指针备份 `/var/backups/lc-elc/client-stable-before-1.5.1-38-20261218`。
+- 验证：Flutter 串行全量 `650 passed / 5 skipped / 0 failed`；三端源文件逐项核对 246 项；回环与公网三端 stable 清单一致且签名有效；Odoo、nginx、cloudflared 均 active，回环 `/web/login` 200，公网 `/team` 200，`/lab/overview` 匿名 303，升级后 Odoo 日志错误数 0。真机覆盖安装与真实登录浏览器逐页核对仍待补。
+
+## 2026-12-18 已有袋重复入库拦截与网页时间修复（已部署）
 
 - `lab_workflow` `19.0.2.0.11 → 19.0.2.0.12`：入库接口拒绝把已有实物袋（`supplier_qr` 为 `LABB:…`）再次作为新袋入库，也拒绝复用已存在的 `trace_code`，避免手机端扫描借出袋后生成新追溯码与重复库存；返回 `PRECONDITION_FAILED`（`existing_bag` / `duplicate`），零新袋、零库存移动。
-- Flutter 入库页：扫描已有 `LABB:` 袋时清空待入库选择并提示改用「归还」或「扫码上架」；服务端守卫同时覆盖旧版仍提交 `supplier_qr=LABB:…` 的客户端。本轮未重新构建/发布客户端包。
-- `lab_team_web 19.0.1.4.2`（与 2026-12-17 iBOM 修复同属未部署候选）：`workflow_config` 下发 `tz_offset_minutes`，`LC.fmt.datetime` / `LC.fmt.date` 按用户时区（未配置时回退浏览器本地时区）换算 Odoo UTC 时间，修复作业流水 `04:46:38` 应为 `12:46:38` 的问题；笔记时间与 EDA 令牌时间同步改用统一格式化。
-- 验证：JS 22/22 通过；`lab_team_web` Python 286 项（4 个 Odoo 用例跳过）通过；Flutter 全量 650 通过 / 5 跳过 / 0 失败；WSL 隔离 Odoo 19 + PostgreSQL 14 安装升级 `lab_catalog 19.0.2.0.33` / `lab_team_web 19.0.1.4.2` / `lab_workflow 19.0.2.0.12` 成功，2 项新增入库守卫测试 0 失败；`repo_check` 65 项 / `--verify-payloads` 93 项 PASS。生产未部署、未提交/推送；错误新增袋撤销与网页实物袋写管理入口仍未实现。
+- Flutter 入库与归还：扫描已有 `LABB:` 袋时入库页清空待入库选择并提示改用「归还」或「扫码上架」；归还页新增扫码定位未还领料行，支持多匹配选择。服务端守卫同时覆盖旧版仍提交 `supplier_qr=LABB:…` 的客户端。
+- `lab_team_web 19.0.1.4.2`：`workflow_config` 下发 `tz_offset_minutes`，`LC.fmt.datetime` / `LC.fmt.date` 按用户时区（未配置时回退浏览器本地时区）换算 Odoo UTC 时间，修复作业流水 `04:46:38` 应为 `12:46:38` 的问题；笔记时间与 EDA 令牌时间同步改用统一格式化。
+- 验证：JS 22/22 通过；`lab_team_web` Python 286 项（4 个 Odoo 用例跳过）通过；Flutter 全量 650 通过 / 5 跳过 / 0 失败；WSL 隔离 Odoo 19 + PostgreSQL 14 安装升级 `lab_catalog 19.0.2.0.33` / `lab_team_web 19.0.1.4.2` / `lab_workflow 19.0.2.0.12` 成功，2 项新增入库守卫测试 0 失败；`repo_check` 65 项 / `--verify-payloads` 93 项 PASS。生产已部署上述两个模块；三个错误新增袋撤销与网页实物袋写管理入口仍未实现。
 
-## 2026-12-17 网页 iBOM 桌面滚动与模板值修复（本地候选，未部署）
+## 2026-12-17 网页 iBOM 桌面滚动与模板值修复（2026-12-18 网页部分已部署）
 
 - `lab_team_web` `19.0.1.4.1 → 19.0.1.4.2`：桌面端 BOM 列表勾选「备 / 焊」时原地同步复选框与进度，不再清空重建整张列表导致 `scrollTop` 归零；列表因展开位号或选择行重建时保留滚动位置，搜索、筛选与新开 iBOM 才回到顶部。旧 iBOM 数据里的 `={Value}` / `={Manufacturer Part}` 模板字面量显示改用库存名称、C 码或位号兜底。
 - `jlc-eda` `4.9.0 → 4.9.1`：PCB 原语兜底读取复用 `resolveTemplateName()`，把 `getState_Name()` / `getState_ManufacturerId()` 中的 EDA 模板展开为真实值、型号与厂商，不再写入 `={...}`。
-- 验证：`jlc-eda` 单元 306 项 + 包测试 26 项通过，`4.9.1` 候选包已重建于 `src/jlc-eda/build/`；`lab_team_web` Python 285 项（4 个 Odoo 用例跳过）通过。仅本地候选，未部署生产，也未在真实 EDA 宿主或真实登录浏览器中复测。
+- 验证：`jlc-eda` 单元 306 项 + 26 项包测试通过，`4.9.1` 候选包已重建于 `src/jlc-eda/build/`；`lab_team_web` Python 285 项（4 个 Odoo 用例跳过）通过。网页部分已随 `lab_team_web 19.0.1.4.2` 部署；EDA `4.9.1` 仍为本地候选，未分发、未在真实 EDA 宿主验收，真实登录浏览器复测仍待补。
 
 ## 2026-12-17 网页库存概览 500 修复（已部署）
 

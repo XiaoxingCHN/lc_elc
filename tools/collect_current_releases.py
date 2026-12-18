@@ -9,7 +9,7 @@ import shutil
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = ROOT / 'maintenance/registry'
 DESTINATION = ROOT / 'releases/current'
-CLIENT_RECORD = REGISTRY / 'client-update-1.5.0-37.json'
+CLIENT_RECORD = REGISTRY / 'client-update-1.5.1-38.json'
 EDA_RECORD = REGISTRY / 'artifact-eda-4.6.0-20261204.json'
 
 
