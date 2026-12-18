@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/unified_item.dart';
 import '../providers/inventory_providers.dart';
+import '../widgets/scan_input.dart';
 import '../widgets/status_banner.dart';
 import '../widgets/status_views.dart';
 
@@ -49,6 +50,22 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
     _quantity.dispose();
     _note.dispose();
     super.dispose();
+  }
+
+  Future<void> _scanCode(String raw) async {
+    await ref.read(returnControllerProvider.notifier).scanCode(raw);
+    if (!mounted) return;
+    final state = ref.read(returnControllerProvider);
+    if (state.selectedLine != null) {
+      _quantity.text = state.quantityText;
+    }
+  }
+
+  void _chooseScanMatch(ReturnScanMatch match) {
+    final notifier = ref.read(returnControllerProvider.notifier);
+    notifier.selectIssue(match.issue);
+    notifier.selectLine(match.line);
+    _quantity.text = _format(match.line.outstanding);
   }
 
   Future<void> _confirmAndSubmit() async {
@@ -103,6 +120,7 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
             tooltip: '刷新领料记录',
             onPressed: () {
               _quantity.clear();
+              ref.read(returnControllerProvider.notifier).clearScan();
               ref.read(returnControllerProvider.notifier).loadIssues();
             },
             icon: const Icon(Icons.refresh),
@@ -113,6 +131,72 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
         padding: const EdgeInsets.all(12),
         children: <Widget>[
           if (state.succeeded) _ReturnResultCard(state: state),
+
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  ScanInputField(
+                    label: '扫码归还',
+                    helperText: '扫描袋标签、C 编号或 SN，自动定位到对应的未归还领料明细。',
+                    autofocus: false,
+                    enabled: !state.isBusy,
+                    onSubmit: _scanCode,
+                  ),
+                  if (state.scanning)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: LinearProgressIndicator(),
+                    ),
+                  if (state.scanError != null) ...<Widget>[
+                    const SizedBox(height: 8),
+                    _Banner(message: state.scanError!, error: true),
+                  ],
+                  if (state.scanNotice != null) ...<Widget>[
+                    const SizedBox(height: 8),
+                    _Banner(message: state.scanNotice!),
+                  ],
+                  if (state.scanMatches.length > 1) ...<Widget>[
+                    const SizedBox(height: 8),
+                    Text(
+                      '扫码匹配 ${state.scanMatches.length} 条，请选择：',
+                      style: theme.textTheme.labelLarge,
+                    ),
+                    for (final match in state.scanMatches)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        selected: state.selectedLine?.id == match.line.id,
+                        leading: const Icon(Icons.inventory_2_outlined),
+                        title: Text(
+                          match.line.bagTrace.isNotEmpty
+                              ? match.line.bagTrace
+                              : '袋#${match.line.bagId ?? '-'}',
+                          style: const TextStyle(fontFamily: 'monospace'),
+                        ),
+                        subtitle: Text(
+                          <String>[
+                            if (match.line.itemName.isNotEmpty)
+                              match.line.itemName,
+                            if (match.issue.project.isNotEmpty)
+                              match.issue.project,
+                            if (match.line.itemKey.isNotEmpty)
+                              match.line.itemKey,
+                          ].join(' · '),
+                        ),
+                        trailing: Text(
+                          '未还 ${UnifiedItem.formatQuantity(match.line.outstanding)}',
+                        ),
+                        onTap: () => _chooseScanMatch(match),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
 
           Card(
             child: Padding(
@@ -168,12 +252,21 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
                           ? theme.colorScheme.primaryContainer
                           : null,
                       child: ExpansionTile(
+                        key: ValueKey(
+                          'return-issue-${issue.id}-${state.selectedIssue?.id == issue.id}',
+                        ),
                         initiallyExpanded: state.selectedIssue?.id == issue.id,
                         onExpansionChanged: (expanded) {
                           if (expanded) {
                             ref
                                 .read(returnControllerProvider.notifier)
                                 .selectIssue(issue);
+                            final selected = ref
+                                .read(returnControllerProvider)
+                                .selectedLine;
+                            _quantity.text = selected == null
+                                ? ''
+                                : _format(selected.outstanding);
                           }
                         },
                         title: Text(issue.displayTitle),

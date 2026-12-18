@@ -20,7 +20,7 @@ from werkzeug.utils import redirect
 from odoo import http
 
 from ..tools.paths import (clamp_limit, error_message, format_price,
-                           format_quantity, image_sources,
+                           format_quantity, format_width_style, image_sources,
                            is_valid_item_key, item_url, lab_url,
                            normalize_next, parse_flag, resolve_base,
                            safe_doc_url)
@@ -178,6 +178,7 @@ def _decorate_project_readiness(rows, base):
             'shortage_lines': shortage_lines,
             'progress_display': ('%d / %d' % (ready_lines, total_lines)) if total_lines > 0 else '—',
             'progress_pct': pct,
+            'progress_style': format_width_style(pct, 1) if pct is not None else '',
             'progress_pct_display': ('%d%%' % round(pct)) if pct is not None else '—',
             'shortage_lines_display': str(shortage_lines) if total_lines > 0 else '—',
             'shortage_qty_display': format_quantity(total_shortage) if total_lines > 0 else '—',
@@ -384,6 +385,7 @@ class LabTeamPages(http.Controller):
         health_default_threshold = 0
         health_counts = {'ok': 0, 'low': 0, 'empty': 0, 'total': 0}
         health_pct = {'ok': 0.0, 'low': 0.0, 'empty': 0.0}
+        health_styles = {}
         low_stock_items = []
         project_readiness = []
         has_health_summary = False
@@ -445,6 +447,10 @@ class LabTeamPages(http.Controller):
                             'low': round((low_c / tot_c) * 100.0, 2),
                             'empty': round((empty_c / tot_c) * 100.0, 2),
                         }
+                    health_styles = {
+                        key: format_width_style(value, 2)
+                        for key, value in health_pct.items()
+                    }
                     low_stock_items = _decorate_low_stock_items(
                         summary.get('low_stock_items') or [], base)
                     project_readiness = _decorate_project_readiness(
@@ -489,6 +495,7 @@ class LabTeamPages(http.Controller):
             'lc_health_default_threshold': health_default_threshold,
             'lc_health_counts': health_counts,
             'lc_health_pct': health_pct,
+            'lc_health_styles': health_styles,
             'lc_low_stock_items': low_stock_items,
             'lc_project_readiness': project_readiness,
             'lc_health_error': health_error,

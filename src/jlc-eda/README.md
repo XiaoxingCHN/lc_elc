@@ -1,8 +1,12 @@
 # 实验室库存联动（嘉立创 EDA 专业版 × Odoo 19）
 
-成品版本 **4.9.0**：`releases/current/lab-inventory-odoo_v4.9.0.eext`（扩展 UUID 沿用旧版 `1329a87d576b4b8cbb8592b1c1012b8b`，可在扩展管理器中按同一扩展升级）。
+本机候选版本 **4.9.1**：`src/jlc-eda/build/lab-inventory-odoo_v4.9.1.eext`（扩展 UUID 沿用旧版 `1329a87d576b4b8cbb8592b1c1012b8b`，可在扩展管理器中按同一扩展升级）。现行分发成品仍为 **4.6.0**，统一从 `releases/current/` 取用。
 
 **定位：画图助手，不是第二个库存系统。** 插件只在画原理图/PCB 时提供五件事：这个器件有没有库存（含战队避坑/平替/资料笔记）、有的话在哪个库位和袋、一键放到原理图、整张 BOM 四桶体检/替代料与一键出库、把当前 BOM 与 PCB 板图（iBOM）同步到项目子板。入库、归还、扫码追溯和单件领用在网页端与 Flutter 客户端办理。
+
+## 4.9.1 变更
+
+- **iBOM 模板值展开**：PCB 原语兜底读取复用 `resolveTemplateName()`，将 `getState_Name()` / `getState_ManufacturerId()` 中的 `={Value}`、`={Manufacturer Part}`、厂商等 EDA 模板展开为真实值，并从 `OtherProperty` 做大小写不敏感兜底，避免把模板字面量写入 iBOM 与 BOM 行。
 
 ## 4.9.0 变更
 

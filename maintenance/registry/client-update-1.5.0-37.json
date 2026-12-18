@@ -1,0 +1,21 @@
+{
+  "version": "1.5.0+37",
+  "build_number": 37,
+  "release_sequence": 37,
+  "channel": "stable",
+  "source_commit": "fcf382148bbc48ee67f61cd3f7221cbb1ea855a3",
+  "source_manifest": "maintenance/registry/source-client-1.5.0-37-20261217.json",
+  "source_tree_sha256": "6e85922e237fe50d43522dc8155f202757255a44233a0c72e52fae928a77a739",
+  "published_at": "2026-12-17",
+  "backup_path": "/var/backups/lc-elc/client-stable-before-1.5.0-37-20261217",
+  "key_id": "release-20261019",
+  "releases": {
+    "windows": {"arch": "x64", "release_id": "windows-1.5.0-build37-20261217", "filename": "LC_ELC-Windows-1.5.0+37-x64.zip", "size": 37956111, "sha256": "3ac92a16b8ad1aee01a6afe3ae20772ff58bcf472065089f11a9f2e5821212ff"},
+    "android": {"arch": "universal", "release_id": "android-1.5.0-build37-20261217", "filename": "LC_ELC-Android-1.5.0+37.apk", "size": 109009400, "sha256": "a39a29397204cf22d9d177c4546e882d90c3cfac86c8233d8f90d6482ac9d040"},
+    "linux": {"arch": "x64", "release_id": "linux-1.5.0-build37-20261217", "filename": "LC_ELC-Linux-1.5.0+37.tar.gz", "size": 17194848, "sha256": "141083e5a8dca3d173bfba7f9db7d42f726bec3401ea34f9586bf2e46c0bdf02"}
+  },
+  "build_environment": {"windows": "Windows 11", "android": "Windows 11, Android build-tools 36.0.0", "linux": "Ubuntu 22.04 WSL", "flutter": "3.47.7", "dart": "3.13.5"},
+  "android_certificate_sha256": "8b4c2409604fcd6fdd65dc5344afca7bffb81f07df2c77c210bcef1a78a9ff43",
+  "tests": "Flutter serial full suite: 644 passed, 5 skipped; initial concurrent run had one iBOM cache timing failure. Odoo upgrade and nginx config checks passed; device install and upgrade still pending.",
+  "verification": "Loopback and public stable manifests match for all three platforms. Public Ed25519 signatures verified independently; anonymous asset requests returned 303."
+}

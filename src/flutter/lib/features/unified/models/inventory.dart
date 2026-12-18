@@ -337,7 +337,8 @@ class ResolvedCode {
       (bag == null && location == null && itemKey.isEmpty);
 
   /// True when a receipt can be built from this scan.
-  bool get canReceipt => isBag || isSupplier || isCatalog || itemKey.isNotEmpty;
+  bool get canReceipt =>
+      !isBag && (isSupplier || isCatalog || itemKey.isNotEmpty);
 
   /// Location implied by the scan (a bag knows where it sits).
   int? get impliedLocationId => bag?.locationId ?? location?.id;

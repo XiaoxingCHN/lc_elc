@@ -341,6 +341,20 @@ def format_quantity(value, empty='—'):
     return ('%.3f' % number).rstrip('0').rstrip('.')
 
 
+def format_width_style(percent, digits=2):
+    """生成 CSS 百分比宽度，供 QWeb 直接输出。
+
+    Odoo 19 加载视图时会把 QWeb 源码里的 ``%%`` 折成 ``%``；模板里不能再写
+    ``'width:%.2f%%' % pct``。这里在 Python 端格式化，模板只读取结果。
+    """
+    try:
+        value = float(percent or 0)
+    except (TypeError, ValueError):
+        value = 0.0
+    precision = max(0, int(digits))
+    return ('width:{:.' + str(precision) + 'f}%').format(value)
+
+
 #: 后端错误码 -> 面向使用者的中文说明（页面/JS 共用同一份映射）
 ERROR_MESSAGES = {
     'FORBIDDEN': '当前账号没有实验室库存权限，请联系管理员开通。',

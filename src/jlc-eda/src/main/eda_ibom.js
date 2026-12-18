@@ -28,7 +28,7 @@ import {
   roundCoord,
   stitchOutlineSegments,
 } from '../shared/polygon.js';
-import { fileToText, getEda, withTimeout } from './eda.js';
+import { fileToText, getEda, resolveTemplateName, withTimeout } from './eda.js';
 
 const DEFAULT_TIMEOUT_MS = 15000;
 const PCB_SETTLE_MS = 500;
@@ -372,14 +372,64 @@ function buildSvgSurfaceFromPolylines(polylines, bounds, layerId, coordScale, st
   return `<svg viewBox="${viewBox}">${paths.join('')}</svg>`;
 }
 
-function extractCompOtherProperty(comp, keys) {
-  const other = readProp(comp, 'getState_OtherProperty', ['otherProperty']);
+function extractCompOtherProperty(comp, keys, properties) {
+  const other = properties && typeof properties === 'object'
+    ? properties
+    : readProp(comp, 'getState_OtherProperty', ['otherProperty']);
   if (!other || typeof other !== 'object') return '';
   for (const k of keys) {
     const v = other[k];
     if (v !== undefined && v !== null && String(v).trim()) return String(v).trim();
+    const actualKey = Object.keys(other).find((key) => key.toLowerCase() === k.toLowerCase());
+    if (actualKey !== undefined) {
+      const value = other[actualKey];
+      if (value !== undefined && value !== null && String(value).trim()) {
+        return String(value).trim();
+      }
+    }
   }
   return '';
+}
+
+function resolveComponentIdentity(comp) {
+  const properties = readProp(comp, 'getState_OtherProperty', ['otherProperty']);
+  const otherProperties = properties && typeof properties === 'object' ? properties : {};
+  const rawName = clean(readProp(comp, 'getState_Name', ['name', 'value']));
+  const rawSupplierId = clean(readProp(comp, 'getState_SupplierId', ['supplierId', 'lcsc']));
+  const rawManufacturer = clean(readProp(comp, 'getState_Manufacturer', ['manufacturer']));
+  const rawManufacturerId = clean(readProp(comp, 'getState_ManufacturerId', ['manufacturerId', 'mpn']));
+  const otherValue = extractCompOtherProperty(comp, ['Value', 'value', 'Comment', 'Name'], otherProperties);
+  const otherMpn = extractCompOtherProperty(comp, ['Manufacturer Part', 'MPN'], otherProperties);
+  const extraProps = {
+    'Manufacturer Part': otherMpn,
+    MPN: otherMpn,
+    'Supplier Part': rawSupplierId,
+    Manufacturer: rawManufacturer,
+  };
+
+  const resolveOrFallback = (rawValue, fallbackValue, template) => {
+    let resolved = clean(
+      rawValue ? resolveTemplateName(rawValue, otherProperties, '', extraProps) : template,
+    );
+    if (!resolved || /\=\{/.test(resolved)) {
+      resolved = clean(resolveTemplateName(template, otherProperties, '', extraProps));
+    }
+    if (!resolved || /\=\{/.test(resolved)) resolved = clean(fallbackValue);
+    return /\=\{/.test(resolved) ? '' : resolved;
+  };
+
+  let manufacturer = clean(
+    rawManufacturer ? resolveTemplateName(rawManufacturer, otherProperties, '', extraProps) : '',
+  );
+  if (/\=\{/.test(manufacturer)) manufacturer = '';
+
+  return {
+    value: resolveOrFallback(rawName, otherValue, '={Value}'),
+    supplierId: rawSupplierId
+      || extractCompOtherProperty(comp, ['Supplier Part', 'LCSC Part', 'LCSC', 'lcsc_code'], otherProperties),
+    manufacturer,
+    mpn: resolveOrFallback(rawManufacturerId, otherMpn, '={Manufacturer Part}'),
+  };
 }
 
 function buildBomRowsFromComponents(compMetaList) {
@@ -467,14 +517,12 @@ async function readViaPrimitiveApi(eda, { pcbUuid, boardName }, options = {}) {
 
     const fpObj = readProp(comp, 'getState_Footprint', ['footprint']);
     const footprint = clean(typeof fpObj === 'object' ? fpObj && fpObj.name : fpObj);
-    const value = clean(readProp(comp, 'getState_Name', ['name', 'value']))
-      || extractCompOtherProperty(comp, ['Value', 'value', 'Comment']);
-    const supplierId = clean(readProp(comp, 'getState_SupplierId', ['supplierId', 'lcsc']))
-      || extractCompOtherProperty(comp, ['Supplier Part', 'LCSC Part', 'LCSC', 'lcsc_code']);
+    const identity = resolveComponentIdentity(comp);
+    const value = identity.value;
+    const supplierId = identity.supplierId;
     const lcscCode = normalizeLcscCode(supplierId);
-    const manufacturer = clean(readProp(comp, 'getState_Manufacturer', ['manufacturer']));
-    const mpn = clean(readProp(comp, 'getState_ManufacturerId', ['manufacturerId', 'mpn']))
-      || extractCompOtherProperty(comp, ['Manufacturer Part', 'MPN']);
+    const manufacturer = identity.manufacturer;
+    const mpn = identity.mpn;
 
     const primitiveId = clean(readProp(comp, 'getState_PrimitiveId', ['primitiveId', 'id']));
     let pins = [];

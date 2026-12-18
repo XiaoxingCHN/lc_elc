@@ -686,7 +686,7 @@
 
     function fmtWhen(value) {
       if (!value) return '—';
-      return String(value).replace(' ', ' · ');
+      return LC.fmt.datetime(value).replace(' ', ' · ');
     }
 
     function renderEdaTokens(tokens) {

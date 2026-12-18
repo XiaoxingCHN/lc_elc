@@ -116,7 +116,7 @@ class ReleaseCollectionTests(unittest.TestCase):
    for platform,filename in specs.items():
     current=collector.DESTINATION/filename
     current.write_bytes(filename.encode())
-    releases[platform]={'filename':filename,'size':current.stat().st_size,'sha256':collector.sha256(current)}
+    releases[platform]={'filename':filename,'release_id':f'{platform}-fixture','size':current.stat().st_size,'sha256':collector.sha256(current)}
    collector.CLIENT_RECORD.write_text(json.dumps({'version':'1.4.10+36','releases':releases}))
    extension=collector.DESTINATION/'extension.eext'
    extension.write_bytes(b'extension')

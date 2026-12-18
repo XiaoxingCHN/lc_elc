@@ -155,10 +155,15 @@ test('readPcbIbom falls back to PCB primitive API when getInteractiveBomFile fai
     getState_Y: () => 250, // 6.35 mm
     getState_Rotation: () => 90,
     getState_Footprint: () => ({ name: 'TYPE-C-16P' }),
-    getState_Name: () => 'USB-C',
+    getState_Name: () => '={Value}',
     getState_SupplierId: () => 'C2765186',
     getState_Manufacturer: () => 'SHOU HAN',
-    getState_ManufacturerId: () => 'TYPE-C-16P',
+    getState_ManufacturerId: () => '={Manufacturer Part}',
+    getState_OtherProperty: () => ({
+      Value: 'USB-C',
+      Manufacturer: 'SHOU HAN',
+      'Manufacturer Part': 'TYPE-C-16P',
+    }),
   };
   const fiducial = {
     getState_PrimitiveId: () => 'comp-fid',
@@ -222,6 +227,8 @@ test('readPcbIbom falls back to PCB primitive API when getInteractiveBomFile fai
   const u1 = res.ibom.components[0];
   assert.equal(u1.designator, 'U1');
   assert.equal(u1.lcsc_code, 'C2765186');
+  assert.equal(u1.value, 'USB-C');
+  assert.ok(!JSON.stringify(res.ibom).includes('={'));
   assert.equal(u1.pads.length, 3);
   assert.equal(u1.pads[0].width, 0.8);
   assert.equal(u1.pads[1].width, 2.032);
@@ -232,5 +239,38 @@ test('readPcbIbom falls back to PCB primitive API when getInteractiveBomFile fai
   assert.deepEqual(u1.pads[2].points[0], [-0.508, -0.254]);
   assert.ok(res.ibom.surfaces.top_svg.includes('<svg'));
   assert.equal(res.bomRows.length, 1);
+  assert.equal(res.bomRows[0].value, 'USB-C');
+  assert.equal(res.bomRows[0].mpn, 'TYPE-C-16P');
   assert.ok(progress.some((p) => p.stage === 'components' && p.done === 1 && p.total === 1));
+});
+
+test('readPcbIbom primitive fallback expands Manufacturer Part templates in value and mpn', async () => {
+  const comp = {
+    getState_PrimitiveId: () => 'comp-u2',
+    getState_AddIntoBom: () => true,
+    getState_Designator: () => 'U2',
+    getState_Layer: () => 1,
+    getState_X: () => 100,
+    getState_Y: () => 100,
+    getState_Rotation: () => 0,
+    getState_Footprint: () => ({ name: 'QFN-10' }),
+    getState_Name: () => '={Manufacturer Part}',
+    getState_SupplierId: () => 'C54973455',
+    getState_Manufacturer: () => 'ESPRESSIF',
+    getState_ManufacturerId: () => '={Manufacturer Part}',
+    getState_OtherProperty: () => ({ 'Manufacturer Part': 'ESP32-S3-MINI-1' }),
+  };
+  const { eda } = makeFakePcbApi({
+    pcbs: [{ uuid: 'pcb-1', name: 'MainBoard' }],
+    currentUuid: 'pcb-1',
+    interactiveBomThrows: true,
+    components: [comp],
+  });
+
+  const res = await readPcbIbom({ eda, settleMs: 0 });
+  assert.equal(res.source, 'eda_pcb_api');
+  assert.equal(res.ibom.components[0].value, 'ESP32-S3-MINI-1');
+  assert.equal(res.bomRows[0].value, 'ESP32-S3-MINI-1');
+  assert.equal(res.bomRows[0].mpn, 'ESP32-S3-MINI-1');
+  assert.ok(!JSON.stringify(res).includes('={'));
 });

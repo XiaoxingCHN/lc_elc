@@ -563,7 +563,7 @@
         foot.className = 'lc-note-foot';
         var metaSpan = document.createElement('span');
         metaSpan.className = 'lc-hint';
-        var dateText = note.create_date ? String(note.create_date).slice(0, 16) : '';
+        var dateText = note.create_date ? LC.fmt.datetime(note.create_date).slice(0, 16) : '';
         metaSpan.textContent = [note.author_name || '成员', dateText].filter(Boolean).join(' · ');
         foot.appendChild(metaSpan);
 

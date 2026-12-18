@@ -331,6 +331,12 @@ class LabWorkflowApi(models.AbstractModel):
                 supplier_qr = (params.get('supplier_qr') or '').strip()
                 if supplier_qr:
                     parsed = inventory_codec.classify_scan(supplier_qr)
+                    if parsed.get('kind') == inventory_codec.KIND_BAG:
+                        raise LabApiError.precondition(
+                            '扫描到的是本系统已有实物袋（%s），不能把它作为新袋再次入库；'
+                            '归还请使用「归还」，待入库袋请使用「扫码上架」。'
+                            % parsed.get('normalized', supplier_qr),
+                            {'supplier_qr': 'existing_bag'})
                     if parsed.get('jlc'):
                         jlc = parsed['jlc']
                         supplier_meta = {
@@ -350,6 +356,12 @@ class LabWorkflowApi(models.AbstractModel):
                 # 追溯码：允许客户端自带（补打历史标签），否则服务端生成
                 requested_trace = inventory_codec.normalize_trace_code(params.get('trace_code'))
                 bag_model = self.env['lab.bag']
+                if requested_trace and bag_model.sudo().search_count(
+                        [('trace_code', '=', requested_trace)]):
+                    raise LabApiError.precondition(
+                        '追溯码「%s」已存在，不能重复建袋；如需补打标签请使用标签打印，'
+                        '已有袋请使用归还或扫码上架。' % requested_trace,
+                        {'trace_code': 'duplicate'})
                 # 内部受控写入：外部调用已经在 @internal_only + 角色校验里把关，
                 # 这里用 sudo 完成建档/批次/quant，避免普通操作员被迫拥有
                 # lab.bag / stock.lot 的直接 create 权限（外部 dataset 仍不能建）。

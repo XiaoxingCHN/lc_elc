@@ -368,6 +368,234 @@ void main() {
       },
     );
 
+    test('scanning a bag selects the unique outstanding line and pre-fills quantity', () async {
+      api.onCall = (path, params) async {
+        if (path == LabApiRoutes.inventoryResolveCode) {
+          return <String, dynamic>{
+            'kind': 'bag',
+            'raw': params['raw'],
+            'item_key': 'lcsc:C1',
+            'bag': <String, dynamic>{
+              'id': 11,
+              'trace_code': 'TRACE-11',
+              'item_key': 'lcsc:C1',
+            },
+          };
+        }
+        if (path == LabApiRoutes.inventoryIssues) {
+          return <String, dynamic>{
+            'issues': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'issue_line_id': 21,
+                'issue_id': 900,
+                'bag_id': 11,
+                'trace_code': 'TRACE-11',
+                'item_key': 'lcsc:C1',
+                'item_name': '10k 电阻',
+                'outstanding_quantity': 4,
+                'quantity': 10,
+                'returned_quantity': 6,
+                'project': '项目A',
+              },
+            ],
+          };
+        }
+        throw StateError('unexpected call to $path');
+      };
+
+      final controller = buildReturnController();
+      await controller.scanCode('LABB:TRACE-11');
+
+      expect(controller.state.scanning, isFalse);
+      expect(controller.state.scanError, isNull);
+      expect(controller.state.scanNotice, contains('TRACE-11'));
+      expect(controller.state.selectedLine?.id, 21);
+      expect(controller.state.quantityText, '4');
+      expect(api.onlyParams(LabApiRoutes.inventoryIssues)['query'], 'TRACE-11');
+      expect(api.countFor(LabApiRoutes.inventoryReturn), 0);
+    });
+
+    test(
+      'a bag with several outstanding lines lists matches instead of guessing',
+      () async {
+        api.onCall = (path, params) async {
+          if (path == LabApiRoutes.inventoryResolveCode) {
+            return <String, dynamic>{
+              'kind': 'bag',
+              'raw': params['raw'],
+              'item_key': 'lcsc:C1',
+              'bag': <String, dynamic>{
+                'id': 11,
+                'trace_code': 'TRACE-11',
+                'item_key': 'lcsc:C1',
+              },
+            };
+          }
+          if (path == LabApiRoutes.inventoryIssues) {
+            return <String, dynamic>{
+              'issues': <Map<String, dynamic>>[
+                <String, dynamic>{
+                  'issue_line_id': 21,
+                  'issue_id': 900,
+                  'bag_id': 11,
+                  'trace_code': 'TRACE-11',
+                  'item_key': 'lcsc:C1',
+                  'outstanding_quantity': 4,
+                  'project': '项目A',
+                },
+                <String, dynamic>{
+                  'issue_line_id': 22,
+                  'issue_id': 901,
+                  'bag_id': 11,
+                  'trace_code': 'TRACE-11',
+                  'item_key': 'lcsc:C1',
+                  'outstanding_quantity': 2,
+                  'project': '项目B',
+                },
+              ],
+            };
+          }
+          throw StateError('unexpected call to $path');
+        };
+
+        final controller = buildReturnController();
+        await controller.scanCode('LABB:TRACE-11');
+
+        expect(controller.state.scanMatches.length, 2);
+        expect(controller.state.selectedLine, isNull);
+        expect(controller.state.quantityText, isEmpty);
+        expect(controller.state.scanNotice, contains('2 条'));
+        expect(api.countFor(LabApiRoutes.inventoryReturn), 0);
+      },
+    );
+
+    test(
+      'scanning a C code matches the outstanding line by item key',
+      () async {
+        api.onCall = (path, params) async {
+          if (path == LabApiRoutes.inventoryResolveCode) {
+            return <String, dynamic>{
+              'kind': 'catalog',
+              'raw': params['raw'],
+              'item_key': 'lcsc:C123',
+            };
+          }
+          if (path == LabApiRoutes.inventoryIssues) {
+            return <String, dynamic>{
+              'issues': <Map<String, dynamic>>[
+                <String, dynamic>{
+                  'issue_line_id': 31,
+                  'issue_id': 910,
+                  'bag_id': 31,
+                  'trace_code': 'TRACE-31',
+                  'item_key': 'lcsc:C123',
+                  'outstanding_quantity': 3,
+                  'project': '项目A',
+                },
+                <String, dynamic>{
+                  'issue_line_id': 32,
+                  'issue_id': 911,
+                  'bag_id': 32,
+                  'trace_code': 'TRACE-32',
+                  'item_key': 'lcsc:C999',
+                  'outstanding_quantity': 5,
+                  'project': '项目B',
+                },
+              ],
+            };
+          }
+          throw StateError('unexpected call to $path');
+        };
+
+        final controller = buildReturnController();
+        await controller.scanCode('C123');
+
+        expect(controller.state.selectedLine?.id, 31);
+        expect(controller.state.quantityText, '3');
+        expect(api.onlyParams(LabApiRoutes.inventoryIssues)['query'], '');
+        expect(controller.state.scanError, isNull);
+      },
+    );
+
+    test(
+      'a bag scan with no outstanding record reports it instead of writing',
+      () async {
+        api.onCall = (path, params) async {
+          if (path == LabApiRoutes.inventoryResolveCode) {
+            return <String, dynamic>{
+              'kind': 'bag',
+              'raw': params['raw'],
+              'item_key': 'lcsc:C1',
+              'bag': <String, dynamic>{
+                'id': 11,
+                'trace_code': 'TRACE-11',
+                'item_key': 'lcsc:C1',
+              },
+            };
+          }
+          if (path == LabApiRoutes.inventoryIssues) {
+            if (params['query'] == 'TRACE-11') {
+              return <String, dynamic>{'issues': <dynamic>[]};
+            }
+            return <String, dynamic>{
+              'issues': <Map<String, dynamic>>[
+                <String, dynamic>{
+                  'issue_line_id': 41,
+                  'issue_id': 920,
+                  'bag_id': 41,
+                  'trace_code': 'TRACE-41',
+                  'item_key': 'lcsc:C1',
+                  'outstanding_quantity': 2,
+                },
+              ],
+            };
+          }
+          throw StateError('unexpected call to $path');
+        };
+
+        final controller = buildReturnController();
+        await controller.scanCode('LABB:TRACE-11');
+
+        expect(controller.state.scanError, contains('没有找到'));
+        expect(controller.state.scanMatches, isEmpty);
+        expect(api.countFor(LabApiRoutes.inventoryReturn), 0);
+      },
+    );
+
+    test(
+      'a rejected scan reports the server message and keeps no write',
+      () async {
+        api.onCall = (path, params) async {
+          throw businessFailure('VALIDATION_ERROR', '无法识别扫码内容。');
+        };
+
+        final controller = buildReturnController();
+        await controller.scanCode('not-a-code');
+
+        expect(controller.state.scanning, isFalse);
+        expect(controller.state.scanError, '无法识别扫码内容。');
+        expect(api.countFor(LabApiRoutes.inventoryReturn), 0);
+      },
+    );
+
+    test(
+      'selecting a line pre-fills its outstanding quantity for confirmation',
+      () async {
+        final controller = buildReturnController();
+        controller.selectLine(
+          IssueLineRecord.fromJson(<String, dynamic>{
+            'issue_line_id': 21,
+            'bag_id': 11,
+            'trace_code': 'TRACE-11',
+            'outstanding_quantity': 4,
+          }),
+        );
+
+        expect(controller.state.canSubmit, isTrue);
+        expect(controller.state.quantityText, '4');
+      },
+    );
+
     test(
       'a quantity above the outstanding balance is refused before the request',
       () async {

@@ -1,6 +1,6 @@
 import { readUserConfig, writeUserConfig } from './bridge-client.js';
 
-export const VERSION = '4.9.0';
+export const VERSION = '4.9.1';
 
 export const TABS = [
   { id: 'inventory', label: '器件库' },

@@ -1,5 +1,11 @@
 # 变更日志
 
+## 4.9.1
+
+修复 PCB iBOM 模板值显示。
+
+- **原语兜底模板展开**：`src/main/eda_ibom.js` 复用 `resolveTemplateName()`，展开 `getState_Name()` / `getState_ManufacturerId()` 中的 `={Value}`、`={Manufacturer Part}` 与厂商模板，并从 `OtherProperty` 做大小写不敏感回退；不再把模板字面量写入 `ibom_json` 或 BOM 行。
+
 ## 4.9.0
 
 器件详情只读战队笔记、BOM 四桶齐套分类与独立「替代料」列（Wave 4）。

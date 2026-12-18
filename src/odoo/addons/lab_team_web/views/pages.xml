@@ -266,15 +266,15 @@
                         <div class="lc-health-bar" t-if="lc_health_counts.get('total')">
                             <div class="lc-health-seg lc-health-ok"
                                  t-if="lc_health_counts.get('ok')"
-                                 t-att-style="'width:%.2f%%' % lc_health_pct.get('ok', 0)"
+                                 t-att-style="lc_health_styles.get('ok', '')"
                                  t-att-title="'充足 %d 种' % lc_health_counts.get('ok', 0)"></div>
                             <div class="lc-health-seg lc-health-low"
                                  t-if="lc_health_counts.get('low')"
-                                 t-att-style="'width:%.2f%%' % lc_health_pct.get('low', 0)"
+                                 t-att-style="lc_health_styles.get('low', '')"
                                  t-att-title="'偏低 %d 种' % lc_health_counts.get('low', 0)"></div>
                             <div class="lc-health-seg lc-health-empty"
                                  t-if="lc_health_counts.get('empty')"
-                                 t-att-style="'width:%.2f%%' % lc_health_pct.get('empty', 0)"
+                                 t-att-style="lc_health_styles.get('empty', '')"
                                  t-att-title="'缺货 %d 种' % lc_health_counts.get('empty', 0)"></div>
                         </div>
                         <div class="lc-health-chips">
@@ -354,7 +354,7 @@
                                             </div>
                                             <div class="lc-readiness-track" t-if="proj.get('progress_pct') is not None">
                                                 <div class="lc-readiness-fill"
-                                                     t-att-style="'width:%.1f%%' % proj.get('progress_pct', 0)"></div>
+                                                     t-att-style="proj.get('progress_style', '')"></div>
                                             </div>
                                         </a>
                                     </t>

@@ -54,6 +54,8 @@
     },
     urls: {},
     permissions: {},
+    // 用户时区相对 UTC 的分钟偏移（东八区 +480）；null 时回退浏览器本地时区。
+    tz_offset_minutes: null,
     limits: { pageSize: 24, maxPageSize: 100, maxIssueLines: 100,
               maxPendingCount: 100, labelMaxIds: 200, labelMaxCopies: 200,
               labelMinMm: 5 },
@@ -912,14 +914,86 @@
     return (symbols[code] || code + ' ') + text;
   }
 
+  function pad2(value) {
+    return value < 10 ? '0' + value : String(value);
+  }
+
+  /* 展示时区偏移（分钟）。优先使用服务端下发的用户时区；账号未配置时区时，
+   * 回退到浏览器本地时区，避免 Odoo Datetime（UTC）原样显示成 UTC 时间。 */
+  function displayTzOffsetMinutes() {
+    var configured = CONFIG.tz_offset_minutes;
+    if (configured !== null && configured !== undefined && configured !== '') {
+      var number = Number(configured);
+      if (isFinite(number)) return number;
+    }
+    try {
+      var local = -new Date().getTimezoneOffset();
+      if (isFinite(local)) return local;
+    } catch (error) {
+      // 极端环境拿不到时区时按 UTC 显示
+    }
+    return 0;
+  }
+
+  /* Odoo 的 Datetime 是 UTC 无时区字符串；带 Z / ±HH:MM 的值先换算为 UTC 时间戳。
+   * 纯日期（YYYY-MM-DD）是日历日期，不做时区平移。 */
+  function parseTemporalText(value) {
+    var text = value === null || value === undefined ? '' : String(value).trim();
+    if (!text) return null;
+    var match = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i.exec(text);
+    if (!match) return { raw: text, valid: false };
+    if (match[4] === undefined) {
+      return { raw: text, valid: true, dateOnly: true,
+               year: +match[1], month: +match[2], day: +match[3] };
+    }
+    var sourceOffset = 0;
+    var zone = match[8] ? match[8].toUpperCase() : '';
+    if (zone && zone !== 'Z') {
+      var sign = zone.charAt(0) === '-' ? -1 : 1;
+      var digits = zone.slice(1).replace(':', '');
+      sourceOffset = sign * (parseInt(digits.slice(0, 2), 10) * 60 +
+                             parseInt(digits.slice(2, 4), 10));
+    }
+    var millis = match[7] ? Math.floor(Number('0.' + match[7]) * 1000) : 0;
+    var utcMs = Date.UTC(+match[1], +match[2] - 1, +match[3],
+      +match[4], +match[5], match[6] === undefined ? 0 : +match[6], millis);
+    return { raw: text, valid: true, dateOnly: false,
+             utcMs: utcMs - sourceOffset * 60000 };
+  }
+
+  function localDateParts(utcMs) {
+    var date = new Date(utcMs + displayTzOffsetMinutes() * 60000);
+    return {
+      year: date.getUTCFullYear(),
+      month: date.getUTCMonth() + 1,
+      day: date.getUTCDate(),
+      hour: date.getUTCHours(),
+      minute: date.getUTCMinutes(),
+      second: date.getUTCSeconds()
+    };
+  }
+
   function fmtDateTime(value) {
-    var text = value === null || value === undefined ? '' : String(value);
-    return text ? text.replace('T', ' ').slice(0, 19) : '—';
+    var parsed = parseTemporalText(value);
+    if (!parsed) return '—';
+    if (!parsed.valid) return parsed.raw.replace('T', ' ').slice(0, 19);
+    if (parsed.dateOnly) {
+      return parsed.year + '-' + pad2(parsed.month) + '-' + pad2(parsed.day);
+    }
+    var parts = localDateParts(parsed.utcMs);
+    return parts.year + '-' + pad2(parts.month) + '-' + pad2(parts.day) +
+      ' ' + pad2(parts.hour) + ':' + pad2(parts.minute) + ':' + pad2(parts.second);
   }
 
   function fmtDate(value) {
-    var text = value === null || value === undefined ? '' : String(value);
-    return text ? text.slice(0, 10) : '—';
+    var parsed = parseTemporalText(value);
+    if (!parsed) return '—';
+    if (!parsed.valid) return parsed.raw.slice(0, 10);
+    if (parsed.dateOnly) {
+      return parsed.year + '-' + pad2(parsed.month) + '-' + pad2(parsed.day);
+    }
+    var parts = localDateParts(parsed.utcMs);
+    return parts.year + '-' + pad2(parts.month) + '-' + pad2(parts.day);
   }
 
   function parseScan(raw) {

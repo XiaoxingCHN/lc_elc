@@ -378,6 +378,27 @@ class ReceiptController extends StateNotifier<ReceiptFormState> {
 
     try {
       final resolved = await _api.resolveCode(raw);
+      // 扫描到本系统已有实物袋时绝不能继续走“新建袋”入库：那会悄悄生成
+      // 一条新追溯码和一笔新库存。已有袋只能走归还 / 扫码上架。
+      if (resolved.isBag) {
+        final trace = resolved.bag?.traceCode ?? raw;
+        state = state.copyWith(
+          resolving: false,
+          resolved: null,
+          itemKey: '',
+          itemName: '',
+          templateId: null,
+          sn: '',
+          materials: const <LabMaterial>[],
+          supplierQr: '',
+          error:
+              '扫描到的是已有实物袋（LABB:$trace），不能在入库中重复建袋。'
+              '如需归还请使用「归还」，待入库袋请使用「扫码上架」。',
+          errorCode: 'EXISTING_BAG',
+          notice: null,
+        );
+        return resolved;
+      }
       final itemKey = resolved.itemKey.isNotEmpty
           ? resolved.itemKey
           : state.itemKey;
@@ -1012,6 +1033,14 @@ class IssueController extends StateNotifier<IssueFormState> {
 // Return (归还): against the ORIGINAL issue line, never above its outstanding
 // -----------------------------------------------------------------------------
 
+/// One outstanding issue line matched by a scanned bag / item / SN code.
+class ReturnScanMatch {
+  const ReturnScanMatch({required this.issue, required this.line});
+
+  final IssueRecord issue;
+  final IssueLineRecord line;
+}
+
 /// Form + submission state of one return.
 class ReturnFormState {
   const ReturnFormState({
@@ -1019,6 +1048,10 @@ class ReturnFormState {
     this.loadingIssues = false,
     this.issuesError,
     this.outstandingOnly = true,
+    this.scanMatches = const <ReturnScanMatch>[],
+    this.scanning = false,
+    this.scanError,
+    this.scanNotice,
     this.selectedIssue,
     this.selectedLine,
     this.quantityText = '',
@@ -1036,6 +1069,10 @@ class ReturnFormState {
   final bool loadingIssues;
   final String? issuesError;
   final bool outstandingOnly;
+  final List<ReturnScanMatch> scanMatches;
+  final bool scanning;
+  final String? scanError;
+  final String? scanNotice;
   final IssueRecord? selectedIssue;
   final IssueLineRecord? selectedLine;
   final String quantityText;
@@ -1053,7 +1090,7 @@ class ReturnFormState {
   /// Unreturned quantity of the selected line: the upper bound of this return.
   double get outstanding => selectedLine?.outstanding ?? 0;
 
-  bool get isBusy => submitting || loadingIssues;
+  bool get isBusy => submitting || loadingIssues || scanning;
 
   bool get canSubmit =>
       !isBusy &&
@@ -1066,6 +1103,10 @@ class ReturnFormState {
     bool? loadingIssues,
     Object? issuesError = _unset,
     bool? outstandingOnly,
+    Object? scanMatches = _unset,
+    bool? scanning,
+    Object? scanError = _unset,
+    Object? scanNotice = _unset,
     Object? selectedIssue = _unset,
     Object? selectedLine = _unset,
     String? quantityText,
@@ -1085,6 +1126,16 @@ class ReturnFormState {
           ? this.issuesError
           : issuesError as String?,
       outstandingOnly: outstandingOnly ?? this.outstandingOnly,
+      scanMatches: identical(scanMatches, _unset)
+          ? this.scanMatches
+          : scanMatches as List<ReturnScanMatch>,
+      scanning: scanning ?? this.scanning,
+      scanError: identical(scanError, _unset)
+          ? this.scanError
+          : scanError as String?,
+      scanNotice: identical(scanNotice, _unset)
+          ? this.scanNotice
+          : scanNotice as String?,
       selectedIssue: identical(selectedIssue, _unset)
           ? this.selectedIssue
           : selectedIssue as IssueRecord?,
@@ -1135,6 +1186,9 @@ class ReturnController extends StateNotifier<ReturnFormState> {
       loadingIssues: true,
       issuesError: null,
       outstandingOnly: only,
+      scanError: null,
+      scanNotice: null,
+      scanMatches: const <ReturnScanMatch>[],
     );
     try {
       final page = await _api.issues(query: query, outstandingOnly: only);
@@ -1153,25 +1207,264 @@ class ReturnController extends StateNotifier<ReturnFormState> {
   }
 
   void selectIssue(IssueRecord? issue) {
+    final line = issue != null && issue.lines.length == 1
+        ? issue.lines.first
+        : null;
     state = state.copyWith(
       selectedIssue: issue,
-      selectedLine: issue != null && issue.lines.length == 1
-          ? issue.lines.first
-          : null,
+      selectedLine: line,
+      quantityText: line == null ? '' : _format(line.outstanding),
       error: null,
       notice: null,
       succeeded: false,
     );
   }
 
-  void selectLine(IssueLineRecord? line) {
-    state = state.copyWith(selectedLine: line, error: null);
+  void selectLine(IssueLineRecord? line, {bool fillQuantity = true}) {
+    state = state.copyWith(
+      selectedLine: line,
+      quantityText: line == null
+          ? state.quantityText
+          : (fillQuantity ? _format(line.outstanding) : state.quantityText),
+      error: null,
+    );
   }
 
   void setQuantity(String value) =>
       state = state.copyWith(quantityText: value, error: null);
 
   void setNote(String value) => state = state.copyWith(note: value);
+
+  void clearScan() {
+    state = state.copyWith(
+      scanMatches: const <ReturnScanMatch>[],
+      scanError: null,
+      scanNotice: null,
+    );
+  }
+
+  /// Scan a bag label / C code / SN and locate the outstanding issue lines.
+  ///
+  /// Scanning never writes stock: a unique hit is selected and pre-filled with
+  /// its outstanding quantity, while multiple hits wait for an explicit tap.
+  Future<void> scanCode(String raw) async {
+    final code = raw.trim();
+    if (state.scanning || state.submitting) return;
+    if (code.isEmpty) {
+      state = state.copyWith(scanError: '请输入或扫描要归还的编码。', scanNotice: null);
+      return;
+    }
+    state = state.copyWith(
+      scanning: true,
+      scanError: null,
+      scanNotice: null,
+      scanMatches: const <ReturnScanMatch>[],
+    );
+    try {
+      final resolved = await _api.resolveCode(code);
+      final bag = resolved.bag;
+      final itemKey = resolved.itemKey.trim();
+      final sn = (resolved.sn ?? '').trim();
+      if (bag == null && itemKey.isEmpty && sn.isEmpty) {
+        state = state.copyWith(
+          scanning: false,
+          scanError: '无法识别该编码，请扫描本系统袋标签或输入 C 编号。',
+        );
+        return;
+      }
+
+      final result = await _loadScanMatches(resolved, code);
+      final matches = result.matches;
+      final issues = result.issues;
+      if (matches.isEmpty) {
+        state = state.copyWith(
+          scanning: false,
+          issues: issues,
+          loadingIssues: false,
+          issuesError: null,
+          selectedIssue: null,
+          selectedLine: null,
+          quantityText: '',
+          scanMatches: const <ReturnScanMatch>[],
+          scanError: '没有找到该编码对应的未归还领料记录（可能已归还，或不属于当前账号）。',
+        );
+        return;
+      }
+      if (matches.length == 1) {
+        final match = matches.single;
+        final bagLabel = match.line.bagTrace.isNotEmpty
+            ? match.line.bagTrace
+            : (match.line.bagId != null
+                  ? '袋#${match.line.bagId}'
+                  : (bag?.traceCode ?? ''));
+        state = state.copyWith(
+          scanning: false,
+          issues: issues,
+          loadingIssues: false,
+          issuesError: null,
+          selectedIssue: match.issue,
+          selectedLine: match.line,
+          quantityText: _format(match.line.outstanding),
+          scanMatches: matches,
+          scanNotice:
+              '已匹配${bagLabel.isNotEmpty ? '袋 $bagLabel · ' : ''}'
+              '未归还 ${_format(match.line.outstanding)}，请核对数量后确认归还。',
+          error: null,
+          notice: null,
+          succeeded: false,
+        );
+        return;
+      }
+      state = state.copyWith(
+        scanning: false,
+        issues: issues,
+        loadingIssues: false,
+        issuesError: null,
+        selectedIssue: null,
+        selectedLine: null,
+        quantityText: '',
+        scanMatches: matches,
+        scanNotice: '匹配到 ${matches.length} 条未归还记录，请在下方选择要归还的明细。',
+        error: null,
+        notice: null,
+        succeeded: false,
+      );
+    } on LabApiException catch (error) {
+      state = state.copyWith(
+        scanning: false,
+        scanError: error.message,
+        errorCode: error.code,
+      );
+    } catch (error) {
+      state = state.copyWith(
+        scanning: false,
+        scanError: describeLabError(error),
+      );
+    }
+  }
+
+  Future<({List<IssueRecord> issues, List<ReturnScanMatch> matches})>
+  _loadScanMatches(ResolvedCode resolved, String raw) async {
+    final bag = resolved.bag;
+    final trace = bag?.traceCode.trim() ?? '';
+    final bagId = bag?.id;
+    final itemKey = resolved.itemKey.trim().toLowerCase();
+    final sn = (resolved.sn ?? '').trim().toLowerCase();
+    final normalizedRaw = raw.trim().toLowerCase();
+    final bareCode = normalizedRaw.replaceFirst(
+      RegExp(r'^(labb|labl|lcsc|lab):'),
+      '',
+    );
+
+    bool matchesLine(IssueLineRecord line) {
+      if (line.outstanding <= 0) return false;
+      if (bag != null) {
+        if (bagId != null && line.bagId == bagId) return true;
+        if (trace.isNotEmpty &&
+            line.bagTrace.trim().toLowerCase() == trace.toLowerCase()) {
+          return true;
+        }
+        // A scanned bag must match that exact physical bag. Matching another
+        // bag's line by item identity would return stock into the wrong bag.
+        return false;
+      }
+      if (itemKey.isNotEmpty && line.itemKey.trim().toLowerCase() == itemKey) {
+        return true;
+      }
+      final rawLine = line.raw;
+      final lineSn = (rawLine['sn'] ?? '').toString().trim().toLowerCase();
+      if (sn.isNotEmpty && lineSn == sn) return true;
+      final candidates =
+          <String>[
+                line.bagTrace,
+                line.itemKey,
+                line.itemName,
+                (rawLine['catalog_code'] ?? '').toString(),
+                (rawLine['mpn'] ?? '').toString(),
+                lineSn,
+              ]
+              .map((value) => value.trim().toLowerCase())
+              .where((value) => value.isNotEmpty);
+      if (bareCode.isNotEmpty &&
+          candidates.any(
+            (value) => value == bareCode || value == normalizedRaw,
+          )) {
+        return true;
+      }
+      return false;
+    }
+
+    List<ReturnScanMatch> collect(List<IssueRecord> issues) {
+      final matches = <ReturnScanMatch>[];
+      for (final issue in issues) {
+        for (final line in issue.lines) {
+          if (matchesLine(line)) {
+            matches.add(ReturnScanMatch(issue: issue, line: line));
+          }
+        }
+      }
+      return matches;
+    }
+
+    List<IssueRecord> mergeIssues(
+      List<IssueRecord> first,
+      List<IssueRecord> second,
+    ) {
+      final result = <IssueRecord>[];
+      final indexByKey = <String, int>{};
+      String keyOf(IssueRecord issue) {
+        if (issue.id != null) return 'issue:${issue.id}';
+        if (issue.lines.isNotEmpty && issue.lines.first.id != null) {
+          return 'line:${issue.lines.first.id}';
+        }
+        return 'obj:${issue.hashCode}';
+      }
+
+      for (final issue in <IssueRecord>[...first, ...second]) {
+        final key = keyOf(issue);
+        final index = indexByKey[key];
+        if (index == null) {
+          indexByKey[key] = result.length;
+          result.add(issue);
+        } else if (issue.lines.length > result[index].lines.length) {
+          result[index] = issue;
+        }
+      }
+      return result;
+    }
+
+    Future<({List<IssueRecord> issues, List<ReturnScanMatch> matches})> fetch(
+      String query,
+    ) async {
+      final all = <IssueRecord>[];
+      String? cursor;
+      do {
+        final page = await _api.issues(
+          query: query,
+          outstandingOnly: true,
+          cursor: cursor,
+        );
+        all.addAll(page.issues);
+        final matches = collect(all);
+        if (matches.isNotEmpty || !page.hasMore) {
+          return (issues: all, matches: matches);
+        }
+        cursor = page.nextCursor;
+      } while (all.length < 200);
+      return (issues: all, matches: collect(all));
+    }
+
+    if (bag != null) {
+      final queried = await fetch(trace.isNotEmpty ? trace : raw.trim());
+      if (queried.matches.isNotEmpty) return queried;
+      final fallback = await fetch('');
+      return (
+        issues: mergeIssues(queried.issues, fallback.issues),
+        matches: fallback.matches,
+      );
+    }
+    return fetch('');
+  }
 
   /// Confirms the return. Only a `true` result means stock came back.
   Future<bool> submit() async {

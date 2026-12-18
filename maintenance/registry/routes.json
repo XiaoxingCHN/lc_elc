@@ -29,7 +29,7 @@
       "path": "/lab",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "lab",
-      "line": 264,
+      "line": 265,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -418,7 +418,7 @@
       "path": "/lab/items/<string:item_key>",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "item",
-      "line": 507,
+      "line": 514,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -514,7 +514,7 @@
       "path": "/lab/overview",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "overview",
-      "line": 362,
+      "line": 363,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -596,7 +596,7 @@
       "path": "/login",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "login",
-      "line": 224,
+      "line": 225,
       "registration": {
         "type": "http",
         "auth": "public",
@@ -610,7 +610,7 @@
       "path": "/logout",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "logout",
-      "line": 247,
+      "line": 248,
       "registration": {
         "type": "http",
         "auth": "public",
@@ -868,7 +868,7 @@
       "path": "/team",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "welcome",
-      "line": 217,
+      "line": 218,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -878,7 +878,7 @@
       "path": "/team/",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "welcome",
-      "line": 217,
+      "line": 218,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -911,7 +911,7 @@
       "path": "/team/lab",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "lab",
-      "line": 264,
+      "line": 265,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -971,7 +971,7 @@
       "path": "/team/lab/items/<string:item_key>",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "item",
-      "line": 507,
+      "line": 514,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -1031,7 +1031,7 @@
       "path": "/team/lab/overview",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "overview",
-      "line": 362,
+      "line": 363,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -1081,7 +1081,7 @@
       "path": "/team/login",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "login",
-      "line": 224,
+      "line": 225,
       "registration": {
         "type": "http",
         "auth": "public",
@@ -1095,7 +1095,7 @@
       "path": "/team/logout",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "logout",
-      "line": 247,
+      "line": 248,
       "registration": {
         "type": "http",
         "auth": "public",

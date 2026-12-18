@@ -114,14 +114,34 @@ class EndpointsAndVersionContractTest(unittest.TestCase):
                 self.assertEqual(endpoints.get(key), path)
                 self.assertIn("%s: '%s'" % (key, path), core_js)
 
-    def test_version_bumped_to_19_0_1_4_0(self):
+    def test_version_matches_manifest(self):
         manifest = ast.literal_eval(read('__manifest__.py'))
         common = read('controllers', 'common.py')
-        self.assertEqual(manifest['version'], '19.0.1.4.0')
-        self.assertIn("'lc_version': '19.0.1.4.0'", common)
+        self.assertEqual(manifest['version'], '19.0.1.4.2')
+        self.assertIn("'lc_version': '19.0.1.4.2'", common)
 
 
 class OverviewAndThresholdsContractTest(unittest.TestCase):
+
+    def test_overview_percent_styles_are_precomputed_in_controller(self):
+        pages_py = read('controllers', 'pages.py')
+        pages_xml = read('views', 'pages.xml')
+        self.assertIn('format_width_style(', pages_py)
+        self.assertIn('lc_health_styles', pages_py)
+        self.assertIn("'progress_style':", pages_py)
+        self.assertIn("lc_health_styles.get('ok'", pages_xml)
+        self.assertIn("lc_health_styles.get('low'", pages_xml)
+        self.assertIn("lc_health_styles.get('empty'", pages_xml)
+        self.assertIn("proj.get('progress_style'", pages_xml)
+
+    def test_no_double_percent_in_any_qweb_view(self):
+        for view_path in sorted(VIEWS.glob('*.xml')):
+            with self.subTest(view=view_path.name):
+                self.assertNotIn(
+                    '%%',
+                    view_path.read_text(encoding='utf-8'),
+                    'Odoo 会把 QWeb 中的 %% 折成 %，格式化表达式会渲染成 500',
+                )
 
     def test_overview_renders_health_alerts_and_readiness(self):
         pages_py = read('controllers', 'pages.py')

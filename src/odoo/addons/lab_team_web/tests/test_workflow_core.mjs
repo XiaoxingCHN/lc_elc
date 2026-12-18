@@ -782,6 +782,36 @@ test('已知业务错误展示服务端可执行说明，INTERNAL/纯技术文�
   assert.ok(unknown.indexOf('结果未知') !== -1, unknown);
 });
 
+test('fmt.datetime 把 Odoo UTC 时间换算为用户时区（东八区）', () => {
+  const { LC } = loadCore({ config: { tz_offset_minutes: 480 } });
+  assert.equal(LC.fmt.datetime('2026-12-18 04:46:38'), '2026-12-18 12:46:38');
+  assert.equal(LC.fmt.datetime('2026-12-18T04:46:38'), '2026-12-18 12:46:38');
+  assert.equal(LC.fmt.datetime('2026-12-18T04:46:38Z'), '2026-12-18 12:46:38');
+  assert.equal(LC.fmt.datetime('2026-12-18T04:46:38+00:00'), '2026-12-18 12:46:38');
+  assert.equal(LC.fmt.datetime('2026-12-18T04:46:38+08:00'), '2026-12-18 04:46:38');
+  assert.equal(LC.fmt.datetime('2026-12-18 20:00:00'), '2026-12-19 04:00:00');
+  assert.equal(LC.fmt.datetime('2026-12-18'), '2026-12-18');
+  assert.equal(LC.fmt.datetime(null), '—');
+  assert.equal(LC.fmt.datetime(''), '—');
+});
+
+test('fmt.date 按本地时区取日期，跨日边界与纯日期都正确', () => {
+  const { LC } = loadCore({ config: { tz_offset_minutes: 480 } });
+  assert.equal(LC.fmt.date('2026-12-17 20:30:00'), '2026-12-18');
+  assert.equal(LC.fmt.date('2026-12-18 04:46:38'), '2026-12-18');
+  assert.equal(LC.fmt.date('2026-12-18'), '2026-12-18');
+  assert.equal(LC.fmt.date('2026-12-18T20:30:00Z'), '2026-12-19');
+  assert.equal(LC.fmt.date(null), '—');
+});
+
+test('fmt 支持西半球偏移与 UTC 配置', () => {
+  const west = loadCore({ config: { tz_offset_minutes: -300 } }).LC;
+  assert.equal(west.fmt.datetime('2026-12-18 04:46:38'), '2026-12-17 23:46:38');
+  assert.equal(west.fmt.date('2026-12-18 04:46:38'), '2026-12-17');
+  const utc = loadCore({ config: { tz_offset_minutes: 0 } }).LC;
+  assert.equal(utc.fmt.datetime('2026-12-18 04:46:38'), '2026-12-18 04:46:38');
+});
+
 /* ------------------------------------------------------------------ 运行器 */
 async function main() {
   let failed = 0;

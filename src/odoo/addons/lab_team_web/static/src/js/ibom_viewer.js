@@ -272,7 +272,7 @@
         if (filterBtn) {
           state.onlyShortage = !state.onlyShortage;
           filterBtn.setAttribute('aria-pressed', state.onlyShortage ? 'true' : 'false');
-          renderBomList();
+          renderBomList({ resetScroll: true });
           return;
         }
         var actionBtn = event.target.closest('[data-lc-ibom-action]');
@@ -289,7 +289,7 @@
       if (els.search) {
         els.search.addEventListener('input', function () {
           state.searchQuery = els.search.value.trim().toLowerCase();
-          renderBomList();
+          renderBomList({ resetScroll: true });
         });
       }
 
@@ -338,7 +338,7 @@
       state.progress = { prepped: {}, soldered: {} };
       saveProgress();
       updateProgressBar();
-      renderBomList();
+      syncBomProgressState();
       renderInspector();
       scheduleDraw();
     }
@@ -349,7 +349,7 @@
       else delete state.progress[kind][designator];
       saveProgress();
       updateProgressBar();
-      renderBomList();
+      syncBomProgressState();
       renderInspector();
       scheduleDraw();
     }
@@ -363,9 +363,35 @@
       });
       saveProgress();
       updateProgressBar();
-      renderBomList();
+      syncBomProgressState();
       renderInspector();
       scheduleDraw();
+    }
+
+    function syncBomProgressState() {
+      if (!els.bomList) return;
+      var inputs = els.bomList.querySelectorAll('input[data-lc-ibom-flag]');
+      Array.prototype.forEach.call(inputs, function (cb) {
+        var kind = cb.getAttribute('data-lc-ibom-flag');
+        if (!kind || !state.progress[kind]) return;
+        var designator = cb.getAttribute('data-lc-ibom-designator');
+        var checked;
+        if (designator) {
+          checked = !!state.progress[kind][designator];
+        } else {
+          var group = state.groupById[cb.getAttribute('data-lc-ibom-group-id')];
+          if (!group) return;
+          var count = 0;
+          group.components.forEach(function (comp) {
+            if (state.progress[kind][comp.designator]) count += 1;
+          });
+          checked = count === group.components.length && group.components.length > 0;
+          cb.indeterminate = count > 0 && !checked;
+        }
+        cb.checked = checked;
+        var label = cb.parentNode;
+        if (label && label.classList) label.classList.toggle('is-checked', checked);
+      });
     }
 
     function updateProgressBar() {
@@ -435,6 +461,18 @@
       return state.stockIndex[group.lcscCode] || null;
     }
 
+    function isTemplateText(value) {
+      return /\=\{[\s\S]*\}/.test(String(value || ''));
+    }
+
+    function groupDisplayValue(group) {
+      if (!group) return '—';
+      if (group.value && !isTemplateText(group.value)) return group.value;
+      var stock = stockForGroup(group);
+      if (stock && stock.name && !isTemplateText(stock.name)) return stock.name;
+      return group.lcscCode || group.designators[0] || '—';
+    }
+
     function stockBadgeInfo(stock, lcscCode) {
       if (!lcscCode) return { text: '未编 C 码', tone: '' };
       if (!stock) return { text: '未关联库存', tone: '' };
@@ -455,6 +493,7 @@
       if (!state.searchQuery) return true;
       var q = state.searchQuery;
       if ((group.value || '').toLowerCase().indexOf(q) !== -1) return true;
+      if (groupDisplayValue(group).toLowerCase().indexOf(q) !== -1) return true;
       if ((group.footprint || '').toLowerCase().indexOf(q) !== -1) return true;
       if ((group.lcscCode || '').toLowerCase().indexOf(q) !== -1) return true;
       for (var i = 0; i < group.designators.length; i += 1) {
@@ -464,8 +503,10 @@
     }
 
     /* ----------------------------------------------------------- 渲染 BOM 表 */
-    function renderBomList() {
+    function renderBomList(options) {
       if (!els.bomList) return;
+      var opts = options || {};
+      var previousScrollTop = els.bomList.scrollTop;
       window.LC.clear(els.bomList);
 
       var filtered = state.groups.filter(groupMatchesFilter);
@@ -499,7 +540,9 @@
         var prepCb = window.LC.el('input', {
           type: 'checkbox',
           checked: allPrepped,
-          'aria-label': '已备料 ' + (group.value || group.designators.join(','))
+          'data-lc-ibom-flag': 'prepped',
+          'data-lc-ibom-group-id': group.id,
+          'aria-label': '已备料 ' + (groupDisplayValue(group) || group.designators.join(','))
         });
         prepCb.indeterminate = preppedN > 0 && !allPrepped;
         prepCb.addEventListener('click', function (e) { e.stopPropagation(); });
@@ -513,7 +556,9 @@
         var soldCb = window.LC.el('input', {
           type: 'checkbox',
           checked: allSoldered,
-          'aria-label': '已焊接 ' + (group.value || group.designators.join(','))
+          'data-lc-ibom-flag': 'soldered',
+          'data-lc-ibom-group-id': group.id,
+          'aria-label': '已焊接 ' + (groupDisplayValue(group) || group.designators.join(','))
         });
         soldCb.indeterminate = solderedN > 0 && !allSoldered;
         soldCb.addEventListener('click', function (e) { e.stopPropagation(); });
@@ -532,7 +577,7 @@
         main.appendChild(window.LC.el('div', { class: 'lc-ibom-bom-top' }, [
           window.LC.el('span', {
             class: 'lc-ibom-bom-val',
-            text: group.value || group.designators[0] || '—'
+            text: groupDisplayValue(group)
           }),
           window.LC.el('span', {
             class: 'lc-ibom-bom-qty',
@@ -598,6 +643,8 @@
             var dPrep = window.LC.el('input', {
               type: 'checkbox',
               checked: !!state.progress.prepped[comp.designator],
+              'data-lc-ibom-flag': 'prepped',
+              'data-lc-ibom-designator': comp.designator,
               'aria-label': comp.designator + ' 已备料'
             });
             dPrep.addEventListener('click', function (e) { e.stopPropagation(); });
@@ -611,6 +658,8 @@
             var dSold = window.LC.el('input', {
               type: 'checkbox',
               checked: !!state.progress.soldered[comp.designator],
+              'data-lc-ibom-flag': 'soldered',
+              'data-lc-ibom-designator': comp.designator,
               'aria-label': comp.designator + ' 已焊接'
             });
             dSold.addEventListener('click', function (e) { e.stopPropagation(); });
@@ -634,6 +683,12 @@
 
         els.bomList.appendChild(box);
       });
+
+      if (opts.resetScroll) {
+        els.bomList.scrollTop = 0;
+      } else if (previousScrollTop > 0) {
+        els.bomList.scrollTop = previousScrollTop;
+      }
     }
 
     function scrollBomToGroup(groupId) {
@@ -665,7 +720,7 @@
       // 1. 器件信息卡
       var infoCard = window.LC.el('div', { class: 'lc-ibom-inv-card' });
       infoCard.appendChild(window.LC.el('strong', {
-        text: (group.value || '未命名器件') + (group.footprint ? ' · ' + group.footprint : '')
+        text: (groupDisplayValue(group) || '未命名器件') + (group.footprint ? ' · ' + group.footprint : '')
       }));
       var kv = window.LC.el('dl', { class: 'lc-proj-board-meta' });
       kv.appendChild(window.LC.el('dt', { text: '立创编号' }));
@@ -1456,7 +1511,7 @@
 
       setViewLayer('top');
       updateProgressBar();
-      renderBomList();
+      renderBomList({ resetScroll: true });
       renderInspector();
 
       if (typeof ResizeObserver === 'function' && !state.resizeObserver && els.stage) {

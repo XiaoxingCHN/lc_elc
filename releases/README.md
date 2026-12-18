@@ -1,16 +1,16 @@
 # 当前发布入口
 
-**发布状态（客户端 2026-12-13，EDA 2026-12-04）**：三端应用内 stable 为 `1.4.10+36`，三份签名清单已从正式域名
+**发布状态（客户端 2026-12-17，EDA 2026-12-04）**：三端应用内 stable 为 `1.5.0+37`，三份签名清单已从正式域名
 独立验签，端点验签与 APK 证书核对通过；真机覆盖安装未验收。EDA 插件 `4.6.0` 为手动导入包；
 插件能检查并打开下载地址，但没有自动安装，也没有真实 EDA 宿主验收记录。
 
-取最新成品请打开本机 `releases/current/`。下面三个客户端文件均与 `1.4.10+36` stable 登记的哈希一致。应用内更新仍使用原有签名通道及签名清单。
+取最新成品请打开本机 `releases/current/`。三个客户端文件均与 [1.5.0+37 stable 登记](../maintenance/registry/client-update-1.5.0-37.json)的哈希一致。桌面包解压后运行 `bundle/` 内的主程序，并保留整个资源目录。
 
 | 组件 | 版本 | 本机成品目录 | 源码 |
 |---|---|---|---|
-| Windows 客户端 | 1.4.10+36 | `current/LC_ELC-Windows-1.4.10+36-x64.zip` | `src/flutter/` |
-| Android 客户端 | 1.4.10+36（仅 ARM） | `current/LC_ELC-Android-1.4.10+36.apk` | `src/flutter/` |
-| Linux 客户端 | 1.4.10+36（无精臣 Linux SDK） | `current/LC_ELC-Linux-1.4.10+36.tar.gz` | `src/flutter/` |
+| Windows 客户端 | 1.5.0+37 | `current/LC_ELC-Windows-1.5.0+37-x64.zip` | `src/flutter/` |
+| Android 客户端 | 1.5.0+37（仅 ARM） | `current/LC_ELC-Android-1.5.0+37.apk` | `src/flutter/` |
+| Linux 客户端 | 1.5.0+37（无精臣 Linux SDK） | `current/LC_ELC-Linux-1.5.0+37.tar.gz` | `src/flutter/` |
 | 嘉立创 EDA 专业版 | 4.6.0 | `current/lab-inventory-odoo_v4.6.0.eext`、`current/lab-inventory-odoo_v4.6.0-bundle.zip` | `src/jlc-eda/` |
 
 ## 1.4.10+36

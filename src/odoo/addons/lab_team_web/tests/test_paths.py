@@ -726,3 +726,19 @@ class FormatPriceTest(unittest.TestCase):
     def test_default_currency_is_cny(self):
         self.assertEqual(paths.format_price(8), '¥8')
         self.assertEqual(paths.format_price(float('nan')), '价格待询')
+
+
+class FormatWidthStyleTest(unittest.TestCase):
+    """QWeb 不能自行做百分比格式化：Odoo 19 会把模板中的 %% 折成 %。"""
+
+    def test_two_decimals_and_percent_literal(self):
+        self.assertEqual(paths.format_width_style(33.333, 2), 'width:33.33%')
+        self.assertEqual(paths.format_width_style(0, 2), 'width:0.00%')
+
+    def test_one_decimal_for_project_progress(self):
+        self.assertEqual(paths.format_width_style(50, 1), 'width:50.0%')
+        self.assertEqual(paths.format_width_style(66.67, 1), 'width:66.7%')
+
+    def test_none_or_bad_values_fall_back_to_zero(self):
+        for value in (None, '', 'abc'):
+            self.assertEqual(paths.format_width_style(value), 'width:0.00%')

@@ -1,6 +1,6 @@
 # 当前状态与已知限制
 
-更新于 **2026-12-16**。历史逐日记录已并入 TOMC 记忆（`lc-elc-production-state-*`），
+更新于 **2026-12-18**。历史逐日记录已并入 TOMC 记忆（`lc-elc-production-state-*`），
 本文件只描述「现在是什么样」。
 
 > 2026-12-15 已按 Claude 主会话、DeepSeek Harness 的 `lc_elc` 会话记录
@@ -13,13 +13,35 @@
 > 同日后续将 `lab_team_web 19.0.1.3.11` 与 `lab_catalog 19.0.2.0.32` 部署至 Odoo。
 > 库存概览的公网网关规则于 2026-12-16 发布，匿名和真实账号均已验证两个入口。
 
-## 2026-12-17 客户端候选
+## 2026-12-18 已有袋重复入库拦截与网页时间修复（本地候选，未部署）
 
-- `1.5.0+37` 的 Windows x64、Android ARM、Linux x64 完成原生构建，集中归档在 `releases/candidates/1.5.0+37/`。Android 证书与 stable 相同。真机覆盖安装及视觉待修项见[候选验收](../../maintenance/handoffs/2026-12-17-client-candidates-visual-review.md)。
+- 生产只读核查确认：`TRC00000959` / `TRC00000960` / `TRC00000961` 为 2026-12-18 直接入库新建袋（无待入库确认记录、无领用），`TRC00000666`、`TRC00000832` 为 2026-11-21 历史正常入库并已整袋领出的旧袋。
+- `src/odoo/addons/lab_workflow` `19.0.2.0.11 → 19.0.2.0.12`（本地候选）：`/lab/api/inventory/receipt` 拒绝 `supplier_qr` 中的已有 `LABB:` 袋（`PRECONDITION_FAILED` / `existing_bag`）及重复 `trace_code`（`duplicate`），不再新建袋或移动库存。
+- Flutter 入库流程：`ReceiptController.resolve()` 扫描已有袋后清空选择并提示「归还 / 扫码上架」，不发送入库请求；`ResolvedCode.canReceipt` 排除已有袋。未重新构建/发布客户端包；线上旧客户端在服务端升级后会收到同样的拒绝。
+- 网页 `lab_team_web 19.0.1.4.2`（尚未部署，与 iBOM 滚动修复同一候选）：`workflow_config` 下发 `tz_offset_minutes`，`LC.fmt.datetime/date` 按用户时区（未配置时回退浏览器本地时区）换算 Odoo UTC；修复作业流水 UTC 显示（如 `04:46:38 → 12:46:38`）、笔记与 EDA 令牌时间。
+- 验证：JS 22/22；`lab_team_web` Python 286 项（4 跳过）；Flutter 650 通过 / 5 跳过 / 0 失败；WSL 隔离 Odoo 19 + PostgreSQL 14 安装/升级 `lab_catalog 19.0.2.0.33`、`lab_team_web 19.0.1.4.2`、`lab_workflow 19.0.2.0.12` 成功且 2 项新增守卫测试 0 失败；`repo_check` 65 项 / `--verify-payloads` 93 项 PASS；路由 180 条一致。
+- 未完成：生产部署与真实登录浏览器核对、客户端新包构建、三个错误新增袋的撤销、网页「实物袋」写管理入口。生产仍为 `lab_team_web 19.0.1.4.1`、`lab_workflow 19.0.2.0.11`。见[修复交接](../../maintenance/handoffs/2026-12-18-bag-duplicate-and-web-time.md)。
+
+## 2026-12-17 三端发布
+
+- Windows x64、Android ARM、Linux x64 的 `1.5.0+37` 已切换 stable，公网清单均已验签。正式包位于 `releases/current/`，客户端真机覆盖安装和库存健康彩条待进一步验收。备份与版本见[生产发布交接](../../maintenance/handoffs/2026-12-17-tri-platform-rollout-production.md)。
+
+## 2026-12-17 网页库存概览 500 修复（已部署）
+
+- 生产登录后 `/lab/overview` 返回 500，根因是 `src/odoo/addons/lab_team_web/views/pages.xml` 在 QWeb 表达式中使用 `'width:%.2f%%' % pct`；Odoo 19 加载视图时把 `%%` 折成 `%`，渲染前变成 `'width:%.2f%'`，触发 `ValueError: incomplete format`。带 BOM 行的项目进度条同样受影响。
+- `lab_team_web 19.0.1.4.1` 将库存健康条与项目配套进度样式改为控制器预计算；隔离 Odoo 19 + PostgreSQL 14 实测 `/lab/overview` 与 `/team/lab/overview` 均返回 200，健康条与进度条正常渲染，日志无错误；纯 Python 测试 284 通过 / 4 跳过。
+- 生产已升级 `lab_team_web 19.0.1.4.1`：升级退出码 0、0 条 ERROR/CRITICAL/Traceback，81 个模块文件逐文件校验一致，`ir_ui_view` 已含预计算样式；odoo/nginx/cloudflared active，回环 `/web/login` 200，公网 `/team` 200，`/lab/overview` 与 `/team/lab/overview` 匿名请求 303 返回登录页。升级前备份为 `/var/backups/lc-elc/20261217T132328Z-before-upgrade`。真实账号登录后的浏览器逐页回归待补。
+- PartLab 对齐的库存健康分布、低库存预警与项目配套进度已随本版恢复可见；其余功能分散在仓库、项目、设置、器件详情等业务页，没有独立 PartLab 工作台。见[修复交接](../../maintenance/handoffs/2026-12-17-web-overview-percent-500.md)。
+
+## 2026-12-17 网页 iBOM 桌面滚动与模板值修复（本地候选，未部署）
+
+- 桌面网页端 `.lc-ibom-bom-list` 是独立滚动容器；旧实现勾选「备 / 焊」后重建整张列表，`scrollTop` 归零。iPad 窄屏下该列表改为页面滚动，因此不表现回顶。现在勾选改为原地同步复选框与进度，不再重建列表；展开位号或选择 BOM 行重建时保存并恢复 `scrollTop`，仅搜索、筛选与新开 iBOM 回顶。
+- EDA PCB 原语兜底读取原先直接把 `getState_Name()` / `getState_ManufacturerId()` 当成值，导致 `={Value}` / `={Manufacturer Part}` 写入 iBOM。现已复用 `resolveTemplateName()` 展开模板，并从 `OtherProperty` 大小写不敏感回退；网页查看器还增加了旧 iBOM 模板字面量的显示兜底。已保存的旧 iBOM 要显示真实值，仍需在 EDA 重新同步一次。
+- 本轮仅本地候选：`lab_team_web 19.0.1.4.2`、`jlc-eda 4.9.1`（候选包 `src/jlc-eda/build/lab-inventory-odoo_v4.9.1.eext`）。未连接生产、未部署；生产仍为 `lab_team_web 19.0.1.4.1`、EDA 分发版本 `4.6.0`。验证：EDA 单元 306 项 + 包测试 26 项通过，`lab_team_web` Python 285 项（4 跳过）通过；真实 EDA 宿主、真实桌面浏览器登录态与 Odoo HttpCase 未测。
 
 ## 仓库结构与构建依赖（2026-12-16，本地变更）
 
-- 客户端本地候选增加 Windows / Linux 宽窗口全宽顶部 Dock。安卓布局沿用现有版本，正式 stable 仍为原登记的 `1.4.10+36`。见[PC Dock 候选交接](../../maintenance/handoffs/2026-12-16-desktop-dock-width.md)。
+- Windows / Linux 宽窗口全宽顶部 Dock 的早期试用包和安卓布局核对见[PC Dock 候选交接](../../maintenance/handoffs/2026-12-16-desktop-dock-width.md)。
 - 产品源码统一到 `src/flutter/`、`src/odoo/addons/`、`src/jlc-eda/`，Ubuntu 运维与网关统一到 `deploy/ubuntu22.04/`；平台成品统一从 `releases/current/` 取用，历史包索引在 `releases/history/`。构建、恢复、路由、检查和打包工具已改为从组件登记解析新路径，`clients/`、`plugins/`、`server/`、`services/` 不再作为现行入口。
 - 迁移验证通过：`repo_check` 65 项 / 0 error（含 `--verify-payloads` 93 项），路由 164 条一致，维护测试 15 项通过；Flutter 全量 614 通过 / 5 跳过 / 0 失败，Windows/Android/Linux 均从新源码根构建；Android APK 证书与既有 stable 一致；EDA 276 单元 + 22 包测试、`npm run verify` 及独立空目录 `npm ci --offline` 通过；Odoo 19/PostgreSQL 14 隔离安装与升级 `lab_catalog`、`lab_team_web` 均 installed。
 - 后续复验补齐了 Linux 候选打包、现行成品集中恢复副本及历史原件的离线恢复。14 项旧缓存和重复副本已清理，历史发布原件和旧 EDA 3.x 运行时保留。大型 Claude 旧快照仍待分区核对。见[复验交接](../../maintenance/handoffs/2026-12-16-verify-layout-recovery.md)。
@@ -30,9 +52,9 @@
 |---|---|
 | 站点 | `https://team.l-creation.club`（Cloudflare Tunnel → nginx `127.0.0.1:18443` → Odoo `8069`） |
 | 数据库 | `LcHardwareHouse` |
-| Odoo | 2026-12-16 核验为 installed 的模块：`lab_team_web 19.0.1.3.11`、`lab_catalog 19.0.2.0.32`、`lab_workflow 19.0.2.0.10`、`lab_eda 19.0.1.0.6` |
-| 网关 | `/var/lib/lc-elc-bore/releases/p3-public-20261216-overview-v2`，150 个精确 `location =`，含两个图片 CDN 与库存概览两个入口 |
-| 客户端 stable | `1.4.10+36`（三端，2026-12-13 发布） |
+| Odoo | 2026-12-17 核验为 installed：`lab_team_web 19.0.1.4.1`、`lab_catalog 19.0.2.0.33`、`lab_workflow 19.0.2.0.11`、`lab_eda 19.0.1.0.7`、`lab_inventory 19.0.1.1.3` |
+| 网关 | `/var/lib/lc-elc-bore/releases/p3-public-20261217-build37`，168 个精确 `location =` |
+| 客户端 stable | `1.5.0+37`（三端，2026-12-17 发布） |
 
 2026-12-15 已部署 `lab_catalog 19.0.2.0.30 → 19.0.2.0.31` 与
 `lab_team_web 19.0.1.3.8 → 19.0.1.3.9`：`upgrade_modules.sh` 顺序完成备份、停服、换码、`-u`
@@ -173,6 +195,9 @@ docs-sync 时为 `maintenance/registry/source-server-catalog-19.0.2.0.30-docsync
 
 ## 客户端
 
+现行 stable 为 `1.5.0+37`。Windows、Android、Linux 安装包与签名结果见[发布登记](../../maintenance/registry/client-update-1.5.0-37.json)。
+以下为 `1.4.10+36` 的历史构建与发布数据。
+
 | 平台 | 大小 | SHA-256 前 8 位 |
 |---|---|---|
 | Windows | 19,092,098 B | `27b85ec2` |
@@ -197,15 +222,15 @@ APK 证书核对一致。**真机覆盖安装未验收**。发布登记
 
 ## EDA 插件
 
-当前源码与本机成品 **4.6.0**，`.eext` 141,615 B / `1fa4627f…3f1a`，扩展 UUID 沿用
-`1329a87d…8b8`；276 单元 + 22 包测试通过，`verify-package` PASS。4.6.0 统一三端主题
+当前扩展源码候选为 **4.9.1**，现行分发成品为 **4.6.0**，其 `.eext` 141,615 B / `1fa4627f…3f1a`，扩展 UUID 沿用
+`1329a87d…8b8`；4.9.1 本机候选已通过 306 单元 + 26 包测试并重建于 `src/jlc-eda/build/`。4.6.0 统一三端主题
 （荧光绿填充 + 深色字、强调色拆分填充与文字）；4.5.0 新增自更新检查，4.5.4–4.5.6
 完成自绘下拉。**未在真实嘉立创 EDA 宿主验收**，也没有自动分发渠道。
 
 更新端点 `/lab/api/eda/plugin/latest` 已上线（GET 200 / POST 403）；当前 `data` 仍为 `null`：
 至少需要配置 `lab_eda.plugin_latest_version` 与 `lab_eda.plugin_latest_url`（`sha256` 与 `notes`
 可选），否则插件不会提示更新。网关没有 `.eext` 路由，网页没有下载入口，只能手动导入。
-active EDA source manifest 为 `maintenance/registry/source-eda-4.6.0-docsync2-20261215.json`，
+active EDA source manifest 由[当前指针](../../maintenance/registry/active-sources.json)指向本轮 `4.9.1` 源码快照；
 成品登记见 `maintenance/registry/artifact-eda-4.6.0-20261204.json`（其 `source_manifest`
 仍指向原构建源清单 `source-eda-4.6.0-20261204-r22.json`，不随 docs-sync 改写）。
 
@@ -241,9 +266,8 @@ active EDA source manifest 为 `maintenance/registry/source-eda-4.6.0-docsync2-2
 
 - 登录后四格顺序固定：**库存概览 / 器件库 / 仓位 / 项目**。
 - 不单独设「作业」入口；六个作业入口收进器件库应用栏的「库存操作」面板。
-- 「项目」目前是占位页，显示「项目功能开发中」，待嘉立创交互式 BOM 落地。
-- 分区切换使用统一玻璃 Dock：窄屏底部胶囊容器、图标在上标签在下、透明滑动高亮片；
-  宽屏（≥900）放顶部紧凑切换；旧四分体框和小三角已去掉；200% 文本时改为下拉。
+- 「项目」已在 `1.5.0+37` 启用项目列表、详情与原生 2D iBOM 查看器。
+- 分区切换使用统一玻璃 Dock。Windows / Linux 宽窗口（≥900 逻辑像素）顶部四项等宽，安卓宽屏顶部紧凑，窄屏底部居中。宽桌面和窄屏的大字号布局使用下拉。
 - 用户提供的参考图只是**示意图**，不是尺寸规范；不要写「按参考图实测」或从图中量数值。
 
 ## 下一版本待确认：入库与归还入口合并

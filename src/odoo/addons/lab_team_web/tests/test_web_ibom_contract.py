@@ -155,6 +155,31 @@ class WebIbomContractTest(unittest.TestCase):
         self.assertIn('DOMParser', js)
         self.assertNotIn('supplier_search', js)
 
+    def test_ibom_viewer_preserves_desktop_bom_scroll_and_syncs_progress_in_place(self):
+        js = _strip_js_comments(_read(JS_DIR / 'ibom_viewer.js'))
+
+        def function_body(name):
+            marker = '    function ' + name + '('
+            start = js.find(marker)
+            self.assertGreaterEqual(start, 0, '缺少函数 ' + name)
+            end = js.find('\n    function ', start + len(marker))
+            return js[start:end if end != -1 else len(js)]
+
+        for name in ('resetProgress', 'toggleDesignatorFlag', 'toggleGroupFlag'):
+            body = function_body(name)
+            with self.subTest(function=name):
+                self.assertIn('syncBomProgressState();', body)
+                self.assertNotIn('renderBomList(', body)
+
+        self.assertIn('function syncBomProgressState()', js)
+        self.assertIn('var previousScrollTop = els.bomList.scrollTop;', js)
+        self.assertIn('els.bomList.scrollTop = previousScrollTop;', js)
+        self.assertIn('renderBomList({ resetScroll: true });', js)
+        self.assertIn('data-lc-ibom-flag', js)
+        self.assertIn('data-lc-ibom-designator', js)
+        self.assertIn('function groupDisplayValue(group)', js)
+        self.assertIn('isTemplateText(group.value)', js)
+
     def test_workflow_ibom_css_tokens_scoping_and_responsive(self):
         team_css = _read(CSS_DIR / 'team.css')
         ibom_css = _read(CSS_DIR / 'workflow_ibom.css')

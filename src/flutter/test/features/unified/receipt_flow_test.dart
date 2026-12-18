@@ -51,7 +51,7 @@ void main() {
     expect(controller.state.resolving, isFalse);
   });
 
-  test('resolving a bag fills the item and the implied location, and resolves nothing into stock',
+  test('scanning an existing bag is refused instead of minting a new trace code',
       () async {
     api.answerWith(<String, Map<String, dynamic>>{
       LabApiRoutes.inventoryResolveCode: <String, dynamic>{
@@ -68,13 +68,20 @@ void main() {
     });
 
     final controller = buildController();
+    controller.setLocation(3, label: 'R01');
+    controller.setQuantity('10');
+    controller.setItem(itemKey: 'lcsc:C9', itemName: '已有选择');
     controller.setInput('LABB:TRACE-3');
     await controller.resolve();
 
-    expect(controller.state.itemKey, 'lcsc:C9');
-    expect(controller.state.locationId, 4);
-    expect(controller.state.supplierQr, 'LABB:TRACE-3');
-    expect(controller.state.notice, isNotNull);
+    expect(controller.state.errorCode, 'EXISTING_BAG');
+    expect(controller.state.error, contains('已有实物袋'));
+    expect(controller.state.error, contains('归还'));
+    expect(controller.state.itemKey, isEmpty,
+        reason: 'an existing bag must never arm a new receipt');
+    expect(controller.state.supplierQr, isEmpty,
+        reason: 'the old LABB payload must not be submitted as a supplier QR');
+    expect(controller.state.canSubmit, isFalse);
     // No stock write happened: only resolve_code was called.
     expect(api.countFor(LabApiRoutes.inventoryReceipt), 0);
   });
@@ -258,16 +265,10 @@ void main() {
       api.onCall = (path, params) async {
         if (path == LabApiRoutes.inventoryResolveCode) {
           return <String, dynamic>{
-            'kind': 'bag',
+            'kind': 'sn',
             'item_key': 'lcsc:C1',
             'product_template_id': 43,
             'sn': 'LAB-000043',
-            'bag': <String, dynamic>{
-              'id': 5,
-              'trace_code': 'T5',
-              'product_template_id': 43,
-              'sn': 'LAB-000043',
-            },
             'materials': <Map<String, dynamic>>[
               <String, dynamic>{'product_template_id': 42, 'sn': 'LAB-000001'},
               <String, dynamic>{'product_template_id': 43, 'sn': 'LAB-000043'},
@@ -282,7 +283,7 @@ void main() {
       };
 
       final controller = buildController();
-      controller.setInput('LABB:T5');
+      controller.setInput('SN:LAB-000043');
       await controller.resolve();
 
       expect(controller.state.templateId, 43);

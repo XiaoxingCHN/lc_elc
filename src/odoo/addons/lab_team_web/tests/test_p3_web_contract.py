@@ -426,6 +426,17 @@ class CspTest(unittest.TestCase):
                 self.assertIsNone(re.search(pattern, text),
                                   'workflow_core.js 出现被禁写法：%s' % pattern)
 
+    def test_workflow_config_carries_tz_offset_and_js_formats_dates_with_it(self):
+        common = read('controllers', 'common.py')
+        self.assertIn("'tz_offset_minutes': _tz_offset_minutes()", common,
+                      'workflow_config 必须下发 tz_offset_minutes 供前端换算 UTC')
+        core = (JS_DIR / 'workflow_core.js').read_text(encoding='utf-8')
+        self.assertIn('CONFIG.tz_offset_minutes', core,
+                      'workflow_core.js 的时间格式化必须使用 tz_offset_minutes')
+        team = (JS_DIR / 'team.js').read_text(encoding='utf-8')
+        self.assertNotIn('String(note.create_date).slice', team,
+                         'team.js 不允许对 UTC create_date 直接切片')
+
     def test_page_scripts_avoid_dangerous_constructs(self):
         for path in sorted(PAGES_DIR.glob('*.js')):
             text = strip_js_comments(path.read_text(encoding='utf-8'))

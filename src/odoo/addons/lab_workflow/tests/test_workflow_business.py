@@ -468,6 +468,36 @@ class LabWorkflowTransactionTest(TransactionCase):
         with self.assertRaises(LabApiError):
             self._receipt(10, trace_code=record['trace_code'])
 
+    def test_existing_bag_code_cannot_be_reused_for_a_new_receipt(self):
+        """扫描已有实物袋（LABB:…）不得再次入库并生成新追溯码。"""
+        first = self._receipt(10)
+        trace = first['bag']['trace_code']
+        bags_before = self.env['lab.bag'].search_count([])
+        moves_before = self.env['stock.move'].search_count([])
+        with self.assertRaises(LabApiError) as ctx:
+            self.common.with_user(self.operator).lab_receipt({
+                'request_key': _key('dup-bag'),
+                'item_key': 'lcsc:%s' % self.template.lab_lcsc_code,
+                'product_template_id': self.template.id,
+                'location_id': self.location_a.id,
+                'quantity': 5,
+                'supplier_qr': 'LABB:%s' % trace,
+            })
+        self.assertEqual(ctx.exception.code, 'PRECONDITION_FAILED')
+        self.assertEqual(ctx.exception.fields.get('supplier_qr'), 'existing_bag')
+        self.assertEqual(self.env['lab.bag'].search_count([]), bags_before)
+        self.assertEqual(self.env['stock.move'].search_count([]), moves_before)
+
+    def test_existing_trace_code_cannot_create_a_second_bag(self):
+        first = self._receipt(4)
+        trace = first['bag']['trace_code']
+        bags_before = self.env['lab.bag'].search_count([])
+        with self.assertRaises(LabApiError) as ctx:
+            self._receipt(5, trace_code=trace)
+        self.assertEqual(ctx.exception.code, 'PRECONDITION_FAILED')
+        self.assertEqual(ctx.exception.fields.get('trace_code'), 'duplicate')
+        self.assertEqual(self.env['lab.bag'].search_count([]), bags_before)
+
     def test_16_pending_list_query_state_and_total(self):
         records = self._pending(3)
         common = self.common.with_user(self.operator)

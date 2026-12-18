@@ -1,0 +1,24 @@
+# 任务：修复网页库存概览 500（QWeb 百分比格式化）
+
+- Status: ready-for-human
+- Category: bug
+- 目标/用户场景：登录后访问 `/lab/overview` 返回 500，用户无法看到已上线的库存健康、低库存预警与项目配套进度。
+- 当前问题及复现方法：`src/odoo/addons/lab_team_web/views/pages.xml` 在 QWeb 表达式中使用 `'width:%.2f%%' % pct`；Odoo 19 加载视图时把 `%%` 折成 `%`，渲染前变成 `'width:%.2f%' % pct`，抛 `ValueError: incomplete format`，整页 500。带 BOM 行的项目进度条 `'width:%.1f%%'` 同样受影响。
+- 验收标准：`/lab/overview` 登录后返回 200；库存健康三段宽度与项目配套进度条正常输出；所有 `views/*.xml` 不再含 `%%`；隔离 Odoo 19 实测无 Traceback。
+- 允许修改目录/接口：`src/odoo/addons/lab_team_web/`、对应测试、版本登记和文档。
+- 业务不变量/依赖：库存数量仍以 `stock.quant` 为权威；仅修渲染，不改任何业务计算或路由契约。
+- 负责人/协作者及分工：单人实施。
+- 分支/起始commit/源码manifest：`main` @ `fcf3821`；起始 server 清单为 `maintenance/registry/source-server-tri-platform-20261217.json`，当前活动清单为 `maintenance/registry/source-server-web-overview-percent-20261217.json`。
+- 环境与凭据获取方式（只写位置，绝不写值）：本机 WSL Ubuntu-22.04 隔离 Odoo 19/PostgreSQL 14；不使用真实生产凭据。
+- 实施步骤：新增纯函数格式化宽度样式；控制器预计算健康条与项目进度样式；模板改用预计算值；补静态/单元测试；隔离 Odoo 安装并登录验证。
+- 测试命令、实际结果与退出码：
+  - `D:\msys64\ucrt64\bin\python.exe -m unittest discover -s src/odoo/addons/lab_team_web/tests -p 'test_*.py'`：284 项通过 / 4 跳过，exit 0。
+  - `D:\msys64\ucrt64\bin\python.exe -m unittest discover -s src/odoo/addons/lab_team_web/tests -p 'test_paths.py' -v`：90 项通过，exit 0。
+  - `D:\msys64\ucrt64\bin\python.exe -m unittest discover -s src/odoo/addons/lab_team_web/tests -p 'test_wave3b_wave4_web_contract.py' -v`：16 项通过，exit 0。
+  - WSL 隔离 Odoo 19 + PostgreSQL 14 安装并登录：`/lab/overview` 200、`/team/lab/overview` 200；健康条 `width:50.00%`、项目进度条样式正常；Odoo 日志无 ERROR/CRITICAL/Traceback/Exception，exit 0。
+  - `tools/generate_routes.py`：180 条路由重新生成，仅 `pages.py` 行号变化；`--check` 通过。
+  - `tools/release.py snapshot --component server --output maintenance/registry/source-server-web-overview-percent-20261217.json --activate`：exit 0，active server 指针已更新。
+  - 生产只读预检：odoo/nginx/cloudflared active，`lab_team_web 19.0.1.4.0`，其余四模块与基线一致，磁盘剩余约 221 GB。
+  - 生产升级：备份 `/var/backups/lc-elc/20261217T132328Z-before-upgrade`（filestore 归档 sha256 `dbf50a7425adbffbb6d1d886a10d8eb2679650d5b536c63dd3b6f6624e56c241`）；`upgrade_modules.sh` 退出码 0、0 条 ERROR/CRITICAL/Traceback；`lab_team_web 19.0.1.4.1` installed，81 个模块文件逐文件一致，`VIEW_HAS_PRECOMPUTED_STYLES=1`；odoo/nginx/cloudflared active，回环 `/web/login` 200，公网 `/team` 200，`/lab/overview` 与 `/team/lab/overview` 匿名 303。
+- 未验证项及风险：生产真实账号登录后的 `/lab/overview` 浏览器逐页回归待补；Odoo HttpCase 未跑。
+- 发布文件、hash和回滚点：生产已部署 `19.0.1.4.1`；升级前备份 `/var/backups/lc-elc/20261217T132328Z-before-upgrade`；源码回滚清单为 `maintenance/registry/source-server-tri-platform-20261217.json`。

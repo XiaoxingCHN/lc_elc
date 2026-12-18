@@ -535,6 +535,9 @@ def workflow_config(base, perms, page_id='', domain='', anonymous=False):
         'endpoints': WORKFLOW_ENDPOINTS,
         'urls': workflow_urls(base),
         'permissions': {} if anonymous else dict(perms or {}),
+        # Odoo Datetime 存 UTC；前端按用户时区展示。None 表示服务端不知道
+        # 用户时区，由浏览器回退到本地时区。
+        'tz_offset_minutes': _tz_offset_minutes(),
         # 身份命名空间：未决提交按 (uid, company) 隔离存储，换账号/公司看不到别人的
         # 未决操作。只含整数 id，不含姓名/登录名/会话标识。
         'identity': {
@@ -548,10 +551,11 @@ def workflow_config(base, perms, page_id='', domain='', anonymous=False):
 
 
 def _tz_offset_minutes(when=None):
-    """当前用户时区相对 UTC 的分钟偏移；拿不到就返回 0（按 UTC 显示）。
+    """当前用户时区相对 UTC 的分钟偏移；未配置时区时返回 None。
 
     Odoo 的 Datetime 以 UTC 存库，页面必须按用户时区展示，否则东八区
-    00:00–08:00 的入库时间会显示成前一天。
+    00:00–08:00 的入库时间会显示成前一天。返回 None 时，浏览器端回退
+    本地时区；QWeb 的 format_date 则不偏移（保持原有按 UTC 行为）。
     """
     tz_name = None
     try:
@@ -561,12 +565,12 @@ def _tz_offset_minutes(when=None):
     except Exception:                      # 匿名/无 partner 时不应影响页面
         tz_name = None
     if not tz_name:
-        return 0
+        return None
     try:
         from zoneinfo import ZoneInfo
         zone = ZoneInfo(tz_name)
     except Exception:
-        return 0
+        return None
     moment = when or datetime.datetime.now(datetime.timezone.utc)
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=datetime.timezone.utc)
@@ -617,7 +621,7 @@ def shell_context(page_title='', extra=None, base=None, active_page=''):
         'lc_workflow_config_json': json.dumps(
             workflow_config(base, workflow_perms, active_page, '', anonymous),
             ensure_ascii=True, sort_keys=True, separators=(',', ':')),
-        'lc_version': '19.0.1.4.0',
+        'lc_version': '19.0.1.4.2',
         # 静态资源版本：内容哈希，文件一变 URL 就变，无需用户手动清缓存
         'lc_css_v': asset_version('static/src/css/team.css'),
         'lc_js_v': asset_version('static/src/js/team.js'),

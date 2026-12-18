@@ -9,7 +9,7 @@ import shutil
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = ROOT / 'maintenance/registry'
 DESTINATION = ROOT / 'releases/current'
-CLIENT_RECORD = REGISTRY / 'client-update-1.4.10-36.json'
+CLIENT_RECORD = REGISTRY / 'client-update-1.5.0-37.json'
 EDA_RECORD = REGISTRY / 'artifact-eda-4.6.0-20261204.json'
 
 
@@ -32,10 +32,12 @@ def read_json(path):
 def release_items():
     client = read_json(CLIENT_RECORD)
     version = client['version']
+    channel = ROOT / 'local/staging' / f'client-channel-{version.replace("+", "-")}-signed'
     for platform, entry in client['releases'].items():
         filename = entry['filename']
         yield version, filename, entry['size'], entry['sha256'], (
             ROOT / 'releases/history' / version / filename,
+            channel / 'releases' / entry['release_id'] / filename,
             ROOT / 'local/staging/client' / version / platform / filename,
             ROOT / 'clients' / platform / 'releases' / version / filename,
         )
