@@ -1,6 +1,6 @@
 # 当前维护交接
 
-更新于 **2026-12-18**。最新交接见[客户端 1.5.1+38 与生产部署](handoffs/2026-12-18-client-1.5.1-38-deploy.md)、[已有袋重复入库拦截与网页时间修复](handoffs/2026-12-18-bag-duplicate-and-web-time.md)、[网页 iBOM 桌面滚动与模板值修复](handoffs/2026-12-17-ibom-desktop-scroll-template.md)、[网页库存概览 500 修复](handoffs/2026-12-17-web-overview-percent-500.md)、[1.5.0+37 生产发布](handoffs/2026-12-17-tri-platform-rollout-production.md)与[三端统一演进候选实现](handoffs/2026-12-17-tri-platform-next-version.md)，
+更新于 **2026-12-18**。最新交接见[V5 版本梳理草案](handoffs/2026-12-18-v5-planning.md)、[客户端 1.5.1+38 与生产部署](handoffs/2026-12-18-client-1.5.1-38-deploy.md)、[已有袋重复入库拦截与网页时间修复](handoffs/2026-12-18-bag-duplicate-and-web-time.md)、[网页 iBOM 桌面滚动与模板值修复](handoffs/2026-12-17-ibom-desktop-scroll-template.md)、[网页库存概览 500 修复](handoffs/2026-12-17-web-overview-percent-500.md)、[1.5.0+37 生产发布](handoffs/2026-12-17-tri-platform-rollout-production.md)与[三端统一演进候选实现](handoffs/2026-12-17-tri-platform-next-version.md)，
 前序见[目录迁移备份与清理复验](handoffs/2026-12-16-verify-layout-recovery.md)和[仓库目录迁移与依赖改写](handoffs/2026-12-16-repository-layout-application.md)。
 
 ## 现在的状态
@@ -13,6 +13,8 @@
 本轮已完成：`lab_team_web 19.0.1.4.2` / `lab_workflow 19.0.2.0.12` 生产升级、客户端 `1.5.1+38` Windows/Android/Linux 构建与 stable 发布、正式包归档和发布登记。旧 `1.5.0+37` 指针与旧发布目录保留；生产网关未改。未推送远端，未做客户端真机覆盖安装、真实登录浏览器逐页回归或 EDA 4.9.1 宿主验收；三个错误新增袋撤销与网页实物袋写管理入口仍待另行实现/授权。
 
 ## 最近几轮
+
+**2026-12-18 V5 版本梳理（草案，4 项已确认 / 6 项待确认）**：新增 `docs/requirements/V5.md` 与自包含静态蓝图 `docs/requirements/V5.html`，明确桌面 Web / iPad 焊接 iBOM / Flutter 现场端 / EDA 设计端 / Odoo 事实源职责；已确认保留采购入库与独立归还入口、新增统一扫码入口（详情 + 快捷归还/快捷借出）、低库存默认阈值保持 `0`、iPad 复用同一套 Web 响应式页面；落盘两份 `needs-info` 任务书（后端契约与 Web 导航重构），写域分离且尚未实施。现行文档中的旧“入库/归还合并待确认”口径已同步为 V5 决策；未改源码、版本或生产。见[V5 规划交接](handoffs/2026-12-18-v5-planning.md)。
 
 **2026-12-18 客户端 1.5.1+38 stable 与生产部署（已部署）**：本地发布提交 `c8fecb1`；三端构建源文件各核对 246 项，Flutter 串行全量 650 通过 / 5 跳过 / 0 失败，Android 证书 `8b4c2409…ff43`，三端 stable 签名在回环与公网独立验签通过。生产 Odoo 已升级 `lab_team_web 19.0.1.4.2`、`lab_workflow 19.0.2.0.12`，备份 `/var/backups/lc-elc/20261218T072104Z-before-upgrade`；客户端旧指针备份 `/var/backups/lc-elc/client-stable-before-1.5.1-38-20261218`。发布登记 `maintenance/registry/client-update-1.5.1-38.json`。见[部署交接](handoffs/2026-12-18-client-1.5.1-38-deploy.md)。
 

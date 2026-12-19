@@ -1,0 +1,1080 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LC_ELC · V5 版本方案蓝图</title>
+<style>
+:root{
+  --bg:#070809; --bg-soft:#0B0D10; --panel:#111418; --panel-2:#161A20;
+  --text:#F2F4EE; --text-soft:#D1F2F4EE; --muted:#9AA199;
+  --line:rgba(242,244,238,.12); --line-strong:rgba(242,244,238,.26);
+  --accent-fill:#C9FF3F; --on-accent:#0A0D06; --accent-ink:#C9FF3F;
+  --accent-soft:rgba(201,255,63,.14);
+  --success:#7FE7B0; --warning:#D9B46A; --danger:#FF4B3E;
+  --radius-sm:10px; --radius-md:14px; --radius-lg:18px;
+  --mono:"Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  --sans:"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{
+  margin:0;color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(900px 420px at 12% -8%,rgba(201,255,63,.10),transparent 60%),
+    radial-gradient(760px 420px at 100% 0%,rgba(127,231,176,.06),transparent 60%),
+    var(--bg);
+}
+a{color:var(--accent-ink);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1360px;margin:0 auto;padding:0 28px}
+.toc{position:sticky;top:0;z-index:20;background:rgba(7,8,9,.86);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.toc-inner{max-width:1360px;margin:0 auto;padding:9px 28px;display:flex;gap:4px;
+  overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.toc-inner::-webkit-scrollbar{display:none}
+.toc a{color:var(--muted);font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid transparent}
+.toc a:hover{color:var(--text);background:var(--panel);text-decoration:none}
+main{padding-bottom:56px}
+section{scroll-margin-top:78px;margin-top:46px}
+.hero{padding:42px 0 4px}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:11.5px;
+  letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.brand-mark{width:9px;height:9px;border-radius:2px;background:var(--accent-fill);
+  box-shadow:0 0 14px rgba(201,255,63,.55)}
+.status-pill{border:1px solid rgba(217,180,106,.45);background:rgba(217,180,106,.10);
+  color:var(--warning);border-radius:999px;padding:4px 11px;font-size:12px;white-space:nowrap}
+h1{margin:18px 0 0;font-size:clamp(32px,4.6vw,50px);line-height:1.12;font-weight:720;letter-spacing:-.015em}
+h1 .accent{color:var(--accent-ink)}
+h1 .subline{display:block;margin-top:8px;color:var(--muted);font-weight:450;
+  font-size:clamp(18px,2.2vw,25px);letter-spacing:0}
+.lead{margin:18px 0 0;max-width:940px;color:var(--muted);font-size:15px}
+.meta-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.meta{font-family:var(--mono);font-size:11px;color:var(--muted);background:var(--bg-soft);
+  border:1px solid var(--line);border-radius:8px;padding:4px 9px}
+.meta b{color:var(--text);font-weight:600}
+.thesis{margin-top:22px;border:1px solid rgba(201,255,63,.25);border-radius:var(--radius-lg);
+  background:linear-gradient(135deg,rgba(201,255,63,.10),rgba(201,255,63,.03) 48%,rgba(17,20,24,.4));
+  padding:20px 22px;position:relative;overflow:hidden}
+.thesis::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent-fill)}
+.thesis p{margin:0;font-size:clamp(17px,1.9vw,21px);line-height:1.55;font-weight:600}
+.thesis .hl{color:var(--accent-ink)}
+.thesis .note{margin-top:8px;font-size:13px;font-weight:400;color:var(--muted)}
+.sec-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
+  border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:14px}
+.sec-num{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.08em}
+h2{margin:0;font-size:20px;font-weight:680;letter-spacing:.01em}
+.sec-sub{color:var(--muted);font-size:12.5px;margin-left:2px}
+.issues{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.issue{border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel);padding:13px 15px}
+.issue .n{font-family:var(--mono);font-size:10.5px;color:var(--danger)}
+.issue h3{margin:5px 0 4px;font-size:13.5px}
+.issue p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.65}
+.hub{margin-top:16px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--bg-soft);padding:18px}
+.hub-terminals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.term{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-sm);
+  padding:12px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.term .t-top{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.ico{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;
+  background:var(--panel-2);border:1px solid var(--line);color:var(--text);flex:none}
+.ico svg{width:15px;height:15px;display:block}
+.tone-lime .ico{color:var(--accent-ink);background:var(--accent-soft);border-color:rgba(201,255,63,.3)}
+.tone-green .ico{color:var(--success);background:rgba(127,231,176,.10);border-color:rgba(127,231,176,.3)}
+.tone-gold .ico{color:var(--warning);background:rgba(217,180,106,.10);border-color:rgba(217,180,106,.3)}
+.term b{font-size:13px;line-height:1.35}
+.term span{font-size:11px;color:var(--muted);line-height:1.45}
+.hub-connectors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;
+  padding:7px 0 6px;color:var(--muted);text-align:center;font-family:var(--mono);font-size:10px;line-height:1.5}
+.hub-connectors .arr{display:block;color:var(--accent-ink);font-size:13px;line-height:1}
+.hub-mobile-note{display:none;text-align:center;color:var(--muted);
+  font-family:var(--mono);font-size:10.5px;padding:9px 0 4px}
+.hub-core{border:1px solid rgba(127,231,176,.32);border-radius:var(--radius-md);
+  background:linear-gradient(180deg,rgba(127,231,176,.10),rgba(127,231,176,.025));
+  padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.hub-core .core-title{font-weight:700;color:var(--success);font-size:14.5px}
+.hub-core .core-sub{font-size:12px;color:var(--muted)}
+.hub-core .chips{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.chip{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;
+  color:var(--text);background:var(--panel)}
+.hub-base{margin-top:10px;border:1px dashed var(--line);border-radius:var(--radius-sm);
+  padding:9px 12px;text-align:center;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.hub-devices{margin-top:10px;border:1px solid var(--line);border-radius:var(--radius-sm);
+  background:var(--panel);padding:9px 12px;display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+.hub-devices .lead-label{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--muted);
+  text-transform:uppercase;white-space:nowrap}
+.device{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--text);
+  border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:var(--bg-soft);white-space:nowrap}
+.device svg{width:13px;height:13px;color:var(--muted);flex:none}
+.hub-devices .device-note{margin-left:auto;font-size:11px;color:var(--muted);min-width:0}
+.hub-devices .device-note code{font-size:10px}
+.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.role{border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel);
+  padding:15px 16px;display:flex;flex-direction:column;gap:9px;position:relative;overflow:hidden}
+.role::before{content:"";position:absolute;left:0;top:0;right:0;height:2px;background:var(--line-strong)}
+.role.tone-lime::before{background:var(--accent-fill);opacity:.85}
+.role.tone-green::before{background:var(--success);opacity:.75}
+.role.tone-gold::before{background:var(--warning);opacity:.75}
+.role-head{display:flex;align-items:center;gap:10px}
+.role-head h3{margin:0;font-size:14.5px;font-weight:650}
+.role-tag{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.role p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.7}
+.role p b{color:var(--text);font-weight:600}
+.role .not{margin-top:auto;padding-top:8px;border-top:1px dashed var(--line);
+  font-size:11.5px;color:var(--muted);line-height:1.55}
+.role .not strong{color:var(--danger);font-weight:600;margin-right:4px}
+.ipad{margin-top:14px;border:1px solid rgba(127,231,176,.3);border-radius:var(--radius-lg);
+  background:linear-gradient(135deg,rgba(127,231,176,.08),rgba(127,231,176,.015) 55%,transparent);
+  padding:15px 18px}
+.ipad-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.ipad-head h3{margin:0;font-size:14.5px;color:var(--success)}
+.ipad-head .k{font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:.06em}
+.ipad ul{margin:0;padding:0;list-style:none;display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:6px 18px}
+.ipad li{font-size:12.5px;color:var(--text);padding-left:14px;position:relative;line-height:1.65}
+.ipad li::before{content:"";position:absolute;left:0;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--success)}
+.ipad li span{color:var(--muted)}
+.ipad .tabs-demo{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.ipad .tabs-demo span{font-size:10.5px;border:1px solid var(--line);border-radius:999px;
+  padding:2px 9px;color:var(--muted);background:var(--bg-soft)}
+.ipad .tabs-demo span.on{background:var(--accent-fill);color:var(--on-accent);border-color:var(--accent-fill);font-weight:700}
+.flows{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px}
+.flow{border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel);padding:14px 15px}
+.flow-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.flow-head .n{width:22px;height:22px;border-radius:7px;background:var(--accent-fill);color:var(--on-accent);
+  display:grid;place-items:center;font-family:var(--mono);font-size:11px;font-weight:700;flex:none}
+.flow-head h3{margin:0;font-size:13.5px}
+.steps{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.step{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);
+  border-radius:7px;background:var(--bg-soft);padding:4px 7px;font-size:11.5px;line-height:1.4;color:var(--text)}
+.who{font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;padding:1px 4px;
+  border-radius:4px;background:var(--panel-2);color:var(--muted)}
+.who.eda{color:var(--warning)}
+.who.web{color:var(--accent-ink)}
+.who.ipad{color:var(--success)}
+.who.app{color:var(--text)}
+.who.odoo{color:var(--success)}
+.arrow{color:var(--muted);font-size:10.5px}
+.nav-stats{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.nav-stat{border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg-soft);
+  padding:10px 14px;font-size:12px;color:var(--muted);display:flex;align-items:baseline;gap:7px}
+.nav-stat b{font-family:var(--mono);font-size:22px;color:var(--text);font-weight:650}
+.nav-stat.em{border-color:rgba(201,255,63,.3);background:var(--accent-soft)}
+.nav-stat.em b{color:var(--accent-ink)}
+.domains{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px}
+.domain{border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel);
+  padding:12px 13px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.domain .d-top{display:flex;align-items:center;gap:7px}
+.domain .d-n{font-family:var(--mono);font-size:10px;color:var(--accent-ink);background:var(--accent-soft);
+  border-radius:5px;padding:1px 5px}
+.domain h3{margin:0;font-size:13.5px}
+.domain p{margin:0;font-size:11.5px;color:var(--muted);line-height:1.55}
+.domain .old{font-family:var(--mono);font-size:10px;color:var(--muted);opacity:.85;
+  word-break:break-word;margin-top:auto;padding-top:6px;border-top:1px dashed var(--line)}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel)}
+table{width:100%;min-width:740px;border-collapse:collapse;font-size:12px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:11px;letter-spacing:.05em;
+  padding:10px 14px;border-bottom:1px solid var(--line);background:var(--bg-soft);white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--muted);line-height:1.6}
+tr:last-child td{border-bottom:0}
+td.now{color:var(--text)}
+code{font-family:var(--mono);font-size:10.5px;background:rgba(242,244,238,.06);
+  border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--text);white-space:nowrap}
+.contract{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:12px}
+.box{border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel);padding:15px 16px}
+.box h3{margin:0 0 10px;font-size:13.5px}
+.state-group{margin-bottom:9px}
+.state-group .lbl{font-size:11.5px;color:var(--muted);display:block;margin-bottom:4px}
+.states{display:flex;flex-wrap:wrap;gap:5px}
+.st{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);border-radius:6px;
+  padding:2px 6px;background:var(--bg-soft);color:var(--text)}
+.st.hot{border-color:rgba(201,255,63,.3);color:var(--accent-ink)}
+.st.bad{border-color:rgba(255,75,62,.35);color:var(--danger)}
+.st.ok{border-color:rgba(127,231,176,.3);color:var(--success)}
+.hint{margin:8px 0 0;font-size:12px;color:var(--muted);line-height:1.7}
+.json{margin:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);
+  padding:12px 13px;overflow-x:auto;font-family:var(--mono);font-size:11.5px;line-height:1.65;color:var(--text)}
+.jk{color:var(--accent-ink)}
+.js{color:var(--success)}
+.jn{color:var(--warning)}
+.bullets{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.bullets li{padding-left:13px;position:relative;font-size:12px;color:var(--muted);line-height:1.65}
+.bullets li::before{content:"";position:absolute;left:0;top:.65em;width:4px;height:4px;border-radius:50%;background:var(--line-strong)}
+.bullets li b{color:var(--text);font-weight:600}
+.wire-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.wire{border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--panel);
+  padding:13px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.wire-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.wire-head b{font-size:13px}
+.wire-head span{font-size:11px;color:var(--muted)}
+.wire-cap{margin:0;font-size:12px;color:var(--muted);line-height:1.6}
+.stage{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.mock-web{display:flex;gap:8px;min-width:500px;min-height:236px}
+.mw-side{width:96px;flex:none;background:var(--bg-soft);border:1px solid var(--line);
+  border-radius:9px;padding:9px 8px;display:flex;flex-direction:column;gap:4px}
+.mw-brand{font-family:var(--mono);font-size:9px;color:var(--accent-ink);letter-spacing:.04em;margin-bottom:5px}
+.mw-nav{font-size:10.5px;color:var(--muted);padding:4px 7px;border-radius:5px}
+.mw-nav.on{background:var(--accent-fill);color:var(--on-accent);font-weight:600}
+.mw-side-foot{margin-top:auto;font-size:10px;color:var(--muted);padding:4px 7px}
+.mw-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.mw-bar{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);
+  border-radius:8px;padding:8px 10px}
+.mw-bar b{font-size:12px}
+.mw-bar .mw-scan{margin-left:auto}
+.mw-bar .mw-scan + .mw-pill{margin-left:0}
+.mw-bar .mw-pill{margin-left:auto;font-family:var(--mono);font-size:9px;color:var(--accent-ink);
+  background:var(--accent-soft);border-radius:999px;padding:2px 7px}
+.mw-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.mw-kpi{background:var(--panel);border:1px solid var(--line);border-radius:7px;
+  padding:6px 8px;font-size:10px;color:var(--muted)}
+.mw-kpi b{display:block;font-size:15px;color:var(--text);font-family:var(--mono);line-height:1.2;margin-top:2px}
+.mw-kpi.hl b{color:var(--accent-ink)}
+.mw-tasks{display:flex;flex-direction:column;gap:5px}
+.mw-task{display:flex;align-items:center;gap:8px;background:var(--bg-soft);border:1px solid var(--line);
+  border-radius:8px;padding:7px 9px}
+.mw-task .bar{width:3px;height:22px;border-radius:2px;background:var(--accent-fill);flex:none}
+.mw-task .bar.green{background:var(--success)}
+.mw-task .bar.gold{background:var(--warning)}
+.mw-task div{min-width:0;flex:1}
+.mw-task b{display:block;font-size:10.5px;line-height:1.35}
+.mw-task span{display:block;font-size:9.5px;color:var(--muted);line-height:1.35}
+.mw-task em{font-style:normal;font-size:9.5px;color:var(--accent-ink);white-space:nowrap}
+.mock-ipad{min-width:500px;display:flex;flex-direction:column;gap:8px;min-height:236px}
+.mi-top{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel);
+  border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.mi-top b{font-size:11.5px;display:block}
+.mi-top span{font-size:9.5px;color:var(--muted);display:block}
+.mi-badges{display:flex;gap:5px}
+.mi-badge{font-family:var(--mono);font-size:9px;color:var(--success);border:1px solid rgba(127,231,176,.35);
+  background:rgba(127,231,176,.08);border-radius:999px;padding:2px 7px;white-space:nowrap}
+.mi-badge.dim{color:var(--muted);border-color:var(--line);background:var(--panel-2)}
+.mi-body{display:flex;gap:8px;flex:1;min-height:176px}
+.mi-bom{width:154px;flex:none;background:var(--bg-soft);border:1px solid var(--line);
+  border-radius:8px;padding:7px;display:flex;flex-direction:column;gap:4px}
+.mi-search{font-size:9.5px;color:var(--muted);border:1px solid var(--line);border-radius:5px;
+  padding:4px 6px;background:var(--panel)}
+.mi-row{display:flex;justify-content:space-between;gap:6px;font-size:9.5px;padding:4px 6px;
+  border-radius:5px;color:var(--muted);border:1px solid transparent}
+.mi-row b{color:var(--text);font-weight:500}
+.mi-row em{font-style:normal;font-family:var(--mono);font-size:9px}
+.mi-row.on{border-color:rgba(201,255,63,.35);background:var(--accent-soft);color:var(--text)}
+.mi-row.on em{color:var(--accent-ink)}
+.mi-progress{margin-top:auto;border-top:1px dashed var(--line);padding-top:6px;font-size:9px;color:var(--muted);line-height:1.5}
+.mi-progress b{display:block;color:var(--text);font-size:9.5px}
+.mi-canvas{flex:1;min-width:0;position:relative;border:1px solid var(--line);border-radius:8px;
+  background:radial-gradient(circle at 50% 46%,rgba(201,255,63,.07),transparent 62%),#0a0d0e;overflow:hidden}
+.mi-board{position:absolute;left:14%;top:14%;right:14%;bottom:20%;border:1px solid rgba(201,255,63,.4);
+  border-radius:6px;background:rgba(201,255,63,.035)}
+.mi-pin{position:absolute;width:7px;height:7px;border-radius:2px;background:var(--accent-fill);
+  box-shadow:0 0 8px rgba(201,255,63,.5)}
+.mi-pin.p1{left:24%;top:26%}
+.mi-pin.p2{left:52%;top:34%;background:var(--success);box-shadow:none}
+.mi-pin.p3{left:36%;top:56%}
+.mi-pin.p4{left:68%;top:62%;background:var(--muted);box-shadow:none}
+.mi-hint{position:absolute;left:8px;bottom:6px;font-size:8.5px;color:var(--muted);font-family:var(--mono)}
+.mi-info{width:138px;flex:none;background:var(--bg-soft);border:1px solid var(--line);
+  border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:5px;font-size:9.5px;color:var(--muted)}
+.mi-info b{font-size:10px;color:var(--text);line-height:1.35}
+.mi-info .ok{color:var(--success)}
+.mi-info .lock{margin-top:auto;font-size:8.5px;border-top:1px dashed var(--line);padding-top:5px;color:var(--muted)}
+.mock-phone{width:252px;margin:0 auto;border:1px solid var(--line-strong);border-radius:22px;
+  background:var(--bg-soft);padding:10px 9px 8px;display:flex;flex-direction:column;gap:7px;min-height:236px}
+.mp-top{display:flex;align-items:center;justify-content:space-between;padding:2px 4px}
+.mp-top b{font-size:12px}
+.mp-scan{font-family:var(--mono);font-size:9px;color:var(--on-accent);background:var(--accent-fill);
+  border-radius:999px;padding:2px 8px;font-weight:700}
+.mp-task{display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);
+  border-radius:9px;padding:7px 8px}
+.mp-task .dot{width:5px;height:18px;border-radius:2px;background:var(--accent-fill);flex:none}
+.mp-task .dot.green{background:var(--success)}
+.mp-task .dot.gold{background:var(--warning)}
+.mp-task div{flex:1;min-width:0}
+.mp-task b{display:block;font-size:10.5px;line-height:1.35}
+.mp-task span{display:block;font-size:9px;color:var(--muted)}
+.mp-task em{font-style:normal;color:var(--muted);font-size:10px}
+.mp-tabs{margin-top:auto;display:flex;justify-content:space-between;align-items:center;
+  background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 7px;
+  font-size:8.5px;color:var(--muted)}
+.mp-tabs .on{color:var(--accent-ink);font-weight:600}
+.mp-tabs .mid{color:var(--on-accent);background:var(--accent-fill);border-radius:999px;padding:2px 7px;font-weight:700}
+.mock-eda{min-width:300px;max-width:420px;margin:0 auto;background:var(--bg-soft);border:1px solid var(--line);
+  border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:236px}
+.me-top{display:flex;align-items:center;gap:8px}
+.me-logo{width:22px;height:22px;border-radius:7px;background:rgba(217,180,106,.12);
+  border:1px solid rgba(217,180,106,.35);flex:none}
+.me-top b{font-size:11px;display:block;line-height:1.3}
+.me-top span{font-size:9px;color:var(--muted);display:block}
+.me-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding-bottom:6px;font-size:9.5px;color:var(--muted)}
+.me-tabs .on{color:var(--on-accent);background:var(--accent-fill);border-radius:5px;padding:2px 7px;font-weight:700}
+.me-row{display:flex;align-items:center;gap:6px;font-size:9.5px}
+.me-row label{color:var(--muted);width:62px;flex:none}
+.me-row b{font-weight:500;color:var(--text);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me-tag{font-size:8.5px;color:var(--success);border:1px solid rgba(127,231,176,.3);
+  border-radius:5px;padding:1px 5px;white-space:nowrap}
+.me-tag.dim{color:var(--muted);border-color:var(--line)}
+.me-buckets{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.mb{border:1px solid var(--line);border-radius:6px;padding:5px 6px;background:var(--panel);text-align:center}
+.mb b{display:block;font-family:var(--mono);font-size:13px;line-height:1.2}
+.mb span{display:block;font-size:8.5px;color:var(--muted);margin-top:2px}
+.mb.ok b{color:var(--success)}
+.mb.alt b{color:var(--accent-ink)}
+.mb.bad b{color:var(--danger)}
+.mb.self b{color:var(--warning)}
+.me-cta{margin-top:auto;text-align:center;background:var(--accent-fill);color:var(--on-accent);
+  border-radius:7px;padding:6px 8px;font-size:10px;font-weight:700}
+.pipeline{display:flex;flex-wrap:wrap;align-items:stretch;gap:7px;margin-bottom:12px}
+.pipe{flex:1 1 170px;min-width:0;border:1px solid var(--line);border-radius:var(--radius-md);
+  background:var(--panel);padding:12px 13px;display:flex;flex-direction:column;gap:3px}
+.pipe .p-tag{font-family:var(--mono);font-size:10px;letter-spacing:.05em;color:var(--muted)}
+.pipe b{font-size:13.5px}
+.pipe span{font-size:11.5px;color:var(--muted);line-height:1.5}
+.pipe.gold{border-color:rgba(217,180,106,.3);background:linear-gradient(180deg,rgba(217,180,106,.08),transparent)}
+.pipe.gold b{color:var(--warning)}
+.pipe.green{border-color:rgba(127,231,176,.3)}
+.pipe.green b{color:var(--success)}
+.pipe.lime{border-color:rgba(201,255,63,.3)}
+.pipe.lime b{color:var(--accent-ink)}
+.pipe.dim b{color:var(--text)}
+.pipe-arrow{align-self:center;color:var(--muted);font-size:13px}
+.ibom-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ibom-card{border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel);padding:14px 15px}
+.ibom-card h3{margin:0 0 2px;font-size:13px}
+.fixtures{margin-top:12px;border:1px solid rgba(217,180,106,.28);border-radius:var(--radius-md);
+  background:rgba(217,180,106,.05);padding:13px 15px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.fixtures b{font-size:12.5px;color:var(--warning)}
+.fixtures .chip{border-color:rgba(217,180,106,.3)}
+.fixtures p{flex-basis:100%;margin:0;font-size:12px;color:var(--muted)}
+.trust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px}
+.phase{border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel);
+  padding:14px 15px;display:flex;flex-direction:column;gap:7px}
+.phase.now{border-color:rgba(201,255,63,.35)}
+.phase-top{display:flex;align-items:center;gap:8px}
+.phase-n{font-family:var(--mono);font-size:10.5px;color:var(--accent-ink);background:var(--accent-soft);
+  border:1px solid rgba(201,255,63,.25);border-radius:6px;padding:2px 6px;white-space:nowrap}
+.phase h3{margin:0;font-size:13.5px}
+.phase h3 .tag{font-size:10px;color:var(--accent-ink);margin-left:6px;font-weight:500}
+.phase ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.phase li{padding-left:12px;position:relative;font-size:12px;color:var(--muted);line-height:1.6}
+.phase li::before{content:"";position:absolute;left:0;top:.65em;width:4px;height:4px;border-radius:50%;background:var(--line-strong)}
+.phase .exit{margin-top:auto;padding-top:7px;border-top:1px dashed var(--line);font-size:11.5px;color:var(--success)}
+.gates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.gate{border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel);padding:14px 15px}
+.gate h3{margin:0 0 8px;font-size:13px}
+.decisions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:10px}
+.decision{display:flex;gap:10px;border:1px solid var(--line);border-radius:var(--radius-md);
+  background:var(--panel);padding:12px 14px}
+.decision.key{border-color:rgba(201,255,63,.28);background:linear-gradient(180deg,rgba(201,255,63,.05),transparent)}
+.decision .dn{font-family:var(--mono);font-size:11px;color:var(--on-accent);background:var(--accent-fill);
+  width:22px;height:22px;border-radius:7px;display:grid;place-items:center;flex:none;font-weight:700}
+.decision h3{margin:0 0 2px;font-size:12.5px}
+.decision p{margin:0;font-size:12px;color:var(--muted);line-height:1.6}
+.decision.done{border-color:rgba(127,231,176,.32);background:linear-gradient(180deg,rgba(127,231,176,.06),transparent)}
+.decision.done .dn{background:var(--success);color:#06130d}
+.decision.todo .dn{background:var(--panel-2);color:var(--text);border:1px solid var(--line-strong)}
+.decision .dbody{min-width:0}
+.decision .dstatus{font-family:var(--mono);font-size:9.5px;font-weight:600;margin-left:6px;letter-spacing:.03em;white-space:nowrap}
+.decision.done .dstatus{color:var(--success)}
+.decision.todo .dstatus{color:var(--muted)}
+.dec-block{margin-bottom:20px}
+.dec-block:last-child{margin-bottom:0}
+.dec-sub{display:flex;align-items:center;gap:8px;margin:2px 0 9px;font-size:12.5px;font-weight:650}
+.dec-sub span{font-family:var(--mono);font-size:10px;font-weight:500;color:var(--muted)}
+.dec-sub.done{color:var(--success)}
+.mw-scan{font-family:var(--mono);font-size:9.5px;color:var(--on-accent);background:var(--accent-fill);
+  border-radius:999px;padding:2px 8px;font-weight:700;white-space:nowrap}
+.wire.wide{grid-column:1/-1}
+.scan-demo{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.25fr) minmax(0,.85fr);gap:10px;min-width:560px}
+.scan-entry{background:var(--bg-soft);border:1px solid var(--line);border-radius:9px;padding:12px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center}
+.scan-icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;
+  background:var(--accent-soft);border:1px solid rgba(201,255,63,.3);color:var(--accent-ink)}
+.scan-icon svg{width:22px;height:22px}
+.scan-entry b{font-size:12px}
+.scan-entry span{font-size:10.5px;color:var(--muted);line-height:1.5}
+.scan-kinds{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.scan-kinds i{font-style:normal;font-family:var(--mono);font-size:9px;color:var(--muted);
+  border:1px solid var(--line);border-radius:5px;padding:1px 5px;background:var(--panel)}
+.scan-result{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:11px 12px;
+  display:flex;flex-direction:column;gap:5px;min-width:0}
+.scan-result .sr-top{display:flex;align-items:center;gap:7px;margin-bottom:3px;flex-wrap:wrap}
+.scan-result .sr-top b{font-size:12px}
+.sr-pill{font-family:var(--mono);font-size:9px;color:var(--success);border:1px solid rgba(127,231,176,.3);
+  border-radius:999px;padding:1px 6px}
+.sr-pill.gold{color:var(--warning);border-color:rgba(217,180,106,.35)}
+.scan-result .sr-line{display:flex;gap:7px;font-size:10.5px;line-height:1.5}
+.scan-result .sr-line label{color:var(--muted);width:58px;flex:none}
+.scan-result .sr-line b{color:var(--text);font-weight:500;min-width:0}
+.scan-actions{display:flex;flex-direction:column;gap:7px}
+.scan-btn{border:1px solid var(--line);border-radius:9px;padding:9px 10px;text-align:left;
+  background:var(--panel);display:flex;flex-direction:column;gap:1px}
+.scan-btn b{font-size:11.5px;display:block}
+.scan-btn span{font-size:9.5px;color:var(--muted);display:block;line-height:1.4}
+.scan-btn.primary{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--on-accent)}
+.scan-btn.primary span{color:var(--on-accent);opacity:.78}
+.scan-btn.ghost{border-style:dashed;background:var(--bg-soft)}
+.scan-note{grid-column:1/-1;font-size:11.5px;color:var(--muted);line-height:1.6;
+  border-top:1px dashed var(--line);padding-top:8px}
+.scan-note b{color:var(--text)}
+.out{border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg-soft);
+  padding:13px 15px;display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.out b{font-size:12px;color:var(--muted);margin-right:4px}
+.out .chip{font-size:11px;color:var(--muted)}
+.foot{margin-top:46px;padding:18px 0 0;border-top:1px solid var(--line);color:var(--muted);
+  font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.foot .src{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.foot a{color:var(--muted);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px}
+.foot a:hover{color:var(--accent-ink)}
+@media(max-width:1040px){
+  .contract{grid-template-columns:1fr}
+  .ibom-grid,.trust,.gates{grid-template-columns:1fr}
+  .wire-grid{grid-template-columns:1fr}
+  .wire.wide{grid-column:auto}
+}
+@media(max-width:760px){
+  .wrap{padding:0 16px}
+  .toc-inner{padding:9px 16px}
+  .hero{padding-top:30px}
+  .roles{grid-template-columns:1fr}
+  .hub-terminals{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hub-connectors{display:none}
+  .hub-mobile-note{display:block}
+  .hub-core .chips{margin-left:0}
+  .hub-devices .device-note{margin-left:0;flex-basis:100%}
+  .flows{grid-template-columns:1fr}
+}
+@media(max-width:480px){
+  .domains{grid-template-columns:1fr}
+  .decisions{grid-template-columns:1fr}
+  .mw-kpis{grid-template-columns:repeat(2,1fr)}
+  .phases{grid-template-columns:minmax(0,1fr)}
+  .scan-demo{grid-template-columns:1fr;min-width:0}
+  .mock-web,.mock-ipad{min-width:0}
+  .mock-web{flex-wrap:wrap}
+  .mock-eda{min-width:0}
+  .mi-body{flex-direction:column}
+  .mi-bom,.mi-info{width:auto}
+}
+</style>
+</head>
+<body>
+<nav class="toc" aria-label="章节导航">
+  <div class="toc-inner">
+    <a href="#why">为什么 V5</a>
+    <a href="#roles">职责边界</a>
+    <a href="#flows">主链路</a>
+    <a href="#nav">导航归并</a>
+    <a href="#wireframes">界面形态</a>
+    <a href="#contract">动作契约</a>
+    <a href="#ibom">iBOM 收口</a>
+    <a href="#trust">库存信任</a>
+    <a href="#phases">分期</a>
+    <a href="#gates">验收门槛</a>
+    <a href="#decisions">决策状态</a>
+  </div>
+</nav>
+<div class="wrap">
+<header class="hero">
+  <div class="hero-top">
+    <div class="brand"><span class="brand-mark"></span>LC_ELC · 产品结构蓝图</div>
+    <span class="status-pill">草案 · 待确认</span>
+  </div>
+  <h1><span class="accent">V5</span>：统一工作空间<span class="subline">与三端职责重构</span></h1>
+  <p class="lead">不是再补几个页面，而是把“查库存、选器件、备料、焊接、扫码入库、快捷借出/归还、纠错”收进同一个工作空间。三端共享同一套状态与动作，各自只做最擅长的部分。</p>
+  <div class="meta-row">
+    <span class="meta">制定 <b>2026-12-18</b></span>
+    <span class="meta">客户端 <b>1.5.1+38</b></span>
+    <span class="meta">Web <b>19.0.1.4.2</b></span>
+    <span class="meta">EDA 候选 <b>4.9.1</b> · 正式分发 <b>4.6.0</b></span>
+    <span class="meta">状态 <b>仅规划，不改生产</b></span>
+  </div>
+  <div class="thesis">
+    <p><span class="hl">Odoo 记账与调度</span>，<span class="hl">Web 一套页面适配桌面与 iPad</span>，<span class="hl">手机扫码执行</span>，<span class="hl">EDA 在画图时连接库存</span>。</p>
+    <p class="note">iPad 不是独立端，也没有专属功能区：它打开的是同一套 Web 页面。现场<b>扫码优先</b>：全局统一扫码入口一扫即可查看该袋/器件详情并完成快捷归还或快捷借出；除采购入库、独立归还、审计与管理入口外，能一扫完成的重复入口不再单列。<b>采购入库、归还</b>仍是两个独立入口，<b>低库存默认阈值本期保持 0 不调整</b>。V5 是协同交付批次名，不是三端统一版本号。</p>
+  </div>
+</header>
+<main>
+
+<section id="why">
+  <div class="sec-head"><span class="sec-num">01</span><h2>为什么需要 V5</h2><span class="sec-sub">功能不少，但还没有被组织成一条能完成工作的路径</span></div>
+  <div class="issues">
+    <div class="issue"><span class="n">01 / 入口按对象切</span><h3>十几个平级导航，不按任务切</h3><p>入库、领用、项目、用料单、实物袋、标签各自成页，用户必须自己判断“下一步去哪”。</p></div>
+    <div class="issue"><span class="n">02 / 没有工作台</span><h3>首页是统计，不是“今天该处理什么”</h3><p>概览展示器件数、库位数、库存量；待上架、待发料、待归还、缺料项目没有变成可执行待办。</p></div>
+    <div class="issue"><span class="n">03 / 三端职责重叠</span><h3>多套解析、渲染和状态判断</h3><p>网页、Flutter、EDA 都各有查询、项目、用料、iBOM 能力；同一份数据在三处各自计算，升级后容易出现端间差异。</p></div>
+    <div class="issue"><span class="n">04 / Web 需适配 iPad</span><h3>不是给 iPad 另立功能区</h3><p>焊接现场主要用 iPad 浏览器看 iBOM；这是同一套 Web 的尺寸与触控适配目标，不是第四端、专属路由或专属权限。</p></div>
+    <div class="issue"><span class="n">05 / iBOM 未闭环</span><h3>生成、存储、Web、Flutter 四段独立</h3><p>模板值、旧数据、桌面勾选回顶只修复了一部分；真实 EDA 宿主、真实桌面与 iPad 浏览器验收尚未完成。</p></div>
+    <div class="issue"><span class="n">06 / 库存信任</span><h3>错误袋没有受控撤销/修正入口</h3><p>网页实物袋写管理入口缺失；错误新增袋不解决，用户不会放心使用完整流程。</p></div>
+    <div class="issue"><span class="n">07 / 扫码入口分散</span><h3>查袋、借出、归还散落多个页面</h3><p>现场拿同一个袋要做多件事，却必须记住不同入口；应由一个统一扫码入口完成详情 → 快捷归还/借出。</p></div>
+  </div>
+</section>
+
+<section id="roles">
+  <div class="sec-head"><span class="sec-num">02</span><h2>三端加一个核心，各司其职</h2><span class="sec-sub">Web 同时服务桌面与 iPad；全部通过 Odoo 会话或 EDA Bearer 接入同一事实源</span></div>
+  <div class="hub">
+    <div class="hub-terminals">
+      <div class="term tone-gold">
+        <div class="t-top"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></span><b>EDA 插件</b></div>
+        <span>设计期入口 · 查库存 · 放件 · 同步 BOM / iBOM · 提交用料单</span>
+      </div>
+      <div class="term tone-lime">
+        <div class="t-top"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><b>桌面 Web</b></div>
+        <span>同一套 Web：计划 / 审批 / 配置 / 纠错 · 工作台（含全局统一扫码）· 项目 · 用料单 · iBOM · 实物袋管理；同时适配桌面与 iPad</span>
+      </div>
+      <div class="term">
+        <div class="t-top"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg></span><b>Flutter 客户端</b></div>
+        <span>现场执行 · 全局统一扫码（详情 + 快捷归还/借出）· 上架 · 拣货 · 标签</span>
+      </div>
+    </div>
+    <div class="hub-connectors">
+      <span><span class="arr">↓</span>公网 + EDA Bearer</span>
+      <span><span class="arr">↓</span>Odoo 会话 · 同一套页面</span>
+      <span><span class="arr">↓</span>Odoo 会话</span>
+    </div>
+    <div class="hub-mobile-note">↓ 三端全部接入 Odoo 19（会话 / EDA Bearer）↓</div>
+    <div class="hub-core">
+      <span class="core-title">Odoo 19 · 唯一事实源</span>
+      <span class="core-sub">统一计算 · 统一鉴权 · 统一审计</span>
+      <div class="chips">
+        <span class="chip">库存账本</span>
+        <span class="chip">项目与 BOM</span>
+        <span class="chip">用料单</span>
+        <span class="chip">拣货与预占</span>
+        <span class="chip">权限与幂等</span>
+        <span class="chip">缺料与下一步动作</span>
+      </div>
+    </div>
+    <div class="hub-base">PostgreSQL · 库存只认 stock.quant / stock.move；供应商库存永不混入实验室账面</div>
+    <div class="hub-devices">
+      <span class="lead-label">Web 运行目标 · 一套页面</span>
+      <span class="device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>桌面浏览器</span>
+      <span class="device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>iPad Safari</span>
+      <span class="device-note">同一路由 / 模板 / 权限，仅做响应式与触控适配；<code>iPad 不是独立端</code></span>
+    </div>
+  </div>
+
+  <div class="roles">
+    <article class="role tone-green">
+      <div class="role-head"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg></span><div><h3>Odoo 后端</h3><span class="role-tag">唯一事实源 · 计算与审计</span></div></div>
+      <p><b>负责：</b>库存、批次/实物袋、项目/BOM、用料单、拣货、权限、幂等、审计、缺料与下一步动作计算、<code>ibom_json</code> 校验，全部收敛在服务端。</p>
+      <div class="not"><strong>边界</strong>不依赖前端修正业务数据。</div>
+    </article>
+    <article class="role tone-lime">
+      <div class="role-head"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><div><h3>Web（桌面 + iPad 适配）</h3><span class="role-tag">同一套页面 · 计划 / 管理 / iBOM</span></div></div>
+      <p><b>负责：</b>一套 Web 页面：工作台（含全局统一扫码入口）、项目/BOM 编辑、iBOM 查看与上传、缺料/替代分析、用料单处理、拣货单调度、采购批量导入、标签排版、库位/成员/阈值/映射配置、实物袋纠错与流水；按屏幕宽度与触控能力适配桌面和 iPad。</p>
+      <div class="not"><strong>不负责</strong>不为 iPad 另立端、专属功能区、专属路由或专属权限组。</div>
+    </article>
+    <article class="role">
+      <div class="role-head"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg></span><div><h3>Flutter 客户端</h3><span class="role-tag">现场执行 · 扫码与作业</span></div></div>
+      <p><b>负责：</b>全局统一扫码（袋/器件详情 + 快捷归还/快捷借出）、入库上架、货架拣货、标签打印、我的待办、异常上报；离线只缓存公开资料与项目只读快照，写入必须联网鉴权。</p>
+      <div class="not"><strong>不负责</strong>不维护第二套库存；是否移除完整 2D iBOM 渲染待确认（见第 11 节）；不做复杂管理表单；除采购入库、独立归还、审计与管理入口外，不再为扫码可完成的动作保留独立重复入口。</div>
+    </article>
+    <article class="role tone-gold">
+      <div class="role-head"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></span><div><h3>EDA 插件</h3><span class="role-tag">设计期入口 · 只申请不改账</span></div></div>
+      <p><b>负责：</b>读取原理图/PCB、按 C 码查库存与团队笔记、一键放件、绑定项目和子板、四桶齐套/替代提示、同步 BOM/PCB、生成 iBOM、提交用料单、查看进度。</p>
+      <div class="not"><strong>V5 目标边界（待确认）</strong>不新增直接增减库存接口，不新增入库/领用/归还/作废能力；是否下掉现有库存领用接口见第 11 节。</div>
+    </article>
+  </div>
+
+  <div class="ipad">
+    <div class="ipad-head"><h3>Web 的 iPad 适配 · 同一套页面</h3><span class="k">RESPONSIVE · TOUCH FIRST · SAME ROUTES</span></div>
+    <div class="tabs-demo" aria-label="同一 Web 页面示例"><span class="on">工作台</span><span>项目与备料</span><span>作业</span><span>库存与追溯</span><span>管理</span><span>iBOM</span></div>
+    <ul>
+      <li><b>同一套页面与路由：</b>iPad 打开桌面 Web 的地址与模板，不新增 iPad 专属模块、菜单、API 或权限组；可见能力仍由登录账号权限决定。</li>
+      <li><b>响应式：</b>按宽度与方向切换导航形态、侧栏抽屉、表格/卡片布局和 iBOM 面板折叠；横竖屏切换不丢当前项目、子板与筛选。</li>
+      <li><b>触控：</b>热区 ≥44px、不依赖 hover；缩放、平移、点选焊盘、BOM 搜索、顶/底/双面切换与双向高亮用触控事件。</li>
+      <li><b>iBOM 重点适配：</b>长 BOM 勾选不回顶、滑动稳定、面板可折叠、画布手势不误触页面滚动；桌面与 iPad 共用同一渲染代码。</li>
+      <li><b>Safari 视口：</b>动态高度、安全区、软键盘与地址栏伸缩；不依赖 Safari 不支持的能力。</li>
+      <li><b>同一语义：</b>焊接/备料进度按项目、子板与 BOM 哈希存本机 <code>localStorage</code>；刷新只提示新版本；弱网可显示缓存快照并标记“非实时”；iBOM 视图不出现入库/发料/归还/作废/管理配置等写操作。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="flows">
+  <div class="sec-head"><span class="sec-num">03</span><h2>四条主链路</h2><span class="sec-sub">一条任务线走到底，不再让用户自己拼接页面</span></div>
+  <div class="flows">
+    <div class="flow">
+      <div class="flow-head"><span class="n">1</span><h3>设计到焊接</h3></div>
+      <div class="steps">
+        <span class="step"><span class="who eda">EDA</span>绑定项目/子板</span><span class="arrow">→</span>
+        <span class="step"><span class="who eda">EDA</span>同步 BOM 与 PCB</span><span class="arrow">→</span>
+        <span class="step"><span class="who eda">EDA</span>生成规范 iBOM</span><span class="arrow">→</span>
+        <span class="step"><span class="who web">Web</span>在 iPad 打开同一 iBOM 页面</span><span class="arrow">→</span>
+        <span class="step"><span class="who web">Web</span>查看位号/库存/库位提示</span>
+      </div>
+    </div>
+    <div class="flow">
+      <div class="flow-head"><span class="n">2</span><h3>项目备料</h3></div>
+      <div class="steps">
+        <span class="step"><span class="who eda">EDA</span>/<span class="who web">Web</span>创建用料单</span><span class="arrow">→</span>
+        <span class="step"><span class="who web">Web</span>工作台处理</span><span class="arrow">→</span>
+        <span class="step"><span class="who web">Web</span>生成拣货单</span><span class="arrow">→</span>
+        <span class="step"><span class="who app">App</span>接单、扫码拣货/领用</span><span class="arrow">→</span>
+        <span class="step"><span class="who app">App</span>归还</span><span class="arrow">→</span>
+        <span class="step"><span class="who odoo">Odoo</span>回写项目与 iBOM 状态</span>
+      </div>
+    </div>
+    <div class="flow">
+      <div class="flow-head"><span class="n">3</span><h3>采购入库</h3></div>
+      <div class="steps">
+        <span class="step"><span class="who web">Web</span>批量导入、建待入库袋、排版</span><span class="arrow">→</span>
+        <span class="step"><span class="who app">App</span>现场扫码上架</span><span class="arrow">→</span>
+        <span class="step"><span class="who odoo">Odoo</span>增加库存与追溯记录</span><span class="arrow">→</span>
+        <span class="step"><span class="who web">Web</span>兜底与异常处理</span>
+      </div>
+    </div>
+    <div class="flow">
+      <div class="flow-head"><span class="n">4</span><h3>异常纠错</h3></div>
+      <div class="steps">
+        <span class="step"><span class="who app">App</span>发现重复袋/错误袋并上报</span><span class="arrow">→</span>
+        <span class="step"><span class="who web">Web</span>管理员核对</span><span class="arrow">→</span>
+        <span class="step"><span class="who web">Web</span>受控作废/反向修正</span><span class="arrow">→</span>
+        <span class="step"><span class="who odoo">Odoo</span>保留审计与回滚记录</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="nav">
+  <div class="sec-head"><span class="sec-num">04</span><h2>导航：从平级页面到任务域</h2><span class="sec-sub">合并入口与上下文，不是把所有东西塞进一个巨型页面</span></div>
+  <div class="nav-stats">
+    <div class="nav-stat">现行工作流入口 <b>15</b> 个（另有重复仓库链接）</div>
+    <div class="nav-stat em">V5 任务域 <b>5</b> 个</div>
+    <div class="nav-stat">账号 <b>→</b> 右上角头像菜单</div>
+    <div class="nav-stat">扫码 <b>→</b> 独立全局统一入口</div>
+    <div class="nav-stat">保留独立入口 <b>2</b> 个（采购入库 / 归还）</div>
+  </div>
+  <div class="domains">
+    <div class="domain"><div class="d-top"><span class="d-n">01</span><h3>工作台</h3></div><p>登录首屏：我的待办 + 关键统计 + 全局统一扫码入口。每张卡直达对象。</p><div class="old">原 overview 库存概览</div></div>
+    <div class="domain"><div class="d-top"><span class="d-n">02</span><h3>项目与备料</h3></div><p>项目、子板、BOM/iBOM、缺料与替代、用料单（我的/待处理/全部）。</p><div class="old">原 projects · my-requisitions · requisitions</div></div>
+    <div class="domain"><div class="d-top"><span class="d-n">03</span><h3>作业</h3></div><p>采购入库、归还（独立入口，与快捷归还共用 API）、拣货单调度。</p><div class="old">原 receipts · return · picks；领用页仅作扫码/拣货兜底</div></div>
+    <div class="domain"><div class="d-top"><span class="d-n">04</span><h3>库存与追溯</h3></div><p>器件与库存（库存/资料）、实物袋（含标签）、库位、作业流水。</p><div class="old">原 lab · materials · bags · labels · locations · history</div></div>
+    <div class="domain"><div class="d-top"><span class="d-n">05</span><h3>管理</h3></div><p>成员与权限、阈值与映射、插件与设备。我的账号收进右上角。</p><div class="old">原 settings · mappings · account</div></div>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>现行入口</th><th>V5 归属</th><th>合并方式与边界</th></tr></thead>
+      <tbody>
+        <tr><td><code>lab</code> 仓库 + <code>materials</code> 器件档案</td><td class="now">库存与追溯 → 器件与库存</td><td>一个入口，内部“库存视图 / 资料视图”切换；只合展示，保留两套权限判断。</td></tr>
+        <tr><td><code>bags</code> 实物袋 + <code>labels</code> 标签中心</td><td class="now">库存与追溯 → 实物袋</td><td>标签排版/补打作为实物袋与入库的上下文页签或动作，不再占顶级导航。</td></tr>
+        <tr><td><code>locations</code> 库位 + <code>mappings</code> 类别映射</td><td class="now">库存与追溯 → 库位；管理模式归管理</td><td>库位是库存参考数据；类别映射属于管理员配置。</td></tr>
+        <tr><td><code>projects</code> 项目 + <code>requisitions_mine</code> 我的用料单 + <code>requisitions</code> 用料单处理</td><td class="now">项目与备料 → 项目 / 用料单</td><td>用料单合成一页，按权限显示“我的 / 待处理 / 全部”页签。</td></tr>
+        <tr><td><code>issue_new</code> 领用 + <code>issues</code> 领用记录</td><td class="now">统一扫码 → 快捷借出；领用记录留在库存与追溯 / 对象详情</td><td>能扫码直接完成的借出不再单列入口；独立领用页仅作扫码或拣货失败时的兜底与批量处理；归还保留独立入口。</td></tr>
+        <tr><td><code>history</code> 作业流水</td><td class="now">库存与追溯 → 作业流水</td><td>保留独立审计视图；与领用记录互相跳转，不合并语义。</td></tr>
+        <tr><td><code>settings</code> 管理 + <code>account</code> 我的账号</td><td class="now">管理 + 右上角头像菜单</td><td>账号入口移到右上角；管理内拆成员权限、阈值映射、插件与设备。</td></tr>
+        <tr><td><code>overview</code> 库存概览</td><td class="now">工作台</td><td>保留关键统计，但首屏优先显示我的待办与全局统一扫码入口。</td></tr>
+        <tr><td><code>receipts</code> 采购入库</td><td class="now">作业 → 采购入库</td><td>保持单一任务页，不拆成多个顶级入口。</td></tr>
+        <tr><td><code>return</code> 归还（保留独立入口）</td><td class="now">作业 → 归还</td><td>保留独立入口，用于无袋码、按领用记录查找、批量归还与管理兜底；与统一扫码的快捷归还共用同一后端归还 API、权限和“关联原领用行”约束。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="bullets">
+    <li><b>扫码优先：</b>全局统一扫码识别 <code>LABB:</code> 袋码 / <code>LABL:</code> 库位码 / 器件 SN / 立创 C 编号，结果面板第一屏给出该袋或器件详情并直接提供<b>快捷归还</b>与<b>快捷借出（领用）</b>；除采购入库、独立归还、审计与管理入口外，能由扫码当场完成的借出、查详情、查库位不再单列独立入口；旧 URL 保留兼容跳转。</li>
+    <li><b>保留独立入口：</b><b>采购入库</b>（批量导入、建袋、打印、扫码上架）与<b>归还</b>（无袋码、按领用记录查找、批量、管理兜底）继续作为独立业务入口，不合并为同一入口；快捷归还与独立归还共用同一 API、权限与“关联原领用行”约束。</li>
+    <li><b>领用页：</b>独立“领用”页降为扫码/拣货失败时的兜底与批量处理入口；工作台、库存详情、项目缺料处的主按钮直接进入扫码或扫码结果。</li>
+    <li><b>Flutter：</b>底部建议收为 <code>工作台 / 库存 / 扫码 / 项目 / 我的</code>（或四格加常驻扫码入口）；扫码是全局一级动作，结果面板直接给详情、快捷归还与快捷借出；六个作业入口不再藏在器件库应用栏弹层，采购入库、独立归还、审计与管理入口不在删除范围，其余只作为待办/对象详情上下文动作或兜底。</li>
+    <li><b>项目页：</b>建议 Flutter 只读展示项目、子板、缺料、占用和 iBOM 打开入口，原生 2D iBOM 是否移除仍待确认（见第 11 节）。</li>
+    <li><b>EDA（V5 建议）：</b>拟收为三页签 <code>项目与备料</code>（默认）/ <code>器件与库存</code> / <code>连接与诊断</code>；“原理图库存”并入项目页的 BOM 体检；是否下掉现有库存领用接口仍待确认（见第 11 节）。</li>
+  </ul>
+</section>
+
+<section id="wireframes">
+  <div class="sec-head"><span class="sec-num">05</span><h2>各端长什么样</h2><span class="sec-sub">线框示意，不是像素稿；具体视觉沿用设计 tokens</span></div>
+  <div class="wire-grid">
+    <div class="wire wide">
+      <div class="wire-head"><b>Web / Flutter 共用 · 统一扫码结果</b><span>扫一扫完成：详情 → 快捷归还 / 快捷借出</span></div>
+      <div class="stage">
+        <div class="scan-demo">
+          <div class="scan-entry">
+            <span class="scan-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg></span>
+            <b>全局统一扫码</b>
+            <span>工作台顶部 / 移动端底部常驻 / 桌面端醒目按钮，指向同一个入口</span>
+            <span class="scan-kinds"><i>LABB: 袋码</i><i>LABL: 库位码</i><i>器件 SN</i><i>立创 C 编号</i></span>
+          </div>
+          <div class="scan-result">
+            <div class="sr-top"><b>袋 LAB-000212 · 追溯码 TRC00000861</b><span class="sr-pill">在库 10</span><span class="sr-pill gold">未归还 0</span></div>
+            <div class="sr-line"><label>器件名</label><b>厚膜电阻 10kΩ ±1% 100mW</b></div>
+            <div class="sr-line"><label>C 编号</label><b>C22962 · 封装 0603</b></div>
+            <div class="sr-line"><label>库位</label><b>WH/库存/K000897 · R34</b></div>
+            <div class="sr-line"><label>追溯码</label><b>TRC00000861 · 袋码 LABB:LAB-000212</b></div>
+            <div class="sr-line"><label>未归还</label><b>0 条 · 所属项目 / 领用按当前账号权限显示</b></div>
+          </div>
+          <div class="scan-actions">
+            <div class="scan-btn primary"><b>快捷归还</b><span>定位原未归还领用行 · 确认数量</span></div>
+            <div class="scan-btn"><b>快捷借出（领用）</b><span>校验权限 / 领用人 / 库存 · 幂等</span></div>
+            <div class="scan-btn ghost"><b>更多操作 →</b><span>完整归还页 / 批次详情 / 作业流水</span></div>
+          </div>
+          <p class="scan-note"><b>Web 与 Flutter 共用同一个统一入口：</b>扫一扫即可完成查详情、快捷归还与快捷借出，不再为这些动作保留独立重复入口；<b>采购入库</b>与<b>归还</b>保留独立业务入口，独立归还页与快捷归还共用同一后端 API、权限和“关联原领用行”约束；按当前账号权限显示或禁用操作，快捷不等于绕过任何库存不变量。</p>
+        </div>
+      </div>
+      <p class="wire-cap">一个统一扫码入口替代散落的查袋、借出、归还按钮；结果面板第一屏给出该袋或器件详情与两个主操作。低库存默认阈值本期保持 <code>0</code> 不调整。</p>
+    </div>
+    <div class="wire">
+      <div class="wire-head"><b>桌面 Web · 工作台</b><span>计划 / 审批 / 配置 / 纠错</span></div>
+      <div class="stage">
+        <div class="mock-web">
+          <div class="mw-side">
+            <div class="mw-brand">LC_ELC</div>
+            <div class="mw-nav on">工作台</div>
+            <div class="mw-nav">项目与备料</div>
+            <div class="mw-nav">作业</div>
+            <div class="mw-nav">库存与追溯</div>
+            <div class="mw-nav">管理</div>
+            <div class="mw-side-foot">我的账号 ↗</div>
+          </div>
+          <div class="mw-main">
+            <div class="mw-bar"><b>工作台 · 今天要处理</b><span class="mw-scan">扫码</span><span class="mw-pill">7 项</span></div>
+            <div class="mw-kpis">
+              <div class="mw-kpi hl">待上架<b>3</b></div>
+              <div class="mw-kpi">用料单<b>2</b></div>
+              <div class="mw-kpi">待拣货<b>1</b></div>
+              <div class="mw-kpi">缺料项目<b>1</b></div>
+            </div>
+            <div class="mw-tasks">
+              <div class="mw-task"><span class="bar"></span><div><b>待上架 · 3 袋</b><span>建袋人 · 推荐库位 · 等待扫码确认</span></div><em>去扫码 →</em></div>
+              <div class="mw-task"><span class="bar green"></span><div><b>用料单 · 2 张待处理</b><span>可发料 / 部分缺料 · 生成拣货单</span></div><em>处理 →</em></div>
+              <div class="mw-task"><span class="bar gold"></span><div><b>异常实物袋 · 1 条上报</b><span>重复入库 · 等待管理员核对与作废</span></div><em>核对 →</em></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="wire-cap">首屏回答“今天要处理什么”，而不是只给统计报表；顶部常驻全局统一扫码入口；左导航五个任务域，右上角账号菜单。</p>
+    </div>
+    <div class="wire">
+      <div class="wire-head"><b>Web iBOM · iPad 适配视口</b><span>同一页面 · 触控优先 · 响应式</span></div>
+      <div class="stage">
+        <div class="mock-ipad">
+          <div class="mi-top">
+            <div><b>无线link / PCB1</b><span>BOM v3 · iBOM 快照 10:42 · 只读库存</span></div>
+            <div class="mi-badges"><span class="mi-badge">只读库存</span><span class="mi-badge dim">iPad 视口</span></div>
+          </div>
+          <div class="mi-body">
+            <div class="mi-bom">
+              <div class="mi-search">搜索位号 / 值 / C 码</div>
+              <div class="mi-row on"><span><b>R1–R11</b></span><em>×11</em></div>
+              <div class="mi-row"><span>U1</span><em>×1</em></div>
+              <div class="mi-row"><span>U2</span><em>×1</em></div>
+              <div class="mi-row"><span>U3</span><em>×1</em></div>
+              <div class="mi-progress"><b>本机进度</b>已备 12 · 已焊 8</div>
+            </div>
+            <div class="mi-canvas">
+              <div class="mi-board"></div>
+              <div class="mi-pin p1"></div><div class="mi-pin p2"></div><div class="mi-pin p3"></div><div class="mi-pin p4"></div>
+              <span class="mi-hint">触控缩放 · 平移 · 点选焊盘</span>
+            </div>
+            <div class="mi-info">
+              <b>R0603 · C22962</b>
+              <span>该组 ×11 · 已选 R1–R11</span>
+              <span>在库 120 · 主库位 K000897</span>
+              <span class="ok">缺 11 · 可替代 1</span>
+              <span class="lock">不提供入库 / 领用 / 归还</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="wire-cap">不是 iPad 专属页：这是同一套 Web iBOM 在平板视口下的响应式布局。触控操作，顶部固定项目/子板/快照时间；进度只存本机，不出现库存写操作。</p>
+    </div>
+    <div class="wire">
+      <div class="wire-head"><b>Flutter · 现场执行</b><span>统一扫码 · 上架 · 拣货 · 入库/归还 · 标签</span></div>
+      <div class="stage">
+        <div class="mock-phone">
+          <div class="mp-top"><b>工作台</b><span class="mp-scan">扫码</span></div>
+          <div class="mp-task"><span class="dot"></span><div><b>采购入库</b><span>待上架 3 袋</span></div><em>→</em></div>
+          <div class="mp-task"><span class="dot green"></span><div><b>用料单 / 拣货单</b><span>待拣 1 张 · 待领 2 张</span></div><em>→</em></div>
+          <div class="mp-task"><span class="dot gold"></span><div><b>归还</b><span>1 条未还 · 按原领用行</span></div><em>→</em></div>
+          <div class="mp-task"><span class="dot"></span><div><b>异常上报</b><span>重复袋 / 错误袋 / 标签异常</span></div><em>→</em></div>
+          <div class="mp-tabs"><span class="on">工作台</span><span>库存</span><span class="mid">扫码</span><span>项目</span><span>我的</span></div>
+        </div>
+      </div>
+      <p class="wire-cap">待办替代概览首屏；底部常驻全局统一扫码，结果面板直接给详情、快捷归还与快捷借出；采购入库、独立归还、审计与管理入口保留，其余作业作为待办/对象详情上下文动作或兜底。项目页拟保留摘要、缺料与网页 iBOM 入口；是否移除原生 2D iBOM 待确认（当前保留）。</p>
+    </div>
+    <div class="wire">
+      <div class="wire-head"><b>EDA 插件 · 三页签（V5 建议）</b><span>设计期入口 · 写边界待确认</span></div>
+      <div class="stage">
+        <div class="mock-eda">
+          <div class="me-top"><span class="me-logo"></span><div><b>实验室库存联动</b><span>设计期助手 · V5 拟不写库存（待确认）</span></div></div>
+          <div class="me-tabs"><span class="on">项目与备料</span><span>器件与库存</span><span>连接与诊断</span></div>
+          <div class="me-row"><label>项目 / 子板</label><b>无线link / PCB1</b><span class="me-tag">已绑定</span></div>
+          <div class="me-row"><label>iBOM 同步</label><b>已就绪 · 09:41</b><span class="me-tag dim">查看</span></div>
+          <div class="me-buckets">
+            <div class="mb ok"><b>128</b><span>有库存</span></div>
+            <div class="mb alt"><b>6</b><span>替代满足</span></div>
+            <div class="mb bad"><b>11</b><span>缺料</span></div>
+            <div class="mb self"><b>4</b><span>需另购</span></div>
+          </div>
+          <div class="me-cta">提交用料单 →</div>
+        </div>
+      </div>
+      <p class="wire-cap">默认页直接给出绑定、同步、四桶齐套与下一步申请入口；“原理图库存”并入 BOM 体检，不再单列顶级页签。</p>
+    </div>
+  </div>
+</section>
+
+<section id="contract">
+  <div class="sec-head"><span class="sec-num">06</span><h2>统一状态与动作契约</h2><span class="sec-sub">前端只渲染后端允许的动作，不再各自推断“下一步”</span></div>
+  <div class="contract">
+    <div class="box">
+      <h3>沿用现有对象状态</h3>
+      <div class="state-group"><span class="lbl">BOM</span><div class="states"><span class="st">draft 草稿</span><span class="st ok">confirmed 已确认</span></div></div>
+      <div class="state-group"><span class="lbl">用料单</span><div class="states"><span class="st hot">submitted 已提交</span><span class="st hot">processing 处理中</span><span class="st">partial 部分领用</span><span class="st ok">done 已完成</span><span class="st bad">cancelled 已取消</span></div><div class="hint">行状态：<code>pending / partial / done / short / cancelled</code></div></div>
+      <div class="state-group"><span class="lbl">拣货单</span><div class="states"><span class="st hot">reserved 待拣货</span><span class="st hot">picking 拣货中</span><span class="st">partial 部分完成</span><span class="st ok">picked 已完成</span><span class="st bad">expired 已过期</span><span class="st bad">cancelled 已取消</span></div><div class="hint">行状态：<code>reserved / picked / cancelled / expired</code></div></div>
+      <p class="hint"><b>项目阶段</b>由后端根据 BOM、用料单、拣货、领用归还数据派生，不新增一套容易冲突的手工状态。<br><b>待入库/实物袋</b>沿用两段式约束；新增作废/修正只追加受控记录，不物理删除历史审计。</p>
+    </div>
+    <div class="box">
+      <h3>统一动作上下文（建议字段）</h3>
+      <pre class="json"><code>{
+  <span class="jk">"status"</span>: <span class="js">"processing"</span>,
+  <span class="jk">"status_label"</span>: <span class="js">"处理中"</span>,
+  <span class="jk">"blocked_reason"</span>: <span class="jn">null</span>,
+  <span class="jk">"next_action"</span>: {
+    <span class="jk">"code"</span>: <span class="js">"process_requisition"</span>,
+    <span class="jk">"label"</span>: <span class="js">"处理用料单"</span>,
+    <span class="jk">"target"</span>: <span class="js">"web"</span>,
+    <span class="jk">"deep_link"</span>: <span class="js">"/lab/requisitions/123"</span>
+  },
+  <span class="jk">"capabilities"</span>: {
+    <span class="jk">"can_process"</span>: <span class="jn">true</span>,
+    <span class="jk">"can_pick"</span>: <span class="jn">false</span>,
+    <span class="jk">"can_cancel"</span>: <span class="jn">true</span>
+  }
+}</code></pre>
+      <ul class="bullets">
+        <li>前端只渲染后端返回的 <code>capabilities</code> / <code>next_action</code>，不自行推断权限与下一步。</li>
+        <li>缺料、占用、可用量、低库存、项目配套率、拣货可用性全部服务端计算，三端只消费结果。</li>
+        <li>建议新增聚合接口：工作台待办、项目工作流摘要、对象动作上下文；新增接口逐条登记网关精确白名单，旧客户端至少保留一个版本兼容读取。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="ibom">
+  <div class="sec-head"><span class="sec-num">07</span><h2>iBOM：从四段独立实现收成一条链路</h2><span class="sec-sub">建议目标：一个生成器 + 一套校验 + 一个查看器；Flutter 是否移除 2D iBOM 待确认</span></div>
+  <div class="pipeline">
+    <div class="pipe gold"><span class="p-tag">01 · GENERATOR</span><b>EDA 插件（建议生成器）</b><span>展开模板、规范化字段与几何，生成 <code>ibom_json</code>；V5 拟不直接改库存。</span></div>
+    <span class="pipe-arrow">→</span>
+    <div class="pipe green"><span class="p-tag">02 · AUTHORITY</span><b>Odoo 服务端</b><span>上传即校验与规范化；拒绝坏数据；保存唯一规范快照与版本/哈希。</span></div>
+    <span class="pipe-arrow">→</span>
+      <div class="pipe lime"><span class="p-tag">03 · VIEWER</span><b>Web 建议主查看器</b><span>同一套页面/路由/渲染代码，响应式适配桌面与 iPad 视口；只读库存提示。Flutter 是否移除 2D iBOM 待确认。</span></div>
+    <span class="pipe-arrow">→</span>
+    <div class="pipe dim"><span class="p-tag">04 · SUMMARY</span><b>Flutter 摘要（待确认）</b><span>建议只保留项目摘要、缺料/占用、网页 iBOM 打开入口；是否<b>移除原生 2D iBOM 渲染器</b>见第 11 节。</span></div>
+  </div>
+  <div class="ibom-grid">
+    <div class="ibom-card">
+      <h3>生成端 · EDA</h3>
+      <ul class="bullets">
+        <li>所有器件字段在 EDA 侧完成模板展开；禁止 <code>={Value}</code>、<code>={Manufacturer Part}</code> 等未解析字面量进入 <code>ibom_json</code>。</li>
+        <li>统一 schema、单位、坐标、层、板框/挖空、位号/值/型号/C 码/封装、焊盘、丝印/SVG 底图，并补 <code>generator_version</code> 与源数据哈希。</li>
+        <li>无法解析的字段明确警告或拒绝同步，不静默写入；同步前展示板名、器件/焊盘数、层和异常摘要。</li>
+        <li>保持 SVG 白名单清洗、大小上限与禁止脚本执行边界。</li>
+      </ul>
+    </div>
+    <div class="ibom-card">
+      <h3>服务端与旧数据</h3>
+      <ul class="bullets">
+        <li>上传即校验并规范化；未解析模板、非法坐标、缺几何、越界体积明确拒绝并返回错误码。</li>
+        <li>旧 <code>ibom_json</code> 做一次只读盘点，标记“由旧版生成 / 需要重新同步”，提供按项目/子板重新同步的清单。</li>
+        <li>破坏性字段调整引入新 <code>schema_version</code> 并提供转换；不得同版本混用互不兼容格式。</li>
+        <li>旧显示兜底保留为过渡期保护，但必须可观测、可统计、可清除；不能让查看器长期替坏数据兜底。</li>
+      </ul>
+    </div>
+    <div class="ibom-card">
+      <h3>查看器与验收</h3>
+      <ul class="bullets">
+        <li>桌面与 iPad 打开同一套 Web 页面、路由与渲染代码；按视口宽度做响应式，iPad 上触控优先、不依赖 hover，不新增 iPad 专属路由或功能区。</li>
+        <li>覆盖：长 BOM 勾选不回顶、点焊盘↔BOM 行双向高亮、底面镜像命中、缩放平移、进度重置、搜索筛选、大板性能。</li>
+        <li>库存/库位/实物袋/缺料只读并显示快照时间；不出现库存写操作。</li>
+        <li>浏览器矩阵：桌面 Edge/Chrome；iPad Safari 横屏/竖屏；真实登录会话与真实项目数据。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="fixtures">
+    <b>黄金夹具</b>
+    <span class="chip">单面小板</span>
+    <span class="chip">双面异形板</span>
+    <span class="chip">带挖空 / 大封装</span>
+    <span class="chip">缺 C 码 / 缺字段</span>
+    <p>同一夹具必须走通：EDA 真实生成 → 服务端校验 → Web 解析与渲染 → 重新打开与进度保存。真实 EDA 宿主 + 桌面浏览器 + iPad Safari + 端到端数据全部通过，才可宣称 iBOM 修复完成。</p>
+  </div>
+</section>
+
+<section id="trust">
+  <div class="sec-head"><span class="sec-num">08</span><h2>库存信任与工程债务</h2><span class="sec-sub">库存系统必须先做到“操作错了能安全纠正”</span></div>
+  <div class="trust">
+    <div class="box">
+      <h3>实物袋纠错</h3>
+      <ul class="bullets">
+        <li>新增<b>管理员专用、可审计</b>的实物袋作废/反向入库流程：校验无后续领用/归还。</li>
+        <li>记录操作人、原因、原袋、反向 <code>stock.move</code>、幂等键、二次确认和完整流水；禁止物理删除历史审计。</li>
+        <li>网页补齐实物袋写管理入口：筛选、详情、异常上报、作废/修正、标签补打、关联流水。</li>
+        <li><code>TRC00000959 / 960 / 961</code> 先只读核对并形成修正方案；实际数据写入必须授权、备份并校验。</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>已上线修复补验收</h3>
+      <ul class="bullets">
+        <li>验证已有袋重复入库拦截、归还页扫码定位、作业流水浏览器时区与 EDA 令牌时间。</li>
+        <li><code>lab_team_web 19.0.1.4.2</code> 桌面 iBOM 列表滚动与模板兜底放入真实账号桌面浏览器复测，不只跑单测。</li>
+        <li>复核 <code>lab_catalog</code> 后补全 cron 的失败重试上限；旧条目是否批量入队另行授权。</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>工程债务</h3>
+      <ul class="bullets">
+        <li>复核 <code>/lab/api/inventory/pending/enter</code> 是否应进入公网网关白名单，不让入口长期悬空。</li>
+        <li>处理 <code>tools/legacy_entry_rules.py</code> 既有 13 项方法契约失败，让仓库检查结果恢复可信。</li>
+        <li>补 Odoo HttpCase 与真实登录逐页回归；构建/单测 exit 0 不等于业务验收。</li>
+        <li>服务器 DNS fake-ip 根治、废弃 unit 清理、远端推送与 CI 核对属于范围外，另行授权推进。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="phases">
+  <div class="sec-head"><span class="sec-num">09</span><h2>分期与交付</h2><span class="sec-sub">先冻结契约，再改界面；每阶段有可验证出口</span></div>
+  <div class="phases">
+    <div class="phase now">
+      <div class="phase-top"><span class="phase-n">Phase 0</span><h3>规格冻结<span class="tag">当前</span></h3></div>
+      <ul>
+        <li>确认目标/非目标、职责矩阵、五域导航、状态契约、iBOM 单一链路</li>
+        <li>按 Phase 拆任务书：允许目录、依赖、验收、回滚</li>
+        <li>冻结黄金 iBOM 夹具与数据修正清单</li>
+      </ul>
+      <div class="exit">出口：范围与版本号拍板；不改生产</div>
+    </div>
+    <div class="phase">
+      <div class="phase-top"><span class="phase-n">Phase 1</span><h3>后端契约与 iBOM 生成 / 校验</h3></div>
+      <ul>
+        <li>工作台待办、项目工作流摘要、对象 <code>next_action / capabilities</code></li>
+        <li>统一缺料、可用量、低库存、状态计算与服务端测试</li>
+        <li>EDA 模板展开、字段规范化、iBOM 校验与旧数据标记</li>
+        <li>实物袋作废/反向修正 API：权限、审计、幂等测试</li>
+      </ul>
+      <div class="exit">出口：契约测试与黄金夹具生成/校验通过</div>
+    </div>
+    <div class="phase">
+      <div class="phase-top"><span class="phase-n">Phase 2</span><h3>Web 重构与 iPad 适配</h3></div>
+      <ul>
+        <li>五域导航与工作台替代统计首页；新增全局统一扫码入口（详情 + 快捷归还/快捷借出），只删除可由扫码替代的重复入口；保留采购入库、独立归还、审计与管理入口；旧 URL 兼容</li>
+        <li>项目/BOM/iBOM、用料单、拣货调度、实物袋写管理入口</li>
+        <li>同一套 Web 页面做 iPad 响应式与触控适配：导航/侧栏折叠、≥44px 热区、无 hover 依赖、Safari 视口、iBOM 画布手势与面板折叠</li>
+        <li>桌面与 iPad 共用渲染器；真实账号桌面浏览器 + iPad Safari 横竖屏验收</li>
+      </ul>
+      <div class="exit">出口：Web 与 iPad 主链路真实账号走通</div>
+    </div>
+    <div class="phase">
+      <div class="phase-top"><span class="phase-n">Phase 3</span><h3>Flutter 现场端收口</h3></div>
+      <ul>
+        <li>工作台替代概览首屏；统一扫码成为一级动作并覆盖袋/器件详情、快捷归还与快捷借出</li>
+        <li>移除隐藏的六项作业弹层；保留采购入库、独立归还、审计与管理入口及无法由扫码替代的上下文动作，独立领用页仅作扫码/拣货兜底</li>
+        <li>项目/iBOM 收为摘要、缺料、占用与网页打开入口（待确认）</li>
+        <li>原生 2D iBOM 是否移除待确认；保留入库、拣货、标签打印与离线只读边界</li>
+      </ul>
+      <div class="exit">出口：三端构建 + 真机覆盖安装</div>
+    </div>
+    <div class="phase">
+      <div class="phase-top"><span class="phase-n">Phase 4</span><h3>EDA 交互改版与正式分发</h3></div>
+      <ul>
+        <li>五页签收为三页签，<code>项目与备料</code> 默认页</li>
+        <li>四桶齐套、替代料、同步状态、用料申请进度</li>
+        <li>真实 EDA 宿主验收 4.9.x / 5.x 候选</li>
+        <li>发布 V5 EDA，配置自更新版本/地址/SHA-256/说明并验证</li>
+        <li>不新增任何直接增减库存的接口</li>
+      </ul>
+      <div class="exit">出口：真实宿主一键放件 + 同步 + iBOM 通过</div>
+    </div>
+    <div class="phase">
+      <div class="phase-top"><span class="phase-n">Phase 5</span><h3>发布列车与生产验收</h3></div>
+      <ul>
+        <li>顺序：备份 → 后端/网关 → Web（含 iPad 适配验收）→ Flutter stable → EDA stable</li>
+        <li>冻结源清单、构建候选、签核版本/哈希/签名；旧包不可覆盖</li>
+        <li>真实账号跑通四条主场景并记录证据</li>
+      </ul>
+      <div class="exit">出口：上线验收表全绿；任何一步失败可回退</div>
+    </div>
+  </div>
+</section>
+
+<section id="gates">
+  <div class="sec-head"><span class="sec-num">10</span><h2>验收门槛</h2><span class="sec-sub">单测、构建 exit 0 不等于业务通过</span></div>
+  <div class="gates">
+    <div class="gate">
+      <h3>代码与组件</h3>
+      <ul class="bullets">
+        <li><code>repo_check</code> 0 error；必要时 <code>--verify-payloads</code>；<code>generate_routes --check</code> 与 <code>maintenance/checks</code> 通过。</li>
+        <li>Odoo 模块测试、HttpCase、JS/Flutter/EDA 单测与包测试全部通过，或明确 <code>blocked / skipped</code>。</li>
+        <li>Flutter 三端构建、EDA 包验证、Odoo 隔离安装升级通过；真实设备覆盖安装通过。</li>
+      </ul>
+    </div>
+    <div class="gate">
+      <h3>业务与体验</h3>
+      <ul class="bullets">
+        <li>新成员无需培训，能从工作台走通“入库 → 上架 → 领用 → 归还”，并能只用一个统一扫码入口完成查详情 → 快捷借出/归还。</li>
+        <li>项目负责人单页看齐 BOM、缺料、用料单、拣货和下一步；每张待办卡和详情都有明确动作，普通用户看不到管理配置。</li>
+        <li>错误袋可受控修正且不丢审计；TRC 修正有授权与备份证据。</li>
+        <li>真实 EDA 板子在同一 Web iBOM 的桌面与 iPad 视口下一致：无未解析模板、滚动回跳、命中错位或过期数据误导。</li>
+        <li>除保留的采购入库、独立归还、审计与管理入口外，能由统一扫码入口完成的借出不再存在独立重复按钮或菜单；快捷归还仍严格关联原领用行，快捷借出仍校验领用人、权限与库存。</li>
+      </ul>
+    </div>
+    <div class="gate">
+      <h3>发布与安全</h3>
+      <ul class="bullets">
+        <li>不引入第二套库存余额；供应商库存不进入实验室库存计算。</li>
+        <li>三端写入走服务端鉴权、幂等与并发保护；离线不产生库存写入。</li>
+        <li>新清单、哈希、构建环境、签名与回滚点齐全；生产操作有本轮明确授权与备份。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="decisions">
+  <div class="sec-head"><span class="sec-num">11</span><h2>决策状态</h2><span class="sec-sub">已确认 4 项（2026-12-18）；待确认项拍板后冻结对应任务书</span></div>
+  <div class="dec-block">
+    <div class="dec-sub done">已确认（2026-12-18）<span>4 项</span></div>
+    <div class="decisions">
+      <div class="decision done"><span class="dn">✓</span><div class="dbody"><h3>低库存默认阈值暂不调整<span class="dstatus">已确认</span></h3><p>本期保持当前默认值 <code>0</code>，不改变告警策略。</p></div></div>
+      <div class="decision done"><span class="dn">✓</span><div class="dbody"><h3>入库、归还保持独立入口<span class="dstatus">已确认</span></h3><p>不合并“入库/归还”为同一入口，继续保留采购入库与归还两个独立页面/API。</p></div></div>
+      <div class="decision done"><span class="dn">✓</span><div class="dbody"><h3>新增统一扫码入口，能一扫完成的不再单列<span class="dstatus">已确认</span></h3><p>统一扫码识别 <code>LABB:</code> 袋码 / <code>LABL:</code> 库位码 / 器件 SN / 立创 C 编号后展示该袋或器件详情，并提供<b>快捷归还</b>与<b>快捷借出（领用）</b>；除采购入库、独立归还、审计与管理入口外，可由扫码现场完成的重复动作不再单列；采购入库与归还仍作为独立业务入口保留。</p></div></div>
+      <div class="decision done"><span class="dn">✓</span><div class="dbody"><h3>iPad 用同一套 Web 的响应式与触控适配<span class="dstatus">已确认</span></h3><p>不另立第四端、专属功能区、专属路由或专属权限组；桌面与 iPad 共用同一页面、数据与渲染代码。</p></div></div>
+    </div>
+  </div>
+  <div class="dec-block">
+    <div class="dec-sub">待确认<span>6 项</span></div>
+    <div class="decisions">
+      <div class="decision todo key"><span class="dn">1</span><div class="dbody"><h3>是否批准整体职责划分与 EDA 去库存写能力<span class="dstatus">待确认</span></h3><p>Web 一套页面做计划/审批/管理/iBOM、Flutter 现场扫码执行、EDA 设计期查询与用料申请、Odoo 唯一事实源；EDA 是否在 V5 下掉现有库存领用接口，只保留用料申请与只读查询。</p></div></div>
+      <div class="decision todo key"><span class="dn">2</span><div class="dbody"><h3>是否同意 V5 移除 Flutter 原生 2D iBOM 画布<span class="dstatus">待确认</span></h3><p>统一以 Web iBOM 为唯一查看器；Flutter 仅保留项目摘要、缺料和网页跳转。</p></div></div>
+      <div class="decision todo key"><span class="dn">3</span><div class="dbody"><h3>是否批准“扫码优先”的入口删减清单<span class="dstatus">待确认</span></h3><p>除保留的采购入库、独立归还入口及审计/管理类入口外，借出、查详情、查库位等能由统一扫码完成的动作逐项确认不再单列；具体旧入口删减、降级与重定向清单实施前冻结。</p></div></div>
+      <div class="decision todo"><span class="dn">4</span><div class="dbody"><h3>快捷借出默认领用人及是否需要选择项目<span class="dstatus">待确认</span></h3><p>是否同意快捷借出直接绑定当前登录账号为领用人（代领由管理员权限决定），以及快捷借出是否需要同时选择项目。</p></div></div>
+      <div class="decision todo"><span class="dn">5</span><div class="dbody"><h3>实物袋作废/修正的权限和条件<span class="dstatus">待确认</span></h3><p>建议仅管理员、必须有原因、无后续领用归还、反向留痕、二次确认；确认后另行授权执行生产数据修正。</p></div></div>
+      <div class="decision todo"><span class="dn">6</span><div class="dbody"><h3>V5 的组件目标版本号与发布时间窗<span class="dstatus">待确认</span></h3><p>各组件独立递增；EDA 是否直接进入 <code>5.0.0</code> 大版本？</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="scope">
+  <div class="sec-head"><span class="sec-num">12</span><h2>不在 V5 主线内</h2><span class="sec-sub">先专注工作空间与闭环，避免继续摊大饼</span></div>
+  <div class="out">
+    <b>明确排除</b>
+    <span class="chip">BagScan 合并</span>
+    <span class="chip">EDA 通用化 / 独立部署</span>
+    <span class="chip">旧器件批量补全入队</span>
+    <span class="chip">服务器 DNS fake-ip 根治</span>
+    <span class="chip">废弃 unit 清理</span>
+    <span class="chip">远端推送与云端 CI 核对</span>
+    <span class="chip">未授权的生产数据修改、部署、重启、回滚、证书或密钥操作</span>
+  </div>
+</section>
+
+</main>
+<footer class="foot">
+  <div>依据 <a href="V5.md">docs/requirements/V5.md</a> 整理 · 本页为自包含静态蓝图，无外部资源与脚本 · 仅规划草案，未修改源码、版本登记或生产环境</div>
+  <div class="src">
+    <a href="V5.md">V5 方案</a>
+    <a href="NEXT_VERSION_TRI_PLATFORM.md">上一版规格</a>
+    <a href="../operations/CURRENT_STATE.md">当前状态</a>
+    <a href="../operations/KNOWN_GAPS.md">验收缺口</a>
+    <a href="../../maintenance/registry/components.json">组件登记</a>
+  </div>
+</footer>
+</div>
+</body>
+</html>
