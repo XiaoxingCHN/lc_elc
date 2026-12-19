@@ -4,6 +4,7 @@
 
 - 按 `docs/requirements/V5.md` 完成 V5 源码候选：Web 五域导航与统一扫码、Flutter 现场端与工作台、EDA 三页签与库存写入口收口、Odoo 工作台/扫码契约、iBOM 单一链路。
 - 本轮只做本地源码、测试、候选包、视觉验收与本地提交；**未推送、未部署生产、未连接生产数据库**。
+- 收尾整理（2026-12-20）：本地提交 `2f65f8b`；`claude/magical-robinson-dadfcb` 已是 `main` 祖先、registed worktree 仅 `F:/lc_elc`；已安全删除旧 `.claude/worktrees/read-tomc-memory-56e7a2`（129,229 文件 / 25,920,757,943 字节 / 300 个符号链接，仅删链接本身并记录在 `local/manifests/claude-worktree-residue-removed-20261220.json`，释放约 24.1 GiB）；`stash@{0}` 保留未丢弃。
 - 旧包、旧 manifest、历史交接均未覆盖。生产版本仍为 `lab_team_web 19.0.1.4.2`、`lab_workflow 19.0.2.0.12`、客户端 `1.5.1+38`、EDA 分发 `4.6.0`。
 
 ## 版本与源清单

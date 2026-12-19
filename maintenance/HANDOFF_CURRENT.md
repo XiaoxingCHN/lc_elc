@@ -1,6 +1,6 @@
 # 当前维护交接
 
-更新于 **2026-12-20**。最新交接见[V5 统一工作空间源码候选](handoffs/2026-12-20-v5-implementation.md)，前序见[V5 版本梳理草案](handoffs/2026-12-18-v5-planning.md)最新交接见[V5 版本梳理草案](handoffs/2026-12-18-v5-planning.md)、[客户端 1.5.1+38 与生产部署](handoffs/2026-12-18-client-1.5.1-38-deploy.md)、[已有袋重复入库拦截与网页时间修复](handoffs/2026-12-18-bag-duplicate-and-web-time.md)、[网页 iBOM 桌面滚动与模板值修复](handoffs/2026-12-17-ibom-desktop-scroll-template.md)、[网页库存概览 500 修复](handoffs/2026-12-17-web-overview-percent-500.md)、[1.5.0+37 生产发布](handoffs/2026-12-17-tri-platform-rollout-production.md)与[三端统一演进候选实现](handoffs/2026-12-17-tri-platform-next-version.md)，
+更新于 **2026-12-20**。最新交接见[V5 统一工作空间源码候选](handoffs/2026-12-20-v5-implementation.md)，前序见[V5 版本梳理草案](handoffs/2026-12-18-v5-planning.md)、[客户端 1.5.1+38 与生产部署](handoffs/2026-12-18-client-1.5.1-38-deploy.md)、[已有袋重复入库拦截与网页时间修复](handoffs/2026-12-18-bag-duplicate-and-web-time.md)、[网页 iBOM 桌面滚动与模板值修复](handoffs/2026-12-17-ibom-desktop-scroll-template.md)、[网页库存概览 500 修复](handoffs/2026-12-17-web-overview-percent-500.md)、[1.5.0+37 生产发布](handoffs/2026-12-17-tri-platform-rollout-production.md)与[三端统一演进候选实现](handoffs/2026-12-17-tri-platform-next-version.md)，
 前序见[目录迁移备份与清理复验](handoffs/2026-12-16-verify-layout-recovery.md)和[仓库目录迁移与依赖改写](handoffs/2026-12-16-repository-layout-application.md)。
 
 ## 2026-12-20 V5 源码候选（本地已提交，未部署）
