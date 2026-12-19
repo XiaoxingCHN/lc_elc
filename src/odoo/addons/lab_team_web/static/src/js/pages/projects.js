@@ -38,6 +38,18 @@
     return LC.fmt.quantity(value);
   }
 
+  function positiveId(value) {
+    if (value === null || value === undefined) return null;
+    var text = String(value).trim();
+    if (!/^[0-9]+$/.test(text)) return null;
+    var number = Number(text);
+    if (!isFinite(number) || Math.floor(number) !== number || number <= 0 ||
+        number > 9007199254740991) {
+      return null;
+    }
+    return number;
+  }
+
   function badge(label, tone) {
     return LC.el('span', {
       'class': 'lc-badge',
@@ -189,7 +201,8 @@
       ibomUploading: false,
       ibomUploadTarget: null,
       ibomParsed: null,
-      ibomOpening: false
+      ibomOpening: false,
+      deepLink: null
     };
 
     var ASSET_KIND_LABELS = {
@@ -380,7 +393,18 @@
           renderShortage(results[3]);
           fillAssetBoards(results[1]);
           loadAssets(id);
+          openDeepLinkedIbom(id);
         });
+    }
+
+    function openDeepLinkedIbom(projectId) {
+      var deep = state.deepLink;
+      if (!deep || deep.consumed) return;
+      if (deep.projectId !== projectId) return;
+      deep.consumed = true;
+      var board = findBoard(deep.boardId);
+      if (!board || board.has_ibom !== true) return;
+      openBoardIbom(deep.boardId, { silent: true });
     }
 
     /* ---------------------------------------------------------- 工程资料 */
@@ -667,23 +691,28 @@
     }
 
     /* ---------------------------------------------------------- iBOM 查看与上传 */
-    function openBoardIbom(boardId) {
+    function openBoardIbom(boardId, options) {
+      var silent = !!(options && options.silent);
       if (!boardId || state.selected === null || state.selected === undefined) return;
       if (state.ibomOpening) return;
       if (!window.LC_IBOM_VIEWER || typeof window.LC_IBOM_VIEWER.open !== 'function') {
-        LC.status.show({ kind: 'error', message: '2D iBOM 查看器脚本尚未就绪，请刷新页面后重试。' });
+        if (!silent) {
+          LC.status.show({ kind: 'error', message: '2D iBOM 查看器脚本尚未就绪，请刷新页面后重试。' });
+        }
         return;
       }
       var projectId = state.selected;
       var board = findBoard(boardId);
       state.ibomOpening = true;
-      LC.status.busy(true, '正在读取子板 iBOM 与实时库存…');
+      if (!silent) LC.status.busy(true, '正在读取子板 iBOM 与实时库存…');
       LC.rpc('boardIbomGet', { project_id: projectId, board_id: boardId })
         .then(function (data) {
           state.ibomOpening = false;
-          LC.status.busy(false);
+          if (!silent) LC.status.busy(false);
           if (!data || !data.has_ibom || !data.ibom) {
-            LC.status.show({ kind: 'empty', message: '该子板还没有可查看的 iBOM 数据。' });
+            if (!silent) {
+              LC.status.show({ kind: 'empty', message: '该子板还没有可查看的 iBOM 数据。' });
+            }
             return;
           }
           window.LC_IBOM_VIEWER.open({
@@ -694,7 +723,8 @@
         })
         .catch(function (error) {
           state.ibomOpening = false;
-          LC.status.busy(false);
+          if (!silent) LC.status.busy(false);
+          if (silent) return;
           LC.status.show({
             kind: 'error',
             code: error && error.code,
@@ -1589,8 +1619,17 @@
     /* -------------------------------------------------------------- 初始化 */
     loadList(true);
     loadPicks(true);
-    var initial = LC.parse.int(ctx.page && ctx.page.query
-      ? ctx.page.query.project_id : null, null);
+    var query = ctx.page && ctx.page.query ? ctx.page.query : null;
+    var initial = query ? positiveId(query.get('project_id')) : null;
+    var deepBoardId = query ? positiveId(query.get('board_id')) : null;
+    var deepIbom = !!(query && String(query.get('ibom') || '') === '1');
+    if (initial && deepBoardId && deepIbom) {
+      state.deepLink = {
+        projectId: initial,
+        boardId: deepBoardId,
+        consumed: false
+      };
+    }
     if (initial) openProject(initial);
   });
 })();

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lab_inventory_client/features/unified/models/catalog_query.dart';
+import 'package:lab_inventory_client/features/unified/models/inventory.dart';
 import 'package:lab_inventory_client/features/unified/models/labels.dart';
 import 'package:lab_inventory_client/services/lab_api_client.dart';
 import 'package:lab_inventory_client/models/lab_api_exception.dart';
@@ -512,6 +513,33 @@ void main() {
       expect(resolved.itemKey, 'lcsc:C9');
       expect(resolved.impliedLocationId, 4);
       expect(resolved.supplierQr, 'LABB:T3');
+    });
+
+    test('maps the V5 server scan kinds to the correct material labels', () {
+      final sn = ResolvedCode.fromJson('LAB-000043', <String, dynamic>{
+        'kind': 'sn',
+        'item_key': 'lcsc:C1',
+        'product_template_id': 43,
+      });
+      final lcsc = ResolvedCode.fromJson('C25804', <String, dynamic>{
+        'kind': 'lcsc',
+        'item_key': 'lcsc:C25804',
+      });
+      final jlc = ResolvedCode.fromJson('{on:SO1,pc:C25804}', <String, dynamic>{
+        'kind': 'jlc',
+        'item_key': 'lcsc:C25804',
+        'supplier_metadata': <String, dynamic>{'order_no': 'SO1'},
+      });
+
+      expect(sn.displayKind, '物料 SN');
+      expect(sn.isCatalog, isTrue);
+      expect(sn.canReceipt, isTrue);
+      expect(lcsc.displayKind, '器件编码');
+      expect(lcsc.isCatalog, isTrue);
+      expect(lcsc.canReceipt, isTrue);
+      expect(jlc.displayKind, '立创来料码');
+      expect(jlc.isSupplier, isTrue);
+      expect(jlc.canReceipt, isTrue);
     });
 
     test(

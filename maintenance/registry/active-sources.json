@@ -1,5 +1,5 @@
 {
-  "client": "maintenance/registry/source-client-1.5.1-38-20261218.json",
-  "server": "maintenance/registry/source-server-bag-guard-tz-20261218.json",
-  "eda": "maintenance/registry/source-eda-ibom-template-20261217.json"
+  "client": "maintenance/registry/source-client-v5-final-20261220.json",
+  "server": "maintenance/registry/source-server-v5-20261220.json",
+  "eda": "maintenance/registry/source-eda-v5-20261220.json"
 }

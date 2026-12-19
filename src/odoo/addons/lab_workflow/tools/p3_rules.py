@@ -79,7 +79,7 @@ ROLE_GROUP_XMLIDS = {
 ROLE_ORDER = ('lab_user', 'lab_operator', 'lab_manager')
 
 #: 作业类型（history 过滤/展示）
-OPERATION_TYPES = ('receipt', 'issue', 'return', 'adopt')
+OPERATION_TYPES = ('receipt', 'issue', 'return', 'adopt', 'void_receipt')
 
 #: /lab/scan 迁移参数
 SCAN_REDIRECT_PARAM = 'lab_workflow.scan_redirect'

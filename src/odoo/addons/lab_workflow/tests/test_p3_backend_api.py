@@ -569,6 +569,7 @@ class LabP3BackendTest(TransactionCase):
 
     def test_36_user_set_password_and_toggle_active(self):
         """改密与停用：manager 可做；不能停用自己；不能停用最后一个管理员。"""
+        new_password = 'test-NewPass26a'
         target = self.env['res.users'].with_context(no_reset_password=True).create({
             'name': 'p3_pw', 'login': 'p3_pw',
             'email': 'p3_pw@example.invalid',
@@ -577,15 +578,15 @@ class LabP3BackendTest(TransactionCase):
         })
         self._assert_code(CODE_FORBIDDEN,
                           self.common.with_user(self.operator).lab_admin_user_set_password,
-                          user_id=target.id, password='test-NewPass26a')
+                          user_id=target.id, password=new_password)
         changed = self.common.with_user(self.manager).lab_admin_user_set_password(
-            user_id=target.id, password='test-NewPass26a')
+            user_id=target.id, password=new_password)
         self.assertTrue(changed['changed'])
         # 新密码确实生效（Odoo 19 的 authenticate 签名是
         # (credential, user_agent_env)，返回 {'uid': ...} 而不是 int）
         target.invalidate_recordset()
         auth = self.env['res.users'].authenticate(
-            {'login': 'p3_pw', 'password': 'NewPass!2026', 'type': 'password'},
+            {'login': 'p3_pw', 'password': new_password, 'type': 'password'},
             {'interactive': False})
         self.assertEqual(auth['uid'], target.id)
 

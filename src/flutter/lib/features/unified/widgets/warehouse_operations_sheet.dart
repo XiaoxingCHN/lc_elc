@@ -6,7 +6,8 @@ import '../../../ui/glass/glass_tokens.dart';
 import '../models/inventory.dart';
 import '../unified_routes.dart';
 
-/// The six warehouse operations, as a sheet opened from the 器件库 app bar.
+/// The five non-duplicate warehouse operations, as a sheet opened from the
+/// 器件库 app bar. V5 moved 领料 to the unified scan + quick-issue flow.
 ///
 /// **Why this exists.** They used to be the whole of 库存管理 (`/stock/manage`),
 /// which was the fourth tray tab. The operator removed that tab
@@ -64,14 +65,6 @@ class WarehouseOperationsSheet extends StatelessWidget {
         route: UnifiedRoutes.pendingReceipt,
         enabled: allowed(permissions.canReceipt),
         disabledReason: '当前账号没有入库权限，请联系库存管理员。',
-      ),
-      _Operation(
-        title: '领料',
-        subtitle: '选袋、填写领用人',
-        icon: Icons.outbox_outlined,
-        route: UnifiedRoutes.issue,
-        enabled: allowed(permissions.canIssue),
-        disabledReason: '当前账号没有领料权限，请联系库存管理员。',
       ),
       _Operation(
         title: '货架拣货',
@@ -145,7 +138,7 @@ class WarehouseOperationsSheet extends StatelessWidget {
                 ),
               const SizedBox(height: 8),
               Text(
-                '入库与领料会改变真实库存；取消或失败不会产生任何库存变动。',
+                '入库与归还会改变真实库存；取消或失败不会产生任何库存变动。',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),

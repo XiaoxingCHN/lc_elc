@@ -287,8 +287,8 @@ export function loginGate(what) {
   return el('div', { class: 'panel' }, [
     el('h2', {}, '需要连接实验室库存'),
     state.sessionError ? errorBox(state.sessionError) : null,
-    el('p', {}, '要使用' + what + '，请先在「连接设置」填入 EDA 密钥并保存。插件不需要安装其他程序。'),
-    el('button', { class: 'btn primary', type: 'button', onclick: () => nav('settings') }, '打开连接设置'),
+    el('p', {}, '要使用' + what + '，请先在「连接与诊断」填入 EDA 密钥并保存。插件不需要安装其他程序。'),
+    el('button', { class: 'btn primary', type: 'button', onclick: () => nav('settings') }, '打开连接与诊断'),
   ]);
 }
 
@@ -335,8 +335,8 @@ export function radioField(labelText, name, options, current, onChange) {
     el('span', {}, labelText),
     el('div', { class: 'row', style: 'gap:16px;align-items:center' }, options.map((option) =>
       el('label', {
-        class: 'row',
-        style: 'gap:6px;flex-direction:row;align-items:center;color:var(--text);font-size:13px',
+        class: 'check',
+        style: 'color:var(--text);font-size:13px',
       }, [
         el('input', {
           type: 'radio',

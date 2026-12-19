@@ -377,6 +377,164 @@
     </template>
 
     <!-- ==================================================================
+         V5 归还（/lab/return）：领用记录 + 按原领用行归还
+         与旧 /lab/issues 页面同一套交互，旧地址 303 到这里并保留查询串。
+         ================================================================== -->
+    <template id="workflow_issue_return" name="V5 归还">
+        <t t-call="lab_team_web.workflow_page">
+
+            <form class="lc-toolbar lc-issue-filter" data-lc-form="issues-filter">
+                <div class="lc-field lc-issue-filter-q">
+                    <label class="lc-field-label" for="lc-issues-q">搜索</label>
+                    <input id="lc-issues-q" class="lc-input" type="search" name="query"
+                           data-lc-field="query" maxlength="64"
+                           t-att-value="lc_query.get('q') or ''"
+                           placeholder="袋码或项目"/>
+                </div>
+                <div class="lc-field">
+                    <label class="lc-field-label" for="lc-issues-scope">范围</label>
+                    <select id="lc-issues-scope" class="lc-input" name="outstanding_only"
+                            data-lc-field="outstanding_only">
+                        <option value="1"
+                                t-att-selected="(lc_query.get('outstanding_only') or '1') != '0'">只看未归还</option>
+                        <option value="0"
+                                t-att-selected="(lc_query.get('outstanding_only') or '1') == '0'">全部领用记录</option>
+                    </select>
+                </div>
+                <button class="lc-btn lc-btn-primary" type="submit"
+                        data-lc-action="search">查询</button>
+                <span class="lc-toolbar-spacer"></span>
+                <button class="lc-btn lc-btn-outline" type="button"
+                        data-lc-action="reload">刷新</button>
+            </form>
+
+            <p class="lc-hint" data-lc-own-note="" hidden="hidden">
+                当前账号不是库存管理员：列表只显示我自己的领用记录（由系统按权限过滤）。
+            </p>
+
+            <section class="lc-panel">
+                <div class="lc-panel-head">
+                    <h2 class="lc-section-title">领用记录</h2>
+                    <span class="lc-toolbar-note">可归还量＝原领用未还数量；物理库存另算，不混用</span>
+                </div>
+                <div class="lc-panel-body">
+                    <div class="lc-loading" data-lc-loading="issues" hidden="hidden">加载中…</div>
+                    <p class="lc-empty" data-lc-empty="issues" hidden="hidden">
+                        没有符合条件的领用记录。
+                    </p>
+                    <div class="lc-table-wrap">
+                        <table class="lc-table" data-lc-table="issues">
+                            <thead>
+                                <tr>
+                                    <th scope="col">日期</th>
+                                    <th scope="col">袋码</th>
+                                    <th scope="col">器件</th>
+                                    <th scope="col">库位</th>
+                                    <th scope="col">领用</th>
+                                    <th scope="col">已还</th>
+                                    <th scope="col">可归还</th>
+                                    <th scope="col">领用人</th>
+                                    <th scope="col">项目</th>
+                                    <th scope="col">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody data-lc-rows="issues"></tbody>
+                        </table>
+                    </div>
+                    <div class="lc-actions">
+                        <button class="lc-btn lc-btn-outline" type="button"
+                                data-lc-action="more" hidden="hidden">加载更多</button>
+                    </div>
+                    <p class="lc-hint">
+                        本页不提供修改或删除领用记录的入口：历史流水必须可追溯，纠正请做归还。
+                        需要核对历史动作请到 <a t-att-href="lc_entry_urls['history']">作业流水</a>。
+                    </p>
+                </div>
+            </section>
+
+            <!-- 归还面板：可归还量 与 物理库存 分开展示 -->
+            <section class="lc-panel" data-lc-panel="return" hidden="hidden">
+                <div class="lc-panel-head">
+                    <h2 class="lc-section-title">归还（关联原领用行）</h2>
+                    <button class="lc-btn lc-btn-ghost" type="button"
+                            data-lc-action="return-close">收起</button>
+                </div>
+                <div class="lc-panel-body">
+                    <div class="lc-issue-metrics">
+                        <div class="lc-issue-metric" data-tone="ok">
+                            <span class="lc-issue-metric-label">可归还（原领用未还）</span>
+                            <strong class="lc-issue-metric-value" data-lc-metric="outstanding">—</strong>
+                            <span class="lc-hint">本次还能归还的上限</span>
+                        </div>
+                        <div class="lc-issue-metric">
+                            <span class="lc-issue-metric-label">袋当前物理库存</span>
+                            <strong class="lc-issue-metric-value" data-lc-metric="stock">—</strong>
+                            <span class="lc-hint" data-lc-metric="stock-detail">
+                                在库 / 可用 / 已预留
+                            </span>
+                        </div>
+                    </div>
+                    <dl class="lc-kv" data-lc-summary="return"></dl>
+                    <form class="lc-issue-return-form" data-lc-form="return" novalidate="novalidate">
+                        <div class="lc-form-grid">
+                            <div class="lc-field">
+                                <label class="lc-field-label" for="lc-return-qty">归还数量</label>
+                                <input id="lc-return-qty" class="lc-input" type="number" name="quantity"
+                                       data-lc-field="quantity" min="0" step="any"
+                                       inputmode="decimal"/>
+                                <p class="lc-hint">
+                                    上限＝可归还量；超过未还数量会被系统拒绝并回滚。
+                                </p>
+                            </div>
+                        </div>
+                        <div class="lc-actions">
+                            <button class="lc-btn lc-btn-primary" type="submit"
+                                    data-lc-action="submit-return">提交归还</button>
+                            <button class="lc-btn lc-btn-outline" type="button"
+                                    data-lc-action="return-full">全量归还</button>
+                        </div>
+                    </form>
+                    <p class="lc-hint">
+                        归还只能关联原来那一笔领用（本页自动带上，不需要抄编号）；
+                        他人的领用记录只有库存管理员能代为归还，系统同样会校验。
+                        只有袋码时请改用 <a t-att-href="lc_entry_urls['scan']">统一扫码</a> 页的快捷归还。
+                    </p>
+                </div>
+            </section>
+
+            <!-- 未决锁（S2-1）：只有"同一份内容"可重发；解除需用户核对后显式确认 -->
+            <section class="lc-panel" data-lc-panel="unknown" hidden="hidden">
+                <div class="lc-panel-head">
+                    <h2 class="lc-section-title">上一次归还是否入账未知</h2>
+                </div>
+                <div class="lc-panel-body">
+                    <p class="lc-lead">
+                        网络中断、超时或服务器 5xx 时，本次归还是否入账不确定。请不要改动数量，
+                        先二选一：
+                    </p>
+                    <p class="lc-hint" data-lc-unknown-detail="">
+                        重试会用<strong>完全相同</strong>的领用行与数量，并复用同一个请求号（防重复入账）；
+                        系统若已处理会返回「已处理过（未重复入账）」，不会重复归还。
+                    </p>
+                    <p class="lc-hint" data-lc-pending-info=""></p>
+                    <div class="lc-actions">
+                        <button class="lc-btn lc-btn-primary" type="button"
+                                data-lc-action="retry-unknown">用同一请求重试（同一份内容）</button>
+                        <button class="lc-btn lc-btn-outline" type="button"
+                                data-lc-action="verify-absent">已核对流水：上次未入账，允许重新提交</button>
+                        <button class="lc-btn lc-btn-outline" type="button"
+                                data-lc-action="verify-present">已核对流水：上次已入账，不再重发</button>
+                    </div>
+                    <p class="lc-hint">
+                        未决期间本页会锁定归还表单与所有「归还」按钮：改数量或换领用行都不会发出新请求。
+                    </p>
+                </div>
+            </section>
+
+        </t>
+    </template>
+
+    <!-- ==================================================================
          作业流水（/lab/history）：只读，按类型/日期/操作人/领用人/器件/袋筛选
          ================================================================== -->
     <template id="workflow_issue_history" name="P3 作业流水">

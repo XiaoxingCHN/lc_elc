@@ -106,6 +106,9 @@ WORKFLOW_ENDPOINTS = {
     # 会话 / 引导
     'session': '/api/team/session',
     'bootstrap': '/lab/api/inventory/bootstrap',
+    # V5 工作台只读聚合 + 实物袋管理员作废
+    'workbenchSummary': '/lab/api/workbench/summary',
+    'bagVoid': '/lab/api/inventory/bag_void',
     'locations': '/lab/api/inventory/locations',
     'locationCreate': '/lab/api/inventory/location_create',
     # 库位改/停用、映射、成员：契约见 backend-contract.md（后端任务提供）
@@ -206,15 +209,17 @@ WORKFLOW_ENDPOINTS = {
 #: 页面 id -> (中文标题, 站内路径)。路径用于导航与页内链接，路由注册在
 #: controllers/workflow_pages.py（两处必须同时改，见 tests）。
 WORKFLOW_PAGES = {
+    'workbench': ('工作台', '/lab/workbench'),
     'receipts': ('采购入库', '/lab/receipts'),
     'scan': ('扫码', '/scan'),
+    'return': ('归还', '/lab/return'),
     'bags': ('实物袋', '/lab/bags'),
     'labels': ('标签', '/lab/labels'),
     'issue_new': ('领用', '/lab/issues/new'),
     'issues': ('领用记录', '/lab/issues'),
     'projects': ('项目管理中心', '/lab/projects'),
     'requisitions_mine': ('我的用料单', '/lab/my-requisitions'),
-    'requisitions': ('用料单处理', '/lab/requisitions'),
+    'requisitions': ('用料单', '/lab/requisitions'),
     'locations': ('库位', '/lab/locations'),
     'mappings': ('类别映射', '/lab/location-mappings'),
     'history': ('作业流水', '/lab/history'),
@@ -223,23 +228,62 @@ WORKFLOW_PAGES = {
     'account': ('我的账号', '/account'),
 }
 
-#: 导航：(页面 id, 权限位, 是否未登录也显示)。顺序即显示顺序。
-WORKFLOW_NAV = (
-    ('lab', 'can_catalog', False),
-    ('receipts', 'can_receipt', False),
-    ('issue_new', 'can_issue', False),
-    ('issues', 'can_lab', False),
-    ('projects', 'can_lab', False),
-    ('requisitions_mine', 'can_lab', False),
-    ('requisitions', 'is_manager', False),
-    ('bags', 'can_lab', False),
-    ('locations', 'can_lab', False),
-    ('labels', 'can_manage_labels', False),
-    ('history', 'can_lab', False),
-    ('materials', 'can_catalog', False),
-    ('settings', 'can_manage_members', False),
-    ('account', None, True),
+#: V5 五域顶级导航（固定顺序）。domain -> (标题, 子项：(页面 id 或 'lab', 权限位)）。
+#: 'lab' 不在 WORKFLOW_PAGES 里（仓库页由 pages.py 提供），单独登记标题与路径。
+#: 不渲染空域：某域下所有子项都无权限时整个域不出现。
+WORKFLOW_DOMAINS = (
+    ('workbench', '工作台', ()),
+    ('projects', '项目与备料', (
+        ('projects', 'can_lab'),
+        ('requisitions', 'can_lab'),
+    )),
+    ('operations', '作业', (
+        ('receipts', 'can_receipt'),
+        ('return', 'can_lab'),
+    )),
+    ('inventory', '库存与追溯', (
+        ('lab', 'can_catalog'),
+        ('bags', 'can_lab'),
+        ('locations', 'can_lab'),
+        ('history', 'can_lab'),
+    )),
+    ('admin', '管理', (
+        ('settings', 'can_manage_members'),
+    )),
 )
+
+#: 兼容旧测试/调用方的只读别名；运行时唯一导航定义仍是 WORKFLOW_DOMAINS。
+WORKFLOW_NAV = WORKFLOW_DOMAINS
+
+#: 五域导航里对个别页面使用的显示标题（页面自身标题保持不变）。
+WORKFLOW_NAV_TITLES = {
+    'lab': '器件与库存',
+    'requisitions': '用料单',
+    'settings': '管理设置',
+}
+
+#: 页面 id -> 所属顶级域（用于决定顶级域高亮）。
+WORKFLOW_DOMAIN_OF = {
+    'workbench': 'workbench',
+    'projects': 'projects',
+    'requisitions': 'projects',
+    'requisitions_mine': 'projects',
+    'receipts': 'operations',
+    'return': 'operations',
+    'issues': 'operations',
+    'issue_new': 'operations',
+    'lab': 'inventory',
+    'materials': 'inventory',
+    'bags': 'inventory',
+    'bag': 'inventory',
+    'labels': 'inventory',
+    'locations': 'inventory',
+    'history': 'inventory',
+    'settings': 'admin',
+    'mappings': 'admin',
+    'account': None,
+    'scan': None,
+}
 
 #: 权限不足时的页面文案（render_denied 通过 reason 取值）。
 WORKFLOW_DENIED_TEXT = {
@@ -490,33 +534,60 @@ def workflow_urls(base):
 
 
 def workflow_nav(base, perms, active='', anonymous=False):
-    """站点导航。无权限的入口不渲染（不是渲染后报错）。"""
+    """V5 五域导航：无权限的域/子项不渲染（不是渲染后报错）。
+
+    返回 [{id, title, href, active, children: [{id, title, href, active}]}]。
+    顶级域按 WORKFLOW_DOMAINS 的固定顺序输出；没有可见子项的域整个隐藏。
+    """
     if anonymous:
         return [{
             'id': 'login',
             'title': '登录',
             'href': login_url(base, (base + '/lab') if base else '/lab'),
             'active': False,
+            'children': [],
         }]
+    active_domain = WORKFLOW_DOMAIN_OF.get(active)
     items = []
-    if perms.get('can_catalog') or perms.get('can_lab'):
+    for domain_id, domain_title, children_spec in WORKFLOW_DOMAINS:
+        if domain_id == 'workbench':
+            if not (perms.get('can_catalog') or perms.get('can_lab')):
+                continue
+            items.append({
+                'id': 'workbench',
+                'title': domain_title,
+                'href': base + WORKFLOW_PAGES['workbench'][1],
+                'active': active_domain == 'workbench',
+                'children': [],
+            })
+            continue
+        children = []
+        for page_id, perm in children_spec:
+            if perm and not perms.get(perm):
+                continue
+            if page_id == 'lab':
+                path = '/lab'
+                title = WORKFLOW_NAV_TITLES.get('lab', '器件与库存')
+            elif page_id in WORKFLOW_PAGES:
+                title, path = WORKFLOW_PAGES[page_id]
+                title = WORKFLOW_NAV_TITLES.get(page_id, title)
+            else:
+                continue
+            children.append({
+                'id': page_id,
+                'title': title,
+                'href': base + path,
+                'active': active == page_id,
+            })
+        if not children:
+            continue
         items.append({
-            'id': 'overview',
-            'title': '库存概览',
-            'href': base + '/lab/overview',
-            'active': active == 'overview',
+            'id': domain_id,
+            'title': domain_title,
+            'href': children[0]['href'],
+            'active': active_domain == domain_id,
+            'children': children,
         })
-    if perms.get('can_catalog'):
-        items.append({'id': 'lab', 'title': '仓库',
-                      'href': base + '/lab', 'active': active == 'lab'})
-    for page_id, perm, _always in WORKFLOW_NAV:
-        if page_id not in WORKFLOW_PAGES:
-            continue
-        if perm and not perms.get(perm):
-            continue
-        title, path = WORKFLOW_PAGES[page_id]
-        items.append({'id': page_id, 'title': title,
-                      'href': base + path, 'active': active == page_id})
     return items
 
 
@@ -621,7 +692,7 @@ def shell_context(page_title='', extra=None, base=None, active_page=''):
         'lc_workflow_config_json': json.dumps(
             workflow_config(base, workflow_perms, active_page, '', anonymous),
             ensure_ascii=True, sort_keys=True, separators=(',', ':')),
-        'lc_version': '19.0.1.4.2',
+        'lc_version': '19.0.1.5.0',
         # 静态资源版本：内容哈希，文件一变 URL 就变，无需用户手动清缓存
         'lc_css_v': asset_version('static/src/css/team.css'),
         'lc_js_v': asset_version('static/src/js/team.js'),
@@ -667,7 +738,8 @@ def workflow_context(page_id, title, description='', domain='', query=None,
         # 与域级 CSS 同样按内容哈希；文件不存在时为 '0'，不输出标签。
         'lc_domain_js_v': asset_version('static/src/js/workflow_%s.js' % domain)
         if domain else '0',
-        'lc_page_js_v': asset_version('static/src/js/pages/%s.js' % page_id),
+        'lc_page_js_v': asset_version(
+            'static/src/js/pages/%s.js' % page_id),
         'lc_workflow_limits': WORKFLOW_LIMITS,
     })
     if extra:
@@ -712,9 +784,9 @@ def site_entries(base, anonymous, perms):
 
     if perms.get('can_catalog') or perms.get('can_lab'):
         entries.insert(0, {
-            'title': '库存概览',
-            'href': urls['overview'],
-            'desc': '先看当前库存、仓位分布与有库存器件，再进入器件库筛选。',
+            'title': '工作台',
+            'href': urls['workbench'],
+            'desc': '先看当前角色要处理的任务与统一扫码入口，再进入对应页面。',
             'state': 'available',
         })
 

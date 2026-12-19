@@ -3,7 +3,6 @@ import {
   isActive,
   nav,
   render,
-  savePendingPick,
   savePendingRequisition,
   state,
 } from './state.js';
@@ -18,7 +17,6 @@ import {
   fmtQty,
   loginGate,
   pendingLockBanner,
-  radioField,
   section,
   selectBox,
   shortKey,
@@ -54,23 +52,10 @@ import {
   textToBase64,
 } from '../shared/assets.js';
 import {
-  PICK_OUTCOME,
-  classifyPickError,
-  classifyPickResponse,
-  directionLabel,
-  freezePickAttempt,
-  modeLabel,
-  pickLines,
-  pickNotice,
-  pickOrderExpiresAt,
-  pickOrderNumber,
-  pickOrderState,
-  pickRequestParams,
-  pickToast,
-  shortageNumbers,
-  uncoveredRows,
-  uncoveredSummaryText,
-} from '../shared/picks.js';
+  BOM_BUCKET,
+  BOM_BUCKET_LABEL,
+  classifyBomBuckets,
+} from '../shared/bom.js';
 
 function boardIdOf(board) {
   if (!board || typeof board !== 'object') return '';
@@ -82,25 +67,6 @@ function boardLabel(board) {
   const name = (board && (board.name || board.code)) || ('子板 #' + id);
   const code = board && board.code && board.name ? '（' + board.code + '）' : '';
   return name + code;
-}
-
-function pendingPickBanner(pending) {
-  const attempt = (pending && pending.attempt) || {};
-  return pendingLockBanner({
-    title: '有一张拣货单结果未知',
-    description: '服务器没有返回明确的拣货结果：这次请求可能已生成，也可能没有。本页不会显示已生成，也不会自动重发。',
-    meta:
-      '项目 #' + (attempt.project_id || '—') +
-      ' · ' + directionLabel(attempt.direction) +
-      ' / ' + modeLabel(attempt.mode) +
-      ' · 请求号 ' + shortKey(pending.requestKey),
-    requestKey: pending.requestKey,
-    copyOkMessage: '已复制请求号',
-    confirmTitle: '放弃未决拣货单？',
-    confirmBody: '请先在「我的拣货单」或请求记账里按请求号核对。只有确认它没有生成，才能放弃；放弃后再次生成会使用新的请求号。',
-    onRetry: () => retryPick(),
-    onDiscard: () => discardPendingPick(),
-  });
 }
 
 function pendingRequisitionBanner(pending) {
@@ -126,11 +92,6 @@ function stampNow() {
     now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) +
     '-' + pad(now.getHours()) + pad(now.getMinutes())
   );
-}
-
-function assetsBoardOf(m) {
-  const boards = m.boards || [];
-  return boards.find((board) => String(boardIdOf(board)) === String(m.assetsBoardId)) || null;
 }
 
 function renderAssetsPanel(m) {
@@ -171,7 +132,7 @@ function renderAssetsPanel(m) {
       ? '当前 PCB「' + (pcb.name || pcb.uuid) + '」匹配子板「' + boardLabel(matched) + '」。'
       : '当前 PCB「' + (pcb.name || pcb.uuid) + '」在服务器项目里还没有子板，可勾选「没有匹配时建立子板」。';
   } else if (boards.length) {
-    hint = '当前没有选中的 PCB；BOM / 坐标 / PDF 需要先在「原理图库存」选中板卡。';
+    hint = '当前没有选中的 PCB；BOM / 坐标 / PDF 需要先在「原理图/BOM 体检」选中板卡。';
   }
 
   const createBoard = el('input', {
@@ -183,14 +144,14 @@ function renderAssetsPanel(m) {
   });
 
   const panel = el('section', { class: 'panel' }, [
-    el('h2', {}, '同步工程资料'),
+    el('h2', {}, '工程资料归档（可选）'),
     el('p', { class: 'muted' },
       '把当前工程的整工程备份、PCB BOM、位号坐标和 PCB PDF 备份到服务器项目。只做资料归档：不改变库存，不生成领用单，也不替代实物发料。'),
     el('div', { class: 'grid-2 mt-3' }, [
       field('资料归属子板（可选）', boardSelect, hint),
       field(
         '没有匹配时建立子板',
-        el('label', { class: 'row', style: 'gap:6px;flex-direction:row;align-items:center' }, [createBoard, '按当前 PCB 名称建立子板']),
+        el('label', { class: 'check' }, [createBoard, '按当前 PCB 名称建立子板']),
         '仅在 EDA 板卡在服务器项目里找不到同名子板时使用',
       ),
     ]),
@@ -320,9 +281,9 @@ function renderIbomPanel(m) {
   });
 
   const canSync = Boolean(m.projectId) && Boolean(m.ibomBoardId) && !m.ibomSyncing;
-  let boardHint = '先在下方选择已有项目，再选择该项目下已有的子板；插件绝不自动新建子板。';
+  let boardHint = '先在上方「项目与子板绑定」选择已有项目，再选择该项目下已有的子板；插件绝不自动新建子板。';
   if (m.projectId && !boards.length) {
-    boardHint = '当前项目还没有子板，请先在项目页建立子板后再同步 PCB 板图。';
+    boardHint = '当前项目还没有子板，请先在网页端项目页建立子板后再同步 PCB 板图。';
   } else if (m.projectId && m.ibomBoardId) {
     const selectedBoard = boards.find((b) => String(boardIdOf(b)) === String(m.ibomBoardId));
     boardHint = '将上传板图到已有子板「' + boardLabel(selectedBoard || { id: m.ibomBoardId }) + '」。';
@@ -346,7 +307,7 @@ function renderIbomPanel(m) {
       ),
     ]),
     el('div', { class: 'mt-2' }, [
-      el('label', { class: 'row', style: 'gap:6px;flex-direction:row;align-items:center' }, [
+      el('label', { class: 'check' }, [
         importBomCheck,
         '若该子板暂无已确认 BOM，同步板图时顺带导入 BOM（含 C 编号器件）',
       ]),
@@ -652,7 +613,7 @@ async function syncAssets(scope) {
           kind: 'bom_csv',
           status: 'skip',
           name: 'PCB BOM / 坐标 / PDF',
-          message: '当前没有选中的 PCB；请到「原理图库存」选择板卡后再同步。',
+          message: '当前没有选中的 PCB；请到「原理图/BOM 体检」选择板卡后再同步。',
         });
       } else {
         const pcbUuid = pcb.uuid;
@@ -759,185 +720,141 @@ async function uploadAsset(m, input, items) {
   }
 }
 
-function renderPickPanel(m, borrowers) {
-  const projects = m.projects || [];
-  const projectSelect = selectBox(
-    { class: 'grow', 'aria-label': '拣货项目', onChange: (value) => { onMaterialsProjectChange(value); } },
-    [
-      el('option', { value: '' }, projects.length ? '请选择项目（必选）' : '暂无可选项目'),
-      ...projects.map((project) =>
-        el(
-          'option',
-          {
-            value: String(project.id),
-            selected: String(m.projectId) === String(project.id),
-          },
-          project.name || ('项目 #' + project.id),
-        ),
-      ),
-    ],
-  );
+function pickStateLabel(value) {
+  const labels = {
+    reserved: '已预占',
+    picking: '拣货中',
+    partial: '部分拣货',
+    picked: '已拣货',
+    expired: '已过期',
+    cancelled: '已取消',
+  };
+  return labels[value] || value || '—';
+}
 
-  const boardSelect = selectBox(
-    { class: 'grow', 'aria-label': '子板', onChange: (value) => { m.pickBoardId = value; } },
-    [
-      el('option', { value: '' }, m.boardsLoading ? '子板读取中…' : '项目级 / 不指定'),
-      ...(m.boards || []).map((board) =>
-        el(
-          'option',
-          {
-            value: String(boardIdOf(board)),
-            selected: String(m.pickBoardId) === String(boardIdOf(board)),
-          },
-          boardLabel(board),
-        ),
-      ),
-    ],
-  );
-
-  const borrowerSelect = selectBox(
-    { class: 'grow', 'aria-label': '拣货领用人', onChange: (value) => { m.pickBorrowerId = value; } },
-    [
-      el('option', { value: '' }, '本人（按提交账号记录）'),
-      ...(borrowers || []).map((borrower) =>
-        el(
-          'option',
-          {
-            value: String(borrower.id),
-            selected: String(m.pickBorrowerId) === String(borrower.id),
-          },
-          (borrower.name || borrower.login || String(borrower.id)) + (borrower.is_self ? '（本人）' : ''),
-        ),
-      ),
-    ],
-  );
-
-  let boardHint = '先选择项目，再读取子板。';
-  if (m.boardsLoading) boardHint = '正在读取子板…';
-  else if (m.boardsError) boardHint = '子板读取失败，可按项目级继续。' + ' ' + ((m.boardsError && m.boardsError.message) || '');
-  else if (m.projectId && m.boardsProjectId === String(m.projectId)) {
-    boardHint = (m.boards || []).length
-      ? '不选子板时按项目级 BOM 计算。'
-      : '该项目没有子板，将按项目级 BOM 拣货。';
-  }
-
-  const generateButton = el('button', {
-    class: 'btn primary',
-    type: 'button',
-    disabled: !m.projectId || m.pickSubmitting || Boolean(m.pickPending),
-    onclick: () => openPickDispatch(),
-  }, m.pickPending ? '先处理未决拣货单' : m.pickSubmitting ? '生成中…' : '生成拣货单');
-
+function renderPickProgressPanel(m) {
+  const orders = (Array.isArray(m.pickOrders) ? m.pickOrders : [])
+    .filter((order) => !m.projectId || String(order.project_id) === String(m.projectId));
   const panel = el('section', { class: 'panel' }, [
-    el('h2', {}, '拣货方向（生成拣货单）'),
-    el('p', { class: 'muted' },
-      '按项目 BOM 的差额生成软预占拣货单；整项目出库会对未被库存覆盖的缺口另建缺料单。只生成单据，不扣库存；到货架扫码确认后才出库。'),
-    el('div', { class: 'grid-2 mt-3' }, [
-      field('项目（必选）', projectSelect, '与下方「提交用料单」共用同一项目选择'),
-      field('子板（可选）', boardSelect, boardHint),
-      radioField('领取方向', 'pick-direction', [
-        { value: 'refill', label: '需求补领' },
-        { value: 'whole', label: '整项目出库' },
-      ], m.pickDirection, (value) => {
-        m.pickDirection = value;
-        render();
-      }),
-      radioField('领取方式', 'pick-mode', [
-        { value: 'bag', label: '按袋' },
-        { value: 'exact', label: '按实际数量' },
-      ], m.pickMode, (value) => {
-        m.pickMode = value;
-        render();
-      }),
-      field('领用人（可选）', borrowerSelect, '复用账号可见人员；不填按提交账号记录'),
+    el('div', { class: 'row', style: 'justify-content:space-between;align-items:center' }, [
+      el('h2', { style: 'margin:0' }, '拣货进度（只读）'),
+      el('button', {
+        class: 'btn',
+        type: 'button',
+        disabled: m.pickOrdersLoading,
+        onclick: () => loadPickOrders(true),
+      }, m.pickOrdersLoading ? '读取中…' : '刷新拣货单'),
     ]),
-    el('div', { class: 'row mt-3' }, [generateButton]),
-    el('p', { class: 'muted mt-2' },
-      '本面板不会写库存，也不替代实发；到货架扫码确认后才过账。下方「提交用料单」保留为回退入口。'),
+    el('p', { class: 'muted' },
+      '查看当前账号可见的拣货单、预占数量与状态。V5 的 EDA 插件不生成、取消或确认拣货单；实际发料请到网页端或 Flutter 客户端办理。'),
   ]);
 
-  if (m.boardsError) {
+  if (m.pickOrdersError) {
     panel.appendChild(
-      el('div', { class: 'mt-2' }, errorBox(m.boardsError, {
-        retry: () => loadProjectBoards(m.projectId),
-        retryLabel: '重试读取子板',
+      el('div', { class: 'mt-2' }, errorBox(m.pickOrdersError, {
+        retry: () => loadPickOrders(true),
+        retryLabel: '重试读取拣货单',
       })),
     );
   }
-  if (m.pickError) panel.appendChild(el('div', { class: 'mt-2' }, errorBox(m.pickError)));
 
-  return panel;
-}
-
-function pickResultSection(m) {
-  const response = m.pickResult || {};
-  const number = pickOrderNumber(response);
-  const lines = pickLines(response);
-  const uncovered = uncoveredRows(response);
-  const shortages = shortageNumbers(response);
-  const children = [
-    el('dl', { class: 'kv' }, [
-      el('dt', {}, '拣货单'), el('dd', {}, number || '—（本轮没有可预占的袋）'),
-      el('dt', {}, '状态'), el('dd', {}, pickOrderState(response) || '—'),
-      el('dt', {}, '过期时间'), el('dd', {}, fmtDate(pickOrderExpiresAt(response)) || '—'),
-      el('dt', {}, '方向'), el('dd', {}, directionLabel(response.direction || (m.pickAttempt && m.pickAttempt.direction) || m.pickDirection)),
-      el('dt', {}, '方式'), el('dd', {}, modeLabel(response.mode || (m.pickAttempt && m.pickAttempt.mode) || m.pickMode)),
-    ]),
-  ];
-  if (lines.length) {
-    children.push(
-      table(
-        [
-          { label: '袋追溯码' },
-          { label: '名称' },
-          { label: '库位' },
-          { label: '预占数量', num: true },
-          { label: '状态' },
-        ],
-        lines.map((line) => [
-          el('span', { class: 'mono' }, line.trace_code || ('#' + line.bag_id)),
-          line.name || '—',
-          line.location_path || line.location_code || '—',
-          fmtQty(line.quantity),
-          line.state || '—',
-        ]),
-      ),
+  if (m.pickOrdersLoading && !orders.length) {
+    panel.appendChild(el('div', { class: 'empty mt-3' }, '正在读取拣货单…'));
+  } else if (!orders.length) {
+    panel.appendChild(
+      el('div', { class: 'empty mt-3' },
+        m.projectId
+          ? '当前项目还没有拣货单。可在网页端生成拣货单后回来查看进度。'
+          : '暂无拣货单。在上方选择项目后可查看该项目的拣货进度。'),
     );
   } else {
-    children.push(el('p', { class: 'muted' }, '本轮没有可预占的实物袋。'));
-  }
-  children.push(el('h3', {}, '未覆盖缺口'));
-  children.push(el('p', { class: 'muted' }, uncoveredSummaryText(uncovered)));
-  if (uncovered.length) {
-    children.push(
+    panel.appendChild(
       table(
         [
-          { label: '子板' },
-          { label: '物料' },
-          { label: '需求', num: true },
-          { label: '已占', num: true },
-          { label: '缺口', num: true },
+          { label: '拣货单' },
+          { label: '项目 / 子板' },
+          { label: '状态' },
+          { label: '行数', num: true },
+          { label: '过期时间' },
+          { label: '操作' },
         ],
-        uncovered.map((row) => [
-          row.board_name || '项目级',
-          (row.name || row.item_key || '—') + (row.item_key && row.name ? ' · ' + row.item_key : ''),
-          fmtQty(row.required_quantity),
-          fmtQty(row.issued_quantity),
-          fmtQty(row.shortage_quantity),
-        ]),
+        orders.slice(0, 8).map((order) => {
+          const id = String(order.pick_order_id || '');
+          const loadingDetail = m.pickDetailLoading && String(m.pickDetailId) === id;
+          const tone = order.state === 'picked' ? 'ok'
+            : order.state === 'cancelled' || order.state === 'expired' ? 'weak' : 'warn';
+          return [
+            el('span', { class: 'mono' }, order.name || ('#' + id)),
+            (order.project_name || ('项目 #' + order.project_id)) + (order.board_name ? ' / ' + order.board_name : ''),
+            el('span', { class: 'chip ' + tone }, pickStateLabel(order.state)),
+            fmtQty(order.line_count !== undefined ? order.line_count : (order.lines ? order.lines.length : 0)),
+            fmtDate(order.expires_at) || '—',
+            el('button', {
+              class: 'btn small',
+              type: 'button',
+              disabled: loadingDetail,
+              onclick: () => openPickDetail(id),
+            }, loadingDetail ? '读取中…' : '查看明细'),
+          ];
+        }),
       ),
     );
+    if (orders.length > 8) {
+      panel.appendChild(el('p', { class: 'muted mt-2' }, '仅显示最近 8 张；完整历史请到网页端查看。'));
+    }
   }
-  children.push(el('h3', {}, '本轮缺料单'));
-  children.push(
-    shortages.length
-      ? el('p', {}, '缺料单：' + shortages.join('、'))
-      : el('p', { class: 'muted' }, '本轮没有生成缺料单。'),
-  );
-  children.push(
-    el('p', { class: 'muted mt-2' }, '拣货单只是软预占。请到货架按袋扫码确认，确认后才会实际出库。'),
-  );
-  return section('拣货结果', children);
+
+  if (m.pickDetailError) {
+    panel.appendChild(
+      el('div', { class: 'mt-3' }, errorBox(m.pickDetailError, {
+        retry: () => openPickDetail(m.pickDetailId),
+        retryLabel: '重试查看明细',
+      })),
+    );
+  }
+  if (m.pickDetail) {
+    const detail = m.pickDetail.pick_order && typeof m.pickDetail.pick_order === 'object'
+      ? m.pickDetail.pick_order
+      : m.pickDetail;
+    const lines = Array.isArray(detail.lines) ? detail.lines : [];
+    panel.appendChild(el('h3', {}, '拣货单明细'));
+    panel.appendChild(
+      el('dl', { class: 'kv' }, [
+        el('dt', {}, '拣货单'), el('dd', { class: 'mono' }, detail.name || ('#' + (detail.pick_order_id || '—'))),
+        el('dt', {}, '项目 / 子板'), el('dd', {}, (detail.project_name || ('项目 #' + (detail.project_id || '—'))) + (detail.board_name ? ' / ' + detail.board_name : '')),
+        el('dt', {}, '状态'), el('dd', {}, pickStateLabel(detail.state)),
+        el('dt', {}, '过期时间'), el('dd', {}, fmtDate(detail.expires_at) || '—'),
+      ]),
+    );
+    if (lines.length) {
+      panel.appendChild(
+        table(
+          [
+            { label: '袋追溯码' },
+            { label: '名称' },
+            { label: '库位' },
+            { label: '预占数量', num: true },
+            { label: '状态' },
+          ],
+          lines.map((line) => [
+            el('span', { class: 'mono' }, line.trace_code || ('#' + line.bag_id)),
+            line.name || '—',
+            line.location_code || line.location_path || '—',
+            fmtQty(line.quantity),
+            pickStateLabel(line.state),
+          ]),
+        ),
+      );
+    } else {
+      panel.appendChild(el('p', { class: 'muted' }, '该拣货单没有明细行。'));
+    }
+    panel.appendChild(
+      el('p', { class: 'muted mt-2' },
+        '这里只读查看预占进度；到货架扫码确认和实际领用请到网页端或 Flutter 客户端办理。'),
+    );
+  }
+
+  return panel;
 }
 
 function onMaterialsProjectChange(value) {
@@ -951,7 +868,12 @@ function onMaterialsProjectChange(value) {
   m.boards = [];
   m.boardsProjectId = '';
   m.boardsError = null;
-  m.pickBoardId = '';
+  m.pickOrders = [];
+  m.pickOrdersLoadedFor = '';
+  m.pickOrdersError = null;
+  m.pickDetail = null;
+  m.pickDetailId = '';
+  m.pickDetailError = null;
   m.assetsBoardId = '';
   m.assetsExisting = [];
   m.assetsResult = null;
@@ -961,13 +883,6 @@ function onMaterialsProjectChange(value) {
   m.ibomStatus = null;
   m.ibomError = null;
   m.ibomProgress = null;
-  if (!m.pickPending) {
-    m.pickAttempt = null;
-    m.pickResult = null;
-    m.pickOutcome = null;
-    m.pickNotice = null;
-    m.pickError = null;
-  }
   render();
   if (id) void loadProjectBoards(id);
 }
@@ -991,9 +906,6 @@ async function loadProjectBoards(projectId) {
     if (String(m.projectId) !== id) return;
     const list = data && Array.isArray(data.boards) ? data.boards : [];
     m.boards = list.filter(Boolean);
-    if (m.pickBoardId && !m.boards.some((board) => String(boardIdOf(board)) === String(m.pickBoardId))) {
-      m.pickBoardId = '';
-    }
     if (m.ibomBoardId && !m.boards.some((board) => String(boardIdOf(board)) === String(m.ibomBoardId))) {
       m.ibomBoardId = '';
       m.ibomStatus = null;
@@ -1009,138 +921,48 @@ async function loadProjectBoards(projectId) {
   }
 }
 
-function applyPickOutcome(materials, outcome, options = {}) {
-  materials.pickOutcome = outcome;
-  materials.pickNotice = pickNotice(outcome, options);
-  if (outcome !== PICK_OUTCOME.SUCCESS) materials.pickResult = null;
-}
-
-async function openPickDispatch() {
+async function loadPickOrders(force = false) {
   const m = state.materials;
-  if (m.pickPending) {
-    toast('有一张拣货单结果未知。请先用「原样重试」以同一请求号重发，或核对后放弃。', 'warn', 8000);
-    return;
-  }
-  if (m.pickSubmitting) return;
-  if (!m.projectId) {
-    toast('请先选择项目。', 'error');
-    return;
-  }
-  let attempt;
-  try {
-    attempt = freezePickAttempt({
-      project_id: Number(m.projectId),
-      board_id: m.pickBoardId ? Number(m.pickBoardId) : null,
-      direction: m.pickDirection,
-      mode: m.pickMode,
-      borrower_id: m.pickBorrowerId ? Number(m.pickBorrowerId) : null,
-      source_ref: state.bom.scan ? materialSourceRef() : '',
-      note: '',
-    });
-  } catch (error) {
-    m.pickError = error;
-    render();
-    toast(String(error.message || error), 'error', 6000);
-    return;
-  }
-  m.pickAttempt = attempt;
-  m.pickError = null;
-  m.pickResult = null;
-  m.pickOutcome = null;
-  m.pickNotice = null;
-  await submitPick(attempt);
-}
-
-async function submitPick(attempt) {
-  const m = state.materials;
-  let submitted;
-  try {
-    submitted = beginSubmit(attempt.draft);
-  } catch (error) {
-    m.pickError = error;
-    toast(error.message, 'warn');
-    render();
-    return;
-  }
-  attempt.draft = submitted;
-  m.pickAttempt = attempt;
-  m.pickSubmitting = true;
-  m.pickError = null;
-  m.pickOutcome = null;
-  m.pickNotice = null;
+  if (m.pickOrdersLoading) return;
+  const scope = String(m.projectId || '');
+  if (!force && m.pickOrdersLoadedFor === scope) return;
+  m.pickOrdersLoadedFor = scope;
+  m.pickOrdersLoading = true;
+  m.pickOrdersError = null;
   render();
   try {
-    const response = await call('picks.dispatch', pickRequestParams(attempt), 120000);
-    const outcome = classifyPickResponse(response);
-    m.pickSubmitting = false;
-    if (outcome === PICK_OUTCOME.SUCCESS) {
-      savePendingPick(null);
-      attempt.draft = markSuccess(submitted, response);
-      m.pickResult = response;
-      const number = pickOrderNumber(response);
-      applyPickOutcome(m, PICK_OUTCOME.SUCCESS, {
-        number,
-        count: pickLines(response).length,
-        uncoveredCount: uncoveredRows(response).length,
-        shortageCount: shortageNumbers(response).length,
-        replayed: Boolean(response && response.replayed),
-      });
-      const done = pickToast(PICK_OUTCOME.SUCCESS, { number });
-      toast(done.text, done.tone);
-      render();
-      return;
-    }
-    attempt.draft = markFailure(submitted, { code: 'TIMEOUT_AMBIGUOUS', mayHaveBeenSent: true });
-    savePendingPick({ requestKey: attempt.draft.key, attempt });
-    applyPickOutcome(m, PICK_OUTCOME.UNKNOWN);
-    const unknown = pickToast(PICK_OUTCOME.UNKNOWN);
-    toast(unknown.text, unknown.tone, 6000);
-    render();
+    const data = await call('picks.list', { limit: 50 });
+    m.pickOrders = data && Array.isArray(data.pick_orders) ? data.pick_orders : [];
   } catch (error) {
-    const outcome = classifyPickError(error);
-    attempt.draft = markFailure(submitted, error);
-    m.pickSubmitting = false;
-    m.pickError = error;
-    if (outcome === PICK_OUTCOME.UNKNOWN) {
-      savePendingPick({ requestKey: attempt.draft.key, attempt });
-    } else {
-      savePendingPick(null);
-    }
-    applyPickOutcome(m, outcome);
-    const failed = pickToast(outcome);
-    toast(failed.text + ' ' + String(error.message || error.code || error), failed.tone, 6000);
+    m.pickOrdersError = error;
+  } finally {
+    m.pickOrdersLoading = false;
     render();
   }
 }
 
-async function retryPick() {
+async function openPickDetail(pickOrderId) {
   const m = state.materials;
-  if (m.pickSubmitting) return;
-  const pending = m.pickPending;
-  const attempt = m.pickAttempt || (pending && pending.attempt) || null;
-  if (!attempt) {
-    toast('没有可重试的拣货记录。请重新选择项目后生成。', 'error');
-    return;
-  }
-  m.pickAttempt = attempt;
-  await submitPick(attempt);
-}
-
-function discardPendingPick() {
-  if (!state.materials.pickPending) return;
-  savePendingPick(null);
-  state.materials.pickAttempt = null;
-  state.materials.pickResult = null;
-  state.materials.pickOutcome = null;
-  state.materials.pickNotice = null;
-  state.materials.pickError = null;
-  toast('已放弃未决拣货单。请先核对确实没有生成，再重新生成。', 'warn', 8000);
+  const id = String(pickOrderId || '');
+  if (!id || m.pickDetailLoading) return;
+  m.pickDetailId = id;
+  m.pickDetailLoading = true;
+  m.pickDetailError = null;
+  m.pickDetail = null;
   render();
+  try {
+    m.pickDetail = await call('picks.detail', { pick_order_id: Number(id) });
+  } catch (error) {
+    m.pickDetailError = error;
+  } finally {
+    m.pickDetailLoading = false;
+    render();
+  }
 }
 
 export function renderMaterials(view) {
   if (!isActive()) {
-    view.appendChild(loginGate('项目用料'));
+    view.appendChild(loginGate('项目与备料'));
     return;
   }
   const m = state.materials;
@@ -1150,102 +972,12 @@ export function renderMaterials(view) {
 
   view.appendChild(
     el('section', { class: 'panel' }, [
-      el('h2', {}, '项目用料'),
-      el('p', { class: 'muted' }, '在嘉立创 EDA 里选项目和套数，把当前读取并确认的 BOM 提交为一张用料单。提交只生成单据，不扣库存、不占料、不替代；实际发料仍由仓管按 Odoo 实物袋办理。'),
+      el('h2', {}, '项目与备料'),
+      el('p', { class: 'muted' }, '设计期助手：项目/子板绑定、BOM 四桶与替代提示、iBOM 同步、项目用料申请与只读进度。V5 的 EDA 插件不在本面板直接领用、入库、归还或写库存；这些操作请在网页端或 Flutter 客户端办理。'),
     ]),
   );
 
   if (m.pending) view.appendChild(pendingRequisitionBanner(m.pending));
-  if (m.pickPending) view.appendChild(pendingPickBanner(m.pickPending));
-
-  if (!bom.scan) {
-    view.appendChild(
-      el('section', { class: 'panel' }, [
-        el('h2', {}, '先读取 BOM'),
-        el('p', { class: 'muted' }, '还没有读取当前工程 BOM。请先到「原理图库存」选择范围并「读取并对比」，确认无误后再回到这里提交用料单。'),
-        el('button', { class: 'btn primary', type: 'button', onclick: () => nav('bom') }, '去读取 BOM'),
-      ]),
-    );
-  } else {
-    const skipped = built.skipped;
-    const noCode = Array.isArray(bom.unmappedGroups) ? bom.unmappedGroups.length : 0;
-    const skippedTotal = skipped.length + noCode;
-    const summaryPanel = el('section', { class: 'panel' }, [
-      el('div', { class: 'grid-3' }, [
-        stat('可提交行', fmtQty(built.rows.length)),
-        stat('需求（单套）', fmtQty(built.rows.reduce((sum, row) => sum + (Number(row.qty_per_set) || 0), 0))),
-        stat('未提交行', fmtQty(skippedTotal)),
-      ]),
-      el('p', { class: 'muted mt-2' },
-        '来源：' + defaultSourceRef(bom.scan) + '（' + (bom.scan.source === 'bom' ? '工程 BOM 导出' : '原理图读取') + '）' +
-        (bom.scannedAt ? ' · 读取时间 ' + fmtDate(bom.scannedAt) : '')),
-    ]);
-    if (skippedTotal) {
-      summaryPanel.appendChild(
-        el('div', { class: 'notice warn mt-2' },
-          '有 ' + skippedTotal + ' 行没有可提交的物料身份（无 C 编号、未选档案或用量为 0），已跳过，不会提交。请在「原理图库存」核对后再提交。'),
-      );
-    }
-    view.appendChild(summaryPanel);
-
-    if (built.rows.length) {
-      view.appendChild(
-        section('将提交的 BOM 行（单套用量）', [
-          table(
-            [
-              { label: 'C 编号' },
-              { label: '名称' },
-              { label: '单套用量', num: true },
-              { label: '位号' },
-            ],
-            built.rows.map((row) => [
-              el('span', { class: 'mono' }, row.catalog_code || row.item_key.replace('lcsc:', '')),
-              row.name || '—',
-              fmtQty(row.qty_per_set),
-              row.designators || '—',
-            ]),
-          ),
-        ]),
-      );
-    }
-  }
-
-  view.appendChild(renderPickPanel(m, borrowers));
-  if (m.pickNotice) {
-    view.appendChild(
-      el('div', { class: 'notice ' + m.pickNotice.tone + ' mt-3' }, [
-        el('strong', {}, m.pickNotice.title + '：'),
-        m.pickNotice.text,
-      ]),
-    );
-  }
-  if (m.pickOutcome === PICK_OUTCOME.UNKNOWN && m.pickAttempt && !m.pickPending) {
-    view.appendChild(
-      el('div', { class: 'mt-2' }, [
-        el('p', { class: 'muted' }, '本次请求号：' + shortKey(m.pickAttempt.draft.key) + '（原样重试会复用同一请求号）'),
-        el('div', { class: 'row' }, [
-          el('button', { class: 'btn primary', type: 'button', disabled: m.pickSubmitting, onclick: () => retryPick() }, m.pickSubmitting ? '重试中…' : '原样重试（同一请求号）'),
-          el('button', { class: 'btn', type: 'button', onclick: () => copyText(m.pickAttempt.draft.key, '已复制请求号') }, '复制请求号'),
-        ]),
-      ]),
-    );
-  }
-  if (m.pickOutcome === PICK_OUTCOME.SUCCESS && m.pickResult) {
-    view.appendChild(pickResultSection(m));
-  }
-
-  view.appendChild(renderAssetsPanel(m));
-  if (m.assetsNotice) {
-    view.appendChild(
-      el('div', { class: 'notice ' + m.assetsNotice.tone + ' mt-3' }, [
-        el('strong', {}, m.assetsNotice.title + '：'),
-        m.assetsNotice.text,
-      ]),
-    );
-  }
-  if (m.assetsResult) view.appendChild(assetsResultSection(m.assetsResult));
-
-  view.appendChild(renderIbomPanel(m));
 
   const projects = m.projects || [];
   const projectSelect = selectBox(
@@ -1265,11 +997,168 @@ export function renderMaterials(view) {
   const projectNameInput = el('input', {
     type: 'text',
     value: m.projectName,
-    placeholder: '选中项目时忽略；没有项目时填新项目名称',
+    placeholder: '没有合适项目时填新项目名称',
   });
   projectNameInput.addEventListener('input', () => {
     m.projectName = projectNameInput.value;
   });
+
+  const selectedProject = projects.find((project) => String(project.id) === String(m.projectId)) || null;
+  const bindingPanel = el('section', { class: 'panel' }, [
+    el('div', { class: 'row', style: 'justify-content:space-between;align-items:center' }, [
+      el('h2', { style: 'margin:0' }, '项目与子板绑定'),
+      el('span', { class: 'chip ' + (selectedProject ? 'ok' : 'weak') }, selectedProject ? '已绑定项目' : '未选择项目'),
+    ]),
+    el('p', { class: 'muted' }, '用料单、iBOM 同步与工程资料归档都以此处选中的项目与子板为准；项目只列出当前账号有权限的记录。'),
+    el('div', { class: 'grid-2 mt-3' }, [
+      field('项目', projectSelect, '只显示当前账号有权限的项目'),
+      field('或新建项目名称', projectNameInput, '没有合适项目时填写；选中项目后此项忽略'),
+    ]),
+    el('div', { class: 'row mt-3', style: 'flex-wrap:wrap' }, [
+      el('button', { class: 'btn', type: 'button', disabled: m.projectsLoading, onclick: () => loadProjects() }, m.projectsLoading ? '刷新中…' : '刷新项目'),
+      el('button', { class: 'btn', type: 'button', onclick: () => createProjectFromName() }, '建立项目'),
+      el('button', { class: 'btn', type: 'button', onclick: () => nav('bom') }, '去原理图/BOM 体检'),
+    ]),
+  ]);
+  if (m.projectsError) {
+    bindingPanel.appendChild(el('div', { class: 'mt-2' }, errorBox(m.projectsError, { retry: () => loadProjects() })));
+  }
+  if (m.projectId) {
+    bindingPanel.appendChild(el('h3', { class: 'mt-3' }, '当前项目子板'));
+    if (m.boardsLoading) {
+      bindingPanel.appendChild(el('p', { class: 'muted' }, '正在读取子板…'));
+    } else if (m.boardsError) {
+      bindingPanel.appendChild(errorBox(m.boardsError, { retry: () => loadProjectBoards(m.projectId) }));
+    } else if (!(m.boards || []).length) {
+      bindingPanel.appendChild(el('p', { class: 'muted' }, '该项目还没有子板。请先在网页端项目页建立子板，插件不会自动建板。'));
+    } else {
+      bindingPanel.appendChild(
+        el('div', { class: 'chips' }, (m.boards || []).map((board) =>
+          el('span', { class: 'chip' }, boardLabel(board) + (Number(board.multiplier) > 1 ? ' ×' + board.multiplier : '')),
+        )),
+      );
+    }
+  } else {
+    bindingPanel.appendChild(el('p', { class: 'muted mt-3' }, '请先选择已有项目，或填写名称后点击「建立项目」。未绑定项目时仍可读取 BOM 并以新项目名称提交用料单。'));
+  }
+  view.appendChild(bindingPanel);
+
+  const bucketsPanel = el('section', { class: 'panel' }, [
+    el('div', { class: 'row', style: 'justify-content:space-between;align-items:center' }, [
+      el('h2', { style: 'margin:0' }, 'BOM 四桶与替代提示'),
+      el('button', { class: 'btn', type: 'button', onclick: () => nav('bom') }, '打开原理图/BOM 体检'),
+    ]),
+    el('p', { class: 'muted' }, '按当前工程 BOM 与实验室实时库存汇总 充足 / 替代满足 / 缺料 / 需另购；逐行位号、库位、候选替代料与「标记需另购」在「原理图/BOM 体检」中操作。'),
+  ]);
+  if (!bom.scan) {
+    bucketsPanel.appendChild(el('div', { class: 'empty mt-3' }, '还没有读取当前工程 BOM。先到「原理图/BOM 体检」选择范围并读取，再回来提交用料单。'));
+    bucketsPanel.appendChild(el('div', { class: 'row mt-3' }, [
+      el('button', { class: 'btn primary', type: 'button', onclick: () => nav('bom') }, '去读取 BOM'),
+    ]));
+  } else {
+    const bucketed = classifyBomBuckets(bom.rows || [], bom.unmappedGroups || [], {
+      selfSuppliedKeys: bom.selfSuppliedKeys,
+    });
+    const bc = bucketed.bucketCounts;
+    const noCode = Array.isArray(bom.unmappedGroups) ? bom.unmappedGroups.length : 0;
+    const skippedTotal = built.skipped.length + noCode;
+    bucketsPanel.appendChild(el('div', { class: 'bom-bucket-chips mt-3' }, [
+      el('span', { class: 'chip ok' }, '充足 ' + fmtQty(bc.stocked)),
+      el('span', { class: 'chip ok' }, '替代满足 ' + fmtQty(bc.alternate_satisfied)),
+      el('span', { class: 'chip danger' }, '缺料 ' + fmtQty(bc.shortage)),
+      el('span', { class: 'chip warn' }, '需另购 ' + fmtQty(bc.self_supplied)),
+    ]));
+    bucketsPanel.appendChild(el('div', { class: 'grid-3 mt-3' }, [
+      stat('可提交行', fmtQty(built.rows.length)),
+      stat('需求（单套）', fmtQty(built.rows.reduce((sum, row) => sum + (Number(row.qty_per_set) || 0), 0))),
+      stat('未提交行', fmtQty(skippedTotal)),
+    ]));
+    bucketsPanel.appendChild(el('p', { class: 'muted mt-2' },
+      '来源：' + defaultSourceRef(bom.scan) + '（' + (bom.scan.source === 'bom' ? '工程 BOM 导出' : '原理图读取') + '）' +
+      (bom.scannedAt ? ' · 读取时间 ' + fmtDate(bom.scannedAt) : '')));
+    if (skippedTotal) {
+      bucketsPanel.appendChild(
+        el('div', { class: 'notice warn mt-2' },
+          '有 ' + skippedTotal + ' 行没有可提交的物料身份（无 C 编号、未选档案或用量为 0），已跳过，不会提交。可在「原理图/BOM 体检」核对或标记需另购。'),
+      );
+    }
+    const attention = (bucketed.rows || []).filter((row) => row.bucket !== BOM_BUCKET.STOCKED)
+      .concat((bucketed.unmappedGroups || []).filter((group) => group.bucket !== BOM_BUCKET.STOCKED)
+        .map((group) => Object.assign({ unmappedGroup: true }, group)));
+    if (attention.length) {
+      bucketsPanel.appendChild(el('h3', { class: 'mt-3' }, '需要关注的行（' + attention.length + '）'));
+      bucketsPanel.appendChild(table(
+        [
+          { label: '分桶' },
+          { label: 'C 编号 / 值' },
+          { label: '名称 / 封装' },
+          { label: '需求', num: true },
+          { label: '可用', num: true },
+          { label: '缺口', num: true },
+          { label: '替代提示' },
+        ],
+        attention.slice(0, 40).map((row) => {
+          const chipCls = row.bucket === BOM_BUCKET.SELF_SUPPLIED || row.bucket === BOM_BUCKET.ALTERNATE_SATISFIED ? 'warn' : 'danger';
+          const chip = el('span', { class: 'chip ' + chipCls }, BOM_BUCKET_LABEL[row.bucket] || row.bucket);
+          if (row.unmappedGroup) {
+            const candidate = row.substitute || (Array.isArray(row.candidates) ? row.candidates[0] : null);
+            const alt = candidate ? (candidate.sn || candidate.item_key || '—') : '—';
+            return [
+              chip,
+              el('span', { class: 'mono' }, row.value || row.query || '—'),
+              row.footprint || '—',
+              fmtQty(row.quantity),
+              '—',
+              '—',
+              alt === '—' ? '—' : el('span', { class: 'mono' }, alt),
+            ];
+          }
+          const eqTop = row.substitute
+            ? (row.substitute.sn || row.substitute.item_key)
+            : (row.equivalents && Array.isArray(row.equivalents.candidates) && row.equivalents.candidates[0]
+              ? (row.equivalents.candidates[0].sn || row.equivalents.candidates[0].item_key)
+              : '');
+          const altText = row.alternateUsed && row.alternateUsed.code ? row.alternateUsed.code : eqTop;
+          return [
+            chip,
+            el('span', { class: 'mono' }, row.code || String(row.itemKey || '').replace(/^lcsc:/, '') || '—'),
+            [row.name, row.package].filter(Boolean).join(' · ') || '—',
+            fmtQty(row.need),
+            row.available === null || row.available === undefined ? '未知' : fmtQty(row.available),
+            row.gap === null || row.gap === undefined ? '未知' : fmtQty(row.gap),
+            altText ? el('span', { class: 'mono' }, String(altText).replace(/^lcsc:/, '')) : '—',
+          ];
+        }),
+      ));
+      if (attention.length > 40) {
+        bucketsPanel.appendChild(el('p', { class: 'muted mt-2' }, '仅显示前 40 行；完整清单请到「原理图/BOM 体检」查看。'));
+      }
+    } else if ((bom.rows || []).length || (bom.unmappedGroups || []).length) {
+      bucketsPanel.appendChild(el('div', { class: 'notice ok mt-3' }, '本次 BOM 全部为充足库存。'));
+    }
+  }
+  view.appendChild(bucketsPanel);
+
+  if (built.rows.length) {
+    view.appendChild(
+      section('将提交的 BOM 行（单套用量）', [
+        table(
+          [
+            { label: 'C 编号' },
+            { label: '名称' },
+            { label: '单套用量', num: true },
+            { label: '位号' },
+          ],
+          built.rows.map((row) => [
+            el('span', { class: 'mono' }, row.catalog_code || row.item_key.replace('lcsc:', '')),
+            row.name || '—',
+            fmtQty(row.qty_per_set),
+            row.designators || '—',
+          ]),
+        ),
+      ]),
+    );
+  }
 
   const setsInput = el('input', { type: 'number', min: '1', step: '1', value: m.sets, 'aria-label': '计划套数' });
   setsInput.addEventListener('input', () => {
@@ -1301,16 +1190,9 @@ export function renderMaterials(view) {
   );
 
   const form = el('section', { class: 'panel' }, [
-    el('div', { class: 'row', style: 'justify-content:space-between' }, [
-      el('h2', { style: 'margin:0' }, '提交用料单'),
-      el('div', { class: 'row' }, [
-        el('button', { class: 'btn', type: 'button', disabled: m.projectsLoading, onclick: () => loadProjects() }, m.projectsLoading ? '刷新中…' : '刷新项目'),
-        el('button', { class: 'btn', type: 'button', onclick: () => createProjectFromName() }, '建立项目'),
-      ]),
-    ]),
+    el('h2', {}, '提交用料单'),
     el('div', { class: 'grid-2 mt-3' }, [
-      field('项目', projectSelect, '只显示当前账号有权限的项目'),
-      field('或新建项目名称', projectNameInput, '没有合适项目时填写；选中项目后此项忽略'),
+      field('目标项目', el('span', {}, selectedProject ? selectedProject.name : (String(m.projectName || '').trim() || '未选择项目（请在上方绑定或新建项目）')), '在页面顶部「项目与子板绑定」选择或新建'),
       field('计划套数', setsInput, '用料需求 = 单套用量 × 套数'),
       field('来源标识', sourceRefInput, '记录 EDA 来源；默认按本次读取范围生成'),
       field('领用人（可选）', borrowerSelect, '普通下单默认本人；代领需服务端权限'),
@@ -1366,6 +1248,19 @@ export function renderMaterials(view) {
     );
   }
 
+  view.appendChild(renderPickProgressPanel(m));
+  view.appendChild(renderIbomPanel(m));
+  view.appendChild(renderAssetsPanel(m));
+  if (m.assetsNotice) {
+    view.appendChild(
+      el('div', { class: 'notice ' + m.assetsNotice.tone + ' mt-3' }, [
+        el('strong', {}, m.assetsNotice.title + '：'),
+        m.assetsNotice.text,
+      ]),
+    );
+  }
+  if (m.assetsResult) view.appendChild(assetsResultSection(m.assetsResult));
+
   if (isActive() && !m.projectsLoaded && !m.projectsLoading && !m.projectsError) void loadProjects();
   if (isActive() && m.projectId && !m.boardsLoading && m.boardsProjectId !== String(m.projectId)) {
     void loadProjectBoards(m.projectId);
@@ -1376,6 +1271,9 @@ export function renderMaterials(view) {
   }
   if (isActive() && !m.ibomPcbsLoaded && !m.ibomPcbsLoading) {
     void loadIbomPcbs();
+  }
+  if (isActive() && !m.pickOrdersLoading && m.pickOrdersLoadedFor !== String(m.projectId || '')) {
+    void loadPickOrders();
   }
 }
 
@@ -1449,7 +1347,7 @@ async function openRequisitionSubmit() {
   if (m.submitting) return;
   const built = buildRequisitionRows(state.bom.rows || []);
   if (!built.rows.length) {
-    toast('没有可提交的 BOM 行，请先在「原理图库存」读取并对比。', 'error');
+    toast('没有可提交的 BOM 行，请先在「原理图/BOM 体检」读取并对比。', 'error');
     return;
   }
   const projectId = m.projectId ? Number(m.projectId) : null;

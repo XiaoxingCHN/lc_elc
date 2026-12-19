@@ -1939,8 +1939,41 @@
     }
   }
 
+  // ------------------------------------------------------------------ 账号菜单
+  function initAccountMenu() {
+    var trigger = $('[data-lc-action="account-toggle"]');
+    var menu = $('[data-lc-account-menu]');
+    if (!trigger || !menu) return;
+
+    function setOpen(open) {
+      setHidden(menu, !open);
+      trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    trigger.addEventListener('click', function (event) {
+      event.preventDefault();
+      var isOpen = trigger.getAttribute('aria-expanded') === 'true';
+      setOpen(!isOpen);
+    });
+
+    document.addEventListener('click', function (event) {
+      if (trigger.getAttribute('aria-expanded') !== 'true') return;
+      var target = event.target;
+      if (menu.contains(target) || trigger.contains(target)) return;
+      setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape') return;
+      if (trigger.getAttribute('aria-expanded') !== 'true') return;
+      event.preventDefault();
+      setOpen(false);
+      if (trigger.focus) trigger.focus();
+    });
+  }
+
   // ------------------------------------------------------------------ 导航抽屉
-  /* 窄屏（≤1023px）把桌面左侧栏换成可开合抽屉（断点与 team.css 的 .lc-shell 一致）。
+  /* 窄屏（≤1100px）把桌面左侧栏换成可开合抽屉（断点与 team.css 的 .lc-shell 一致）。
    * 契约：默认关闭（visibility:hidden，链接不进 Tab 序列）；Escape / 遮罩 / 点链接
    * / 视口变宽 都关闭；打开时焦点进第一个链接，关闭时还回菜单按钮。
    * 宽屏不参与：按钮 display:none，nav 就是左侧栏里的纵向列表。
@@ -1956,7 +1989,7 @@
     /* 无障碍契约：窄屏关闭时侧栏加 inert + aria-hidden，链接不进 Tab 序列与无障碍树
      * （只靠 translateX 移到屏外不够）；打开时把背景（顶栏与正文）设为 inert，
      * 焦点只能在抽屉内，Esc/遮罩关闭后还回菜单按钮；视口变宽恢复为普通侧栏。 */
-    var narrowQuery = window.matchMedia ? window.matchMedia('(max-width: 1023px)') : null;
+    var narrowQuery = window.matchMedia ? window.matchMedia('(max-width: 1100px)') : null;
     /* 背景 = 抽屉之外所有可交互区域：正文、"跳到主要内容"、页脚、账号区（退出/登录）、
      * 品牌链接，以及顶栏菜单按钮（抽屉盖在顶栏之上，它已被遮罩覆盖，不能再被读屏
      * 找到或 Tab 到；关闭时先解除 inert 再把焦点还给它）。逐个 inert 而不是把整个
@@ -2083,7 +2116,7 @@
       if (link && isOpen()) close(false);
     });
     if (window.matchMedia) {
-      var mq = window.matchMedia('(max-width: 1023px)');
+      var mq = window.matchMedia('(max-width: 1100px)');
       var onChange = function (event) {
         if (!event.matches) close(false);
         syncDrawer();
@@ -2102,6 +2135,7 @@
       main.setAttribute('tabindex', '-1');
     }
     initImageFallbacks();
+    initAccountMenu();
     initNavDrawer();
     initLogin();
     // 退出刻意不接管：表单是原生 POST + CSRF 隐藏域（模板 t-att-action 已带基址），

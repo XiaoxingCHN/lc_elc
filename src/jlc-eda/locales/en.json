@@ -1,7 +1,7 @@
 {
   "labInventoryMenu": "Lab Inventory",
-  "showInventoryPanel": "Catalog & Stock",
-  "bomCompare": "Schematic Stock",
-  "openSettings": "Connection & Account",
+  "showInventoryPanel": "Parts & Stock",
+  "bomCompare": "Projects & Materials",
+  "openSettings": "Connection & Diagnostics",
   "showDebugLog": "Diagnostics"
 }

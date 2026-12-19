@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """网页库存概览 + 检索两阶段分页 + 粘性搜索栏契约（纯文本，不依赖 Odoo）。"""
+import ast
 import json
 import re
 import unittest
@@ -12,6 +13,8 @@ PAGES = (MODULE / 'controllers' / 'pages.py').read_text(encoding='utf-8')
 COMMON = (MODULE / 'controllers' / 'common.py').read_text(encoding='utf-8')
 PATHS = (MODULE / 'tools' / 'paths.py').read_text(encoding='utf-8')
 XML = (MODULE / 'views' / 'pages.xml').read_text(encoding='utf-8')
+INVENTORY_XML = (MODULE / 'views' / 'workflow_inventory.xml').read_text(encoding='utf-8')
+WORKBENCH_JS = (MODULE / 'static' / 'src' / 'js' / 'pages' / 'workbench.js').read_text(encoding='utf-8')
 JS = (MODULE / 'static' / 'src' / 'js' / 'team.js').read_text(encoding='utf-8')
 CSS = (MODULE / 'static' / 'src' / 'css' / 'team.css').read_text(encoding='utf-8')
 ROUTES = (ROOT / 'maintenance' / 'registry' / 'routes.json').read_text(encoding='utf-8')
@@ -76,19 +79,32 @@ class OverviewContractTest(unittest.TestCase):
                            if route.get('path') in ('/lab/overview', '/team/lab/overview')]
         self.assertGreaterEqual(len(overview_routes), 2)
 
-    def test_navigation_puts_overview_before_library(self):
-        nav = COMMON.split('def workflow_nav(', 1)[1].split('def workflow_config(', 1)[0]
-        self.assertLess(nav.index("'overview'"), nav.index("'lab'"))
-        self.assertIn('库存概览', nav)
+    def test_five_domain_navigation_keeps_workbench_first(self):
+        tree = ast.parse(COMMON)
+        domains = None
+        for node in tree.body:
+            if (isinstance(node, ast.Assign)
+                    and any(isinstance(t, ast.Name) and t.id == 'WORKFLOW_DOMAINS'
+                            for t in node.targets)):
+                domains = ast.literal_eval(node.value)
+                break
+        self.assertIsNotNone(domains)
+        self.assertEqual(
+            [domain[0] for domain in domains],
+            ['workbench', 'projects', 'operations', 'inventory', 'admin'])
+        self.assertEqual(
+            [domain[1] for domain in domains],
+            ['工作台', '项目与备料', '作业', '库存与追溯', '管理'])
 
-    def test_overview_reads_authoritative_catalog_and_stock_quant_totals(self):
+    def test_overview_redirects_to_workbench_summary(self):
         overview = PAGES.split('def overview(', 1)[1].split('def item(', 1)[0]
-        self.assertIn("request.env['lab.catalog.item'].search_unified(", overview)
-        self.assertIn('stock_only=True, limit=10', overview)
-        self.assertIn("lab_locations(", overview)
-        self.assertIn('with_stats=True', overview)
-        self.assertIn('math.fsum', overview)
-        self.assertIn('不同器件单位不同，数量合计仅作参考', XML)
+        self.assertIn("base + '/lab/workbench'", overview)
+        self.assertIn('request.httprequest.query_string', overview)
+        self.assertIn('return redirect(target, code=303)', overview)
+        self.assertNotIn('search_unified(', overview)
+        self.assertIn("LC.rpc('workbenchSummary'", WORKBENCH_JS)
+        self.assertIn('data-lc-wb="unavailable"', INVENTORY_XML)
+        self.assertIn('本页不会用估算数字代替', INVENTORY_XML)
 
     def test_overview_template_reuses_direct_image_with_proxy_fallback(self):
         page = XML.split('template id="page_overview"', 1)[1].split(

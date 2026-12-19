@@ -22,6 +22,84 @@
          * 无内联脚本 / onclick / style 里的 JS（CSP script-src 'self'）。
          ================================================================== -->
 
+    <!-- ============================= 工作台 ============================= -->
+    <template id="workflow_inventory_workbench" name="V5 工作台">
+        <t t-call="lab_team_web.workflow_page">
+            <div class="lc-wb" data-lc-workbench="root">
+                <section class="lc-wb-hero">
+                    <div class="lc-wb-hero-main">
+                        <h2 class="lc-wb-hero-title">今天要处理什么</h2>
+                        <p class="lc-hint">数据来自只读汇总；统计与待办均由系统按当前账号权限实时计算。</p>
+                        <p class="lc-hint lc-mono" data-lc-wb="as-of">—</p>
+                    </div>
+                    <div class="lc-wb-hero-actions">
+                        <a class="lc-btn lc-btn-primary lc-wb-scan" t-att-href="lc_entry_urls['scan']">
+                            统一扫码 · 查袋 / 快捷归还 / 快捷借出
+                        </a>
+                        <a class="lc-btn lc-btn-outline" t-att-href="lc_entry_urls['return']">按领用记录归还</a>
+                    </div>
+                </section>
+
+                <p class="lc-alert lc-alert-error" role="alert" data-lc-wb="unavailable" hidden="hidden">
+                    工作台数据暂时不可用：没有取到服务端汇总。本页不会用估算数字代替，请稍后重试或刷新。
+                </p>
+
+                <section class="lc-wb-stats" aria-label="关键统计" data-lc-wb="stats">
+                    <article class="lc-wb-stat">
+                        <span class="lc-wb-stat-label">器件种类</span>
+                        <strong class="lc-wb-stat-value" data-lc-wb-stat="product_templates">—</strong>
+                    </article>
+                    <article class="lc-wb-stat">
+                        <span class="lc-wb-stat-label">有库存器件</span>
+                        <strong class="lc-wb-stat-value" data-lc-wb-stat="stocked_templates">—</strong>
+                    </article>
+                    <article class="lc-wb-stat">
+                        <span class="lc-wb-stat-label">低库存</span>
+                        <strong class="lc-wb-stat-value" data-lc-wb-stat="low_stock_templates">—</strong>
+                    </article>
+                    <article class="lc-wb-stat">
+                        <span class="lc-wb-stat-label">库位</span>
+                        <strong class="lc-wb-stat-value" data-lc-wb-stat="locations">—</strong>
+                    </article>
+                    <article class="lc-wb-stat">
+                        <span class="lc-wb-stat-label">实物袋</span>
+                        <strong class="lc-wb-stat-value" data-lc-wb-stat="bags">—</strong>
+                    </article>
+                    <article class="lc-wb-stat">
+                        <span class="lc-wb-stat-label">在库数量</span>
+                        <strong class="lc-wb-stat-value" data-lc-wb-stat="on_hand_quantity">—</strong>
+                    </article>
+                </section>
+
+                <section class="lc-wb-todos" aria-label="我的待办">
+                    <div class="lc-wb-todos-head">
+                        <h2 class="lc-section-title">我的待办</h2>
+                        <button class="lc-btn lc-btn-outline" type="button"
+                                data-lc-wb-action="refresh">刷新</button>
+                    </div>
+                    <div class="lc-loading" data-lc-wb="loading" hidden="hidden">正在读取工作台…</div>
+                    <p class="lc-empty" data-lc-wb="empty" hidden="hidden">当前没有需要你处理的待办。</p>
+                    <div class="lc-wb-groups" data-lc-wb="groups"></div>
+                </section>
+
+                <section class="lc-panel lc-wb-admin" data-lc-wb-admin="1"
+                         t-if="lc_permissions.get('is_manager')">
+                    <div class="lc-panel-head">
+                        <h2 class="lc-section-title">管理</h2>
+                        <span class="lc-badge">仅管理员可见</span>
+                    </div>
+                    <div class="lc-panel-body">
+                        <div class="lc-actions">
+                            <a class="lc-btn lc-btn-outline" t-att-href="lc_entry_urls['settings']">成员与权限</a>
+                            <a class="lc-btn lc-btn-ghost" t-att-href="lc_entry_urls['settings'] + '?tab=mappings'">阈值与映射</a>
+                            <a class="lc-btn lc-btn-ghost" t-att-href="lc_entry_urls['settings'] + '#lc-admin-plugins'">插件与设备</a>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
     <!-- ============================= 库位 ============================= -->
     <template id="workflow_inventory_locations" name="P3 库位">
         <t t-call="lab_team_web.workflow_page">
@@ -257,6 +335,13 @@
     <template id="workflow_inventory_mappings" name="P3 类别映射">
         <t t-call="lab_team_web.workflow_page">
 
+            <nav class="lc-viewtabs lc-admin-tabs" aria-label="管理分区">
+                <a class="lc-viewtab" t-att-href="lc_entry_urls['settings'] + '#lc-admin-members'">成员与权限</a>
+                <a class="lc-viewtab is-active" t-att-href="lc_entry_urls['settings'] + '?tab=mappings'"
+                   aria-current="page">阈值与映射</a>
+                <a class="lc-viewtab" t-att-href="lc_entry_urls['settings'] + '#lc-admin-plugins'">插件与设备</a>
+            </nav>
+
             <!-- 未决提交（结果未知）恢复区：内容由 JS 按 LC.pendingAttempt 渲染 -->
             <div class="lc-alert lc-alert-error" role="alert"
                  data-lc-inv-locks="mappings" hidden="hidden">
@@ -413,6 +498,14 @@
     <template id="workflow_inventory_settings" name="P3 管理">
         <t t-call="lab_team_web.workflow_page">
 
+            <nav class="lc-viewtabs lc-admin-tabs" aria-label="管理分区">
+                <a class="lc-viewtab is-active" t-att-href="lc_entry_urls['settings'] + '#lc-admin-members'"
+                   aria-current="page">成员与权限</a>
+                <a class="lc-viewtab" t-att-href="lc_entry_urls['settings'] + '?tab=mappings'">阈值与映射</a>
+                <a class="lc-viewtab" t-att-href="lc_entry_urls['settings'] + '#lc-admin-plugins'">插件与设备</a>
+            </nav>
+            <p class="lc-hint" data-lc-admin-note="theme">界面主题：当前仅提供深色主题，暂无主题切换入口。</p>
+
             <!-- 未决提交（结果未知）恢复区：内容由 JS 按 LC.pendingAttempt 渲染 -->
             <div class="lc-alert lc-alert-error" role="alert"
                  data-lc-inv-locks="settings" hidden="hidden">
@@ -423,7 +516,7 @@
                 <ul class="lc-inv-lock-list" data-lc-rows="locks"></ul>
             </div>
 
-            <section class="lc-panel">
+            <section class="lc-panel" id="lc-admin-members">
                 <div class="lc-panel-head">
                     <h2 class="lc-section-title">成员库存角色</h2>
                     <span class="lc-badge" data-tone="warn">只改库存三组</span>
@@ -501,7 +594,7 @@
             </section>
 
             <!-- ================= 全局默认低库存阈值（Wave 3B） ================= -->
-            <section class="lc-panel" data-lc-inv-threshold-panel="1">
+            <section class="lc-panel" data-lc-inv-threshold-panel="1" id="lc-admin-thresholds">
                 <div class="lc-panel-head">
                     <h2 class="lc-section-title">全局默认低库存阈值</h2>
                     <span class="lc-badge">默认 = 0 · 仅管理员</span>
@@ -624,7 +717,7 @@
                 </div>
             </section>
 
-            <section class="lc-panel">
+            <section class="lc-panel" id="lc-admin-plugins">
                 <div class="lc-panel-head">
                     <h2 class="lc-section-title">EDA 插件密钥</h2>
                     <span class="lc-badge" data-tone="warn">明文只显示一次</span>
@@ -764,6 +857,12 @@
     <!-- ========================== 器件档案 ========================== -->
     <template id="workflow_inventory_materials" name="P3 器件档案">
         <t t-call="lab_team_web.workflow_page">
+
+            <nav class="lc-viewtabs" aria-label="器件与库存视图">
+                <a class="lc-viewtab" t-att-href="lc_entry_urls['lab']">库存视图</a>
+                <a class="lc-viewtab is-active" t-att-href="lc_entry_urls['lab'] + '?view=materials'"
+                   aria-current="page">资料视图</a>
+            </nav>
 
             <div class="lc-toolbar">
                 <form class="lc-inline" data-lc-form="material-search"

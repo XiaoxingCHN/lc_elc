@@ -254,18 +254,13 @@ body::before {
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 2px;
   padding: var(--space-1);
   background: var(--panel-2);
   border: 1px solid var(--glass-edge);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-lg);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), var(--shadow-soft);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.tabs::-webkit-scrollbar {
-  display: none;
 }
 
 .tab {
@@ -274,7 +269,12 @@ body::before {
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--muted);
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  min-height: 44px;
+  flex: 1 1 112px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 13px;
   font-weight: 550;
   letter-spacing: -0.01em;
@@ -293,6 +293,46 @@ body::before {
   background: var(--glass-strong);
   font-weight: 600;
   box-shadow: 0 1px 2px rgba(17, 24, 39, 0.1), 0 6px 18px rgba(17, 24, 39, 0.1);
+}
+
+.subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.subtab {
+  appearance: none;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  color: var(--muted);
+  padding: var(--space-2) var(--space-4);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 560;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: var(--shadow-soft);
+  transition: color 0.18s ease, background 0.22s ease, border-color 0.18s ease;
+}
+
+.subtab:hover {
+  color: var(--text);
+  border-color: var(--accent);
+  background: var(--tab-hover-bg);
+}
+
+.subtab.active {
+  color: var(--text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 650;
 }
 
 .view {
@@ -369,13 +409,13 @@ p {
 
 .grid-2 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: var(--space-3);
 }
 
 .grid-3 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   gap: var(--space-3);
 }
 
@@ -416,7 +456,7 @@ textarea {
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   padding: var(--space-2) var(--space-3);
-  min-height: 34px;
+  min-height: 44px;
   outline: none;
   box-shadow: var(--input-shadow);
   transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
@@ -437,18 +477,23 @@ textarea {
 
 input[type="checkbox"],
 input[type="radio"] {
+  width: 18px;
+  height: 18px;
   min-height: auto;
   padding: 0;
+  flex: 0 0 auto;
   box-shadow: none;
   accent-color: var(--accent);
 }
 
 .check {
+  min-height: 44px;
   flex-direction: row;
   align-items: center;
   gap: var(--space-2);
   color: var(--text);
-  padding-bottom: var(--space-2);
+  padding: var(--space-1) 0;
+  cursor: pointer;
 }
 
 .btn {
@@ -458,10 +503,13 @@ input[type="radio"] {
   color: var(--text);
   border-radius: var(--radius-pill);
   padding: var(--space-2) var(--space-4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 12.5px;
   font-weight: 560;
   cursor: pointer;
-  min-height: 34px;
+  min-height: 44px;
   white-space: nowrap;
   box-shadow: var(--btn-shadow);
   transition: transform 0.16s cubic-bezier(0.32, 0.72, 0, 1), box-shadow 0.2s ease, background 0.2s ease;
@@ -509,7 +557,7 @@ input[type="radio"] {
 
 .btn.small {
   padding: var(--space-1) var(--space-3);
-  min-height: 28px;
+  min-height: 44px;
   font-size: 12px;
 }
 
@@ -713,6 +761,10 @@ th.num {
   border-radius: var(--radius-pill);
   background: var(--panel);
   color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   font-size: 12px;
   padding: var(--space-1) var(--space-3);
   cursor: pointer;
@@ -974,6 +1026,9 @@ pre {
 }
 
 details summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   cursor: pointer;
   color: var(--accent);
   font-size: 12px;
@@ -1088,6 +1143,7 @@ details summary {
   gap: var(--space-2);
   min-width: 160px;
   max-width: 320px;
+  min-height: 44px;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
@@ -1114,7 +1170,9 @@ details summary {
   box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 .dd-item {
-  display: block;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   width: 100%;
   padding: var(--space-2) var(--space-3);
   border: 0;
@@ -1201,4 +1259,15 @@ details summary {
   flex-direction: column;
   gap: var(--space-1);
   min-width: 140px;
+}
+
+.tab:focus-visible,
+.subtab:focus-visible,
+.btn:focus-visible,
+.dd-btn:focus-visible,
+.dd-item:focus-visible,
+.bom-equivalents-toggle:focus-visible,
+.candidate-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

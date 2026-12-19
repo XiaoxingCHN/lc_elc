@@ -1,5 +1,5 @@
 /**
- * lab-inventory 4.0.0 — EDA Pro extension entry (画图助手).
+ * lab-inventory 5.0.0 — EDA Pro extension entry (设计期助手).
  *
  * 网络路径：EDA sys_ClientUrl -> Odoo ``/lab/api/eda/*``，用
  * ``Authorization: bearer <EDA 密钥>`` 认证。
@@ -20,7 +20,7 @@ import {
 import { createSdkTransport } from './transport.js';
 import { createOdooClient } from './odoo.js';
 import { createLabApi } from './api.js';
-import { handleOutbound } from '../shared/outbound.js';
+import { isLegacyInventoryWrite, outboundDisabledError } from '../shared/outbound.js';
 import { getEda, placeDevice, resolveDevice, resolveEda, scanProjectBom, scanSchematic, toast } from './eda.js';
 import {
   listProjectPcbs,
@@ -44,7 +44,7 @@ import {
 import { createUpdateChecker } from './update.js';
 import { evaluateUpdate } from '../shared/update.js';
 
-export const VERSION = '4.9.1';
+export const VERSION = '5.0.0';
 
 /**
  * 宿主每次点菜单都会重新执行整个 bundle，模块级状态会丢。把运行时挂在
@@ -301,9 +301,6 @@ async function dispatch(method, params) {
     case 'borrowers':
       return requireApi().borrowers();
 
-    case 'inventory.issue':
-      return requireApi().issue(params || {});
-
     case 'eda.scan': {
       const result = await scanSchematic({ scope: (params && params.scope) || 'page' });
       logger.info('eda.scan', {
@@ -463,28 +460,14 @@ async function dispatch(method, params) {
     case 'projects.assets.detail':
       return requireApi().projectAssetDetail(params || {});
 
-    case 'picks.dispatch':
-      return requireApi().picksDispatch(params || {});
-
     case 'picks.list':
       return requireApi().picksList(params || {});
 
     case 'picks.detail':
       return requireApi().picksDetail(params || {});
 
-    case 'picks.cancel':
-      return requireApi().picksCancel(params || {});
-
     case 'requisitions.submit':
       return requireApi().requisitionSubmit(params || {});
-
-    case 'inventory.outbound': {
-      // Legacy vs frozen behaviour lives in the shared handler so it can be
-      // unit-tested without the EDA host. Odoo endpoint signatures unchanged.
-      return handleOutbound(requireApi(), params || {}, {
-        log: (event, fields) => logger.info(event, fields),
-      });
-    }
 
     case 'ui.open':
       ensureRuntime();
@@ -521,6 +504,9 @@ async function dispatch(method, params) {
       return { ok: true };
 
     default:
+      if (isLegacyInventoryWrite(method)) {
+        throw outboundDisabledError();
+      }
       throw new ApiError(ERROR_CODES.BRIDGE, '未知的面板请求：' + String(method));
   }
 }
@@ -586,7 +572,7 @@ function menuAction(name, tab, title, width = 1100, height = 780) {
 }
 
 export function activate() {
-  logger.info('activate', { version: VERSION, mode });
+  logger.info('activate', { version: VERSION });
   try {
     ensureRuntime();
   } catch (error) {
@@ -624,7 +610,8 @@ export async function checkUpdates() {
   }
 }
 
-export const showInventoryPanel = menuAction('器件库与库存', 'inventory', '器件库与库存', 1160, 800);
-export const bomCompare = menuAction('原理图库存', 'bom', '原理图库存', 1160, 800);
-export const openSettings = menuAction('连接与账户', 'settings', '连接与账户', 860, 720);
-export const showDebugLog = menuAction('诊断日志', 'diagnostics', '诊断日志', 980, 760);
+export const showProjectsPanel = menuAction('项目与备料', 'projects', '项目与备料', 1160, 820);
+export const showInventoryPanel = menuAction('器件与库存', 'inventory', '器件与库存', 1160, 800);
+export const bomCompare = menuAction('原理图/BOM 体检', 'bom', '项目与备料', 1160, 820);
+export const openSettings = menuAction('连接与诊断', 'settings', '连接与诊断', 900, 760);
+export const showDebugLog = menuAction('诊断日志', 'diagnostics', '连接与诊断', 980, 760);

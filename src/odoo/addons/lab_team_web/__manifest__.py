@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "战队管理站点（仓库 Web 入口）",
-    "version": "19.0.1.4.2",
+    "version": "19.0.1.5.0",
     "summary": "独立于 Odoo 原生 WebClient 的战队管理前端入口：欢迎、登录、仓库检索与器件详情",
     "description": """
 战队管理站点
@@ -17,8 +17,8 @@
 （入库、领用/归还、袋追溯、库位、标签、管理、账号），页面与接口权限分别校验。
 
 路由（页面）：/team 与根级别别名 /、/login、/logout、/lab、/lab/items/<item_key>、
-/scan、/account、/lab/{receipts,bags,labels,issues,my-requisitions,requisitions,
-locations,location-mappings,history,materials,settings}；根级别别名可由参数
+/scan、/account、/lab/{workbench,receipts,return,bags,labels,issues,my-requisitions,
+requisitions,locations,location-mappings,history,materials,settings}；根级别别名可由参数
 lab_team_web.root_aliases=0 关闭
 （关闭后这些根路径与旧别名一样真实 404，/team/** 不受影响）。
 """,

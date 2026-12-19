@@ -1,9 +1,9 @@
 {
   "name": "lab-inventory",
   "uuid": "1329a87d576b4b8cbb8592b1c1012b8b",
-  "displayName": "实验室库存联动（Odoo 19）",
-  "description": "画图助手：在嘉立创 EDA 专业版中按立创 C 编号查询实验室实时库存、库位与袋追溯码，支持器件战队笔记查看、一键放到原理图、多页原理图扫描体检、BOM 四桶齐套与替代料、一键出库及项目用料与 PCB 板图（iBOM）同步。入库、归还与扫码追溯请在网页端或 Flutter 客户端办理。",
-  "version": "4.9.1",
+  "displayName": "实验室库存联动 V5（Odoo 19）",
+  "description": "嘉立创 EDA 专业版设计期助手（V5）：三页签「项目与备料」「器件与库存」「连接与诊断」；支持项目/子板绑定、BOM 四桶齐套与替代提示、iBOM 同步、项目用料申请与只读进度、只读库存/库位/笔记查询与一键放到原理图。V5 不在 EDA 内领用、入库、归还、作废或写库存，实际发料与扫码追溯请在网页端或 Flutter 客户端办理。",
+  "version": "5.0.0",
   "publisher": "lab",
   "engines": {
     "eda": "^4.0.0"
@@ -30,17 +30,17 @@
         "menuItems": [
           {
             "id": "showInventoryPanelHome",
-            "title": "器件库与库存",
+            "title": "器件与库存",
             "registerFn": "showInventoryPanel"
           },
           {
             "id": "bomCompareHome",
-            "title": "原理图库存",
+            "title": "项目与备料",
             "registerFn": "bomCompare"
           },
           {
             "id": "openSettingsHome",
-            "title": "连接与账户",
+            "title": "连接与诊断",
             "registerFn": "openSettings"
           },
           {
@@ -63,17 +63,17 @@
         "menuItems": [
           {
             "id": "showInventoryPanelBlank",
-            "title": "器件库与库存",
+            "title": "器件与库存",
             "registerFn": "showInventoryPanel"
           },
           {
             "id": "bomCompareBlank",
-            "title": "原理图库存",
+            "title": "项目与备料",
             "registerFn": "bomCompare"
           },
           {
             "id": "openSettingsBlank",
-            "title": "连接与账户",
+            "title": "连接与诊断",
             "registerFn": "openSettings"
           },
           {
@@ -96,17 +96,17 @@
         "menuItems": [
           {
             "id": "showInventoryPanel",
-            "title": "器件库与库存",
+            "title": "器件与库存",
             "registerFn": "showInventoryPanel"
           },
           {
             "id": "bomCompare",
-            "title": "原理图库存",
+            "title": "项目与备料",
             "registerFn": "bomCompare"
           },
           {
             "id": "openSettings",
-            "title": "连接与账户",
+            "title": "连接与诊断",
             "registerFn": "openSettings"
           },
           {
@@ -129,17 +129,17 @@
         "menuItems": [
           {
             "id": "showInventoryPanelSymbol",
-            "title": "器件库与库存",
+            "title": "器件与库存",
             "registerFn": "showInventoryPanel"
           },
           {
             "id": "bomCompareSymbol",
-            "title": "原理图库存",
+            "title": "项目与备料",
             "registerFn": "bomCompare"
           },
           {
             "id": "openSettingsSymbol",
-            "title": "连接与账户",
+            "title": "连接与诊断",
             "registerFn": "openSettings"
           },
           {
@@ -162,17 +162,17 @@
         "menuItems": [
           {
             "id": "showInventoryPanelPcb",
-            "title": "器件库与库存",
+            "title": "器件与库存",
             "registerFn": "showInventoryPanel"
           },
           {
             "id": "bomComparePcb",
-            "title": "原理图库存",
+            "title": "项目与备料",
             "registerFn": "bomCompare"
           },
           {
             "id": "openSettingsPcb",
-            "title": "连接与账户",
+            "title": "连接与诊断",
             "registerFn": "openSettings"
           },
           {
@@ -195,17 +195,17 @@
         "menuItems": [
           {
             "id": "showInventoryPanelFootprint",
-            "title": "器件库与库存",
+            "title": "器件与库存",
             "registerFn": "showInventoryPanel"
           },
           {
             "id": "bomCompareFootprint",
-            "title": "原理图库存",
+            "title": "项目与备料",
             "registerFn": "bomCompare"
           },
           {
             "id": "openSettingsFootprint",
-            "title": "连接与账户",
+            "title": "连接与诊断",
             "registerFn": "openSettings"
           },
           {
@@ -228,17 +228,17 @@
         "menuItems": [
           {
             "id": "showInventoryPanelPcbView",
-            "title": "器件库与库存",
+            "title": "器件与库存",
             "registerFn": "showInventoryPanel"
           },
           {
             "id": "bomComparePcbView",
-            "title": "原理图库存",
+            "title": "项目与备料",
             "registerFn": "bomCompare"
           },
           {
             "id": "openSettingsPcbView",
-            "title": "连接与账户",
+            "title": "连接与诊断",
             "registerFn": "openSettings"
           },
           {
@@ -261,17 +261,17 @@
         "menuItems": [
           {
             "id": "showInventoryPanelPanel",
-            "title": "器件库与库存",
+            "title": "器件与库存",
             "registerFn": "showInventoryPanel"
           },
           {
             "id": "bomComparePanel",
-            "title": "原理图库存",
+            "title": "项目与备料",
             "registerFn": "bomCompare"
           },
           {
             "id": "openSettingsPanel",
-            "title": "连接与账户",
+            "title": "连接与诊断",
             "registerFn": "openSettings"
           },
           {
@@ -294,17 +294,17 @@
         "menuItems": [
           {
             "id": "showInventoryPanelPanelLibrary",
-            "title": "器件库与库存",
+            "title": "器件与库存",
             "registerFn": "showInventoryPanel"
           },
           {
             "id": "bomComparePanelLibrary",
-            "title": "原理图库存",
+            "title": "项目与备料",
             "registerFn": "bomCompare"
           },
           {
             "id": "openSettingsPanelLibrary",
-            "title": "连接与账户",
+            "title": "连接与诊断",
             "registerFn": "openSettings"
           },
           {
@@ -327,17 +327,17 @@
         "menuItems": [
           {
             "id": "showInventoryPanelPanelView",
-            "title": "器件库与库存",
+            "title": "器件与库存",
             "registerFn": "showInventoryPanel"
           },
           {
             "id": "bomComparePanelView",
-            "title": "原理图库存",
+            "title": "项目与备料",
             "registerFn": "bomCompare"
           },
           {
             "id": "openSettingsPanelView",
-            "title": "连接与账户",
+            "title": "连接与诊断",
             "registerFn": "openSettings"
           },
           {

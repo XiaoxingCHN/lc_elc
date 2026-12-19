@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""作业单：入库（receipt）、领用（issue）、归还（return）三种真实库存作业。
+"""作业单：入库、领用、归还、历史库存适配与作废冲回的真实库存作业。
 
 原则：
 
@@ -23,6 +23,7 @@ OPERATION_TYPES = [
     ('issue', '领用'),
     ('return', '归还'),
     ('adopt', '历史库存分袋适配'),
+    ('void_receipt', '作废冲回'),
 ]
 
 
@@ -95,6 +96,7 @@ class LabOperation(models.Model):
             'issue': 'LABI',
             'return': 'LABT',
             'adopt': 'LABA',
+            'void_receipt': 'LABV',
         }.get(operation_type, 'LABO')
         sequence = self.env['ir.sequence'].sudo().search(
             [('code', '=', 'lab.operation.%s' % operation_type)], limit=1)

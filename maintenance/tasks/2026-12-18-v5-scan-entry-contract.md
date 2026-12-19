@@ -1,6 +1,6 @@
 # 任务：V5 统一扫码入口与工作台后端契约
 
-- Status: needs-info
+- Status: ready-for-human
 - Category: enhancement
 
 - 目标/用户场景：
@@ -163,3 +163,10 @@
 ## 进展
 
 - 2026-12-18：按 V5 最新决策完成任务书收口，状态改为 `needs-info`；本任务明确为 `lab_workflow` 后端契约与测试范围，补充 `POST /lab/api/workbench/summary`、保留采购入库与独立归还、修正新旧路由和 EDA 现状。尚未修改源码、未进行实现测试、未提交、未部署或连接生产。
+
+
+## V5 进展（2026-12-20）
+
+- 已实现并验收源码候选：lab_workflow 19.0.3.0.0 新增 lab.workbench.api 工作台聚合与 resolve_code 的 detail / capabilities / capability_reasons 字段；Web /lab/workbench、/lab/return 与统一扫码快捷归还/借出已接通；Flutter 统一扫码、快捷归还/借出与工作台待办已接通。
+- 测试：lab_workflow 隔离 Odoo 19 + PostgreSQL 14 全量 168 tests / 0 failed，纯 Python 136 tests OK；lab_team_web Python 305 项（4 跳过）；Flutter 全量 661 通过 / 5 跳过 / 0 失败。
+- 尚未完成：生产部署、真实账号端到端数据验收、真实 EDA 宿主与真机验收；本任务关闭前需由人工按发布列车另行验收。

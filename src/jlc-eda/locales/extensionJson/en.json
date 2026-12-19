@@ -1,7 +1,7 @@
 {
   "库存联动": "Lab Inventory",
-  "器件库与库存": "Catalog & Stock",
-  "原理图库存": "Schematic Stock",
-  "连接与账户": "Connection & Account",
+  "器件与库存": "Parts & Stock",
+  "项目与备料": "Projects & Materials",
+  "连接与诊断": "Connection & Diagnostics",
   "诊断日志": "Diagnostics"
 }

@@ -6,7 +6,7 @@
       "path": "/account",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "account",
-      "line": 320,
+      "line": 414,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -29,7 +29,7 @@
       "path": "/lab",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "lab",
-      "line": 265,
+      "line": 172,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -340,7 +340,7 @@
       "path": "/lab/bags",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "bags",
-      "line": 232,
+      "line": 321,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -350,7 +350,7 @@
       "path": "/lab/bags/<int:bag_id>",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "bag_detail",
-      "line": 237,
+      "line": 326,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -388,7 +388,7 @@
       "path": "/lab/history",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "history",
-      "line": 267,
+      "line": 361,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -398,7 +398,7 @@
       "path": "/lab/issues",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "issues",
-      "line": 262,
+      "line": 351,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -408,7 +408,7 @@
       "path": "/lab/issues/new",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "issue_new",
-      "line": 253,
+      "line": 342,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -418,7 +418,7 @@
       "path": "/lab/items/<string:item_key>",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "item",
-      "line": 514,
+      "line": 312,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -428,7 +428,7 @@
       "path": "/lab/labels",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "labels",
-      "line": 245,
+      "line": 334,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -474,7 +474,7 @@
       "path": "/lab/location-mappings",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "mappings",
-      "line": 302,
+      "line": 396,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -484,7 +484,7 @@
       "path": "/lab/locations",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "locations",
-      "line": 297,
+      "line": 391,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -494,7 +494,7 @@
       "path": "/lab/materials",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "materials",
-      "line": 312,
+      "line": 406,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -504,7 +504,7 @@
       "path": "/lab/my-requisitions",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "requisitions_mine",
-      "line": 284,
+      "line": 378,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -514,7 +514,7 @@
       "path": "/lab/overview",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "overview",
-      "line": 363,
+      "line": 287,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -524,7 +524,7 @@
       "path": "/lab/projects",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "projects",
-      "line": 275,
+      "line": 369,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -534,7 +534,7 @@
       "path": "/lab/receipts",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "receipts",
-      "line": 219,
+      "line": 308,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -544,7 +544,17 @@
       "path": "/lab/requisitions",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "requisitions",
-      "line": 289,
+      "line": 383,
+      "registration": {
+        "type": "http",
+        "auth": "public"
+      }
+    },
+    {
+      "path": "/lab/return",
+      "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
+      "handler": "return_page",
+      "line": 356,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -586,7 +596,17 @@
       "path": "/lab/settings",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "settings",
-      "line": 307,
+      "line": 401,
+      "registration": {
+        "type": "http",
+        "auth": "public"
+      }
+    },
+    {
+      "path": "/lab/workbench",
+      "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
+      "handler": "workbench",
+      "line": 303,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -596,7 +616,7 @@
       "path": "/login",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "login",
-      "line": 225,
+      "line": 132,
       "registration": {
         "type": "http",
         "auth": "public",
@@ -610,7 +630,7 @@
       "path": "/logout",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "logout",
-      "line": 248,
+      "line": 155,
       "registration": {
         "type": "http",
         "auth": "public",
@@ -858,7 +878,7 @@
       "path": "/scan",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "scan",
-      "line": 225,
+      "line": 314,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -868,7 +888,7 @@
       "path": "/team",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "welcome",
-      "line": 218,
+      "line": 125,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -878,7 +898,7 @@
       "path": "/team/",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "welcome",
-      "line": 218,
+      "line": 125,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -888,7 +908,7 @@
       "path": "/team/account",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "account",
-      "line": 320,
+      "line": 414,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -911,7 +931,7 @@
       "path": "/team/lab",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "lab",
-      "line": 265,
+      "line": 172,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -921,7 +941,7 @@
       "path": "/team/lab/bags",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "bags",
-      "line": 232,
+      "line": 321,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -931,7 +951,7 @@
       "path": "/team/lab/bags/<int:bag_id>",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "bag_detail",
-      "line": 237,
+      "line": 326,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -941,7 +961,7 @@
       "path": "/team/lab/history",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "history",
-      "line": 267,
+      "line": 361,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -951,7 +971,7 @@
       "path": "/team/lab/issues",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "issues",
-      "line": 262,
+      "line": 351,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -961,7 +981,7 @@
       "path": "/team/lab/issues/new",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "issue_new",
-      "line": 253,
+      "line": 342,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -971,7 +991,7 @@
       "path": "/team/lab/items/<string:item_key>",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "item",
-      "line": 514,
+      "line": 312,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -981,7 +1001,7 @@
       "path": "/team/lab/labels",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "labels",
-      "line": 245,
+      "line": 334,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -991,7 +1011,7 @@
       "path": "/team/lab/location-mappings",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "mappings",
-      "line": 302,
+      "line": 396,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -1001,7 +1021,7 @@
       "path": "/team/lab/locations",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "locations",
-      "line": 297,
+      "line": 391,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -1011,7 +1031,7 @@
       "path": "/team/lab/materials",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "materials",
-      "line": 312,
+      "line": 406,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -1021,7 +1041,7 @@
       "path": "/team/lab/my-requisitions",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "requisitions_mine",
-      "line": 284,
+      "line": 378,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -1031,7 +1051,7 @@
       "path": "/team/lab/overview",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "overview",
-      "line": 363,
+      "line": 287,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -1041,7 +1061,7 @@
       "path": "/team/lab/projects",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "projects",
-      "line": 275,
+      "line": 369,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -1051,7 +1071,7 @@
       "path": "/team/lab/receipts",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "receipts",
-      "line": 219,
+      "line": 308,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -1061,7 +1081,17 @@
       "path": "/team/lab/requisitions",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "requisitions",
-      "line": 289,
+      "line": 383,
+      "registration": {
+        "type": "http",
+        "auth": "public"
+      }
+    },
+    {
+      "path": "/team/lab/return",
+      "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
+      "handler": "return_page",
+      "line": 356,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -1071,7 +1101,17 @@
       "path": "/team/lab/settings",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "settings",
-      "line": 307,
+      "line": 401,
+      "registration": {
+        "type": "http",
+        "auth": "public"
+      }
+    },
+    {
+      "path": "/team/lab/workbench",
+      "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
+      "handler": "workbench",
+      "line": 303,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -1081,7 +1121,7 @@
       "path": "/team/login",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "login",
-      "line": 225,
+      "line": 132,
       "registration": {
         "type": "http",
         "auth": "public",
@@ -1095,7 +1135,7 @@
       "path": "/team/logout",
       "source": "src/odoo/addons/lab_team_web/controllers/pages.py",
       "handler": "logout",
-      "line": 248,
+      "line": 155,
       "registration": {
         "type": "http",
         "auth": "public",
@@ -1109,7 +1149,7 @@
       "path": "/team/scan",
       "source": "src/odoo/addons/lab_team_web/controllers/workflow_pages.py",
       "handler": "scan",
-      "line": 225,
+      "line": 314,
       "registration": {
         "type": "http",
         "auth": "public"
@@ -1639,7 +1679,7 @@
       "path": "dynamic-route",
       "source": "src/odoo/addons/lab_workflow/controllers/lab_inventory_api.py",
       "handler": "lab_receipt",
-      "line": 129,
+      "line": 135,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -1651,7 +1691,7 @@
       "path": "dynamic-route",
       "source": "src/odoo/addons/lab_workflow/controllers/lab_inventory_api.py",
       "handler": "lab_issue",
-      "line": 141,
+      "line": 147,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -1663,7 +1703,31 @@
       "path": "dynamic-route",
       "source": "src/odoo/addons/lab_workflow/controllers/lab_inventory_api.py",
       "handler": "lab_return",
-      "line": 153,
+      "line": 159,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "src/odoo/addons/lab_workflow/controllers/lab_inventory_api.py",
+      "handler": "lab_bag_void",
+      "line": 171,
+      "registration": {
+        "type": "jsonrpc",
+        "auth": "user",
+        "methods": "dynamic; inspect source",
+        "csrf": false
+      }
+    },
+    {
+      "path": "dynamic-route",
+      "source": "src/odoo/addons/lab_workflow/controllers/lab_inventory_api.py",
+      "handler": "lab_workbench_summary",
+      "line": 184,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -1675,7 +1739,7 @@
       "path": "dynamic-route",
       "source": "src/odoo/addons/lab_workflow/controllers/lab_inventory_api.py",
       "handler": "lab_issues",
-      "line": 168,
+      "line": 196,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -1687,7 +1751,7 @@
       "path": "dynamic-route",
       "source": "src/odoo/addons/lab_workflow/controllers/lab_inventory_api.py",
       "handler": "lab_history",
-      "line": 185,
+      "line": 213,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -1699,7 +1763,7 @@
       "path": "dynamic-route",
       "source": "src/odoo/addons/lab_workflow/controllers/lab_inventory_api.py",
       "handler": "lab_legacy_stock",
-      "line": 208,
+      "line": 236,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",
@@ -1711,7 +1775,7 @@
       "path": "dynamic-route",
       "source": "src/odoo/addons/lab_workflow/controllers/lab_inventory_api.py",
       "handler": "lab_adopt_stock",
-      "line": 220,
+      "line": 248,
       "registration": {
         "type": "jsonrpc",
         "auth": "user",

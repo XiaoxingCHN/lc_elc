@@ -46,34 +46,26 @@ test('detail canonicalizes a bare C code and rejects invalid keys', async () => 
   await assert.rejects(() => api.detail('C0'), (error) => error.code === 'VALIDATION_ERROR');
 });
 
-test('issue validates borrower, project and unique bag lines', async () => {
+test('V5 exposes no inventory-write API surface', () => {
   const client = makeClient();
   const api = createLabApi(client);
-  await api.issue({
-    request_key: 'op-12345678',
-    borrower_id: '7',
-    project: '  Project A  ',
-    lines: [{ bag_id: '1', quantity: '2' }],
-    note: '',
-  });
-  assert.equal(client.calls[0].params.borrower_id, 7);
-  assert.equal(client.calls[0].params.project, 'Project A');
-  assert.deepEqual(client.calls[0].params.lines, [{ bag_id: 1, quantity: 2 }]);
-
-  await assert.rejects(
-    () =>
-      api.issue({
-        request_key: 'op-12345678',
-        borrower_id: 7,
-        project: 'P',
-        lines: [{ bag_id: 1, quantity: 1 }, { bag_id: 1, quantity: 2 }],
-      }),
-    (error) => error.code === 'VALIDATION_ERROR',
-  );
-  await assert.rejects(
-    () => api.issue({ request_key: 'op-12345678', borrower_id: 7, project: '   ', lines: [{ bag_id: 1, quantity: 1 }] }),
-    (error) => error.code === 'VALIDATION_ERROR',
-  );
+  for (const method of [
+    'issue',
+    'receipt',
+    'returnStock',
+    'outbound',
+    'issues',
+    'history',
+    'picksDispatch',
+    'picksCancel',
+  ]) {
+    assert.equal(api[method], undefined, method + ' must not be exposed in V5');
+  }
+  // Read-only lookups and project requisition remain available.
+  for (const method of ['search', 'detail', 'picksList', 'picksDetail', 'requisitionSubmit', 'saveBoardIbom']) {
+    assert.equal(typeof api[method], 'function', method + ' should stay available');
+  }
+  assert.equal(client.calls.length, 0);
 });
 
 test('projectsList trims the query and targets the EDA bearer endpoint', async () => {
@@ -265,87 +257,14 @@ test('requisitionSubmit posts the frozen snapshot to the EDA bearer endpoint', a
   assert.ok(!('project_name' in params));
 });
 
-test('picksDispatch maps contract params and forces channel=eda', async () => {
+test('picks dispatch and cancel are not wrapped by the API client', () => {
   const client = makeClient();
   const api = createLabApi(client);
-  await api.picksDispatch({
-    request_key: 'op-12345678',
-    project_id: '7',
-    board_id: '3',
-    direction: 'whole',
-    mode: 'exact',
-    borrower_id: '9',
-    channel: 'web',
-    source_ref: '  eda:bom  ',
-    note: '  加急  ',
-  });
-  assert.deepEqual(client.calls[0], {
-    path: '/lab/api/eda/picks/dispatch',
-    params: {
-      request_key: 'op-12345678',
-      project_id: 7,
-      direction: 'whole',
-      mode: 'exact',
-      channel: 'eda',
-      board_id: 3,
-      borrower_id: 9,
-      source_ref: 'eda:bom',
-      note: '加急',
-    },
-  });
-});
-
-test('picksDispatch omits optional board, borrower, source and note', async () => {
-  const client = makeClient();
-  const api = createLabApi(client);
-  await api.picksDispatch({
-    request_key: 'op-12345678',
-    project_id: 7,
-    direction: 'refill',
-    mode: 'bag',
-    board_id: '',
-    borrower_id: null,
-    source_ref: '',
-    note: '',
-  });
-  assert.deepEqual(client.calls[0], {
-    path: '/lab/api/eda/picks/dispatch',
-    params: {
-      request_key: 'op-12345678',
-      project_id: 7,
-      direction: 'refill',
-      mode: 'bag',
-      channel: 'eda',
-    },
-  });
-});
-
-test('picksDispatch rejects invalid direction, mode, project and request key', async () => {
-  const client = makeClient();
-  const api = createLabApi(client);
-  const base = {
-    request_key: 'op-12345678',
-    project_id: 7,
-    direction: 'refill',
-    mode: 'bag',
-  };
-  await assert.rejects(
-    () => api.picksDispatch({ ...base, direction: 'sideways' }),
-    (error) => error.code === 'VALIDATION_ERROR' && error.fields.direction === 'invalid',
-  );
-  await assert.rejects(
-    () => api.picksDispatch({ ...base, mode: 'loose' }),
-    (error) => error.code === 'VALIDATION_ERROR' && error.fields.mode === 'invalid',
-  );
-  await assert.rejects(
-    () => api.picksDispatch({ ...base, project_id: 0 }),
-    (error) => error.code === 'VALIDATION_ERROR',
-  );
-  await assert.rejects(
-    () => api.picksDispatch({ ...base, request_key: 'x' }),
-    (error) => error.code === 'VALIDATION_ERROR',
-  );
-  assert.equal(client.calls.length, 0, 'nothing should be sent on validation failure');
+  assert.equal(typeof api.picksList, 'function');
+  assert.equal(typeof api.picksDetail, 'function');
+  assert.equal(api.picksDispatch, undefined);
+  assert.equal(api.picksCancel, undefined);
+  assert.equal(client.calls.length, 0);
 });
 
 test('picksList forwards filters and clamps the limit', async () => {
@@ -363,25 +282,17 @@ test('picksList forwards filters and clamps the limit', async () => {
   });
 });
 
-test('picksDetail and picksCancel validate pick_order_id', async () => {
+test('picksDetail validates pick_order_id and picksCancel stays removed', async () => {
   const client = makeClient();
   const api = createLabApi(client);
   await api.picksDetail({ pick_order_id: '5' });
-  await api.picksCancel({ pick_order_id: 6 });
   assert.deepEqual(client.calls[0], {
     path: '/lab/api/eda/picks/detail',
     params: { pick_order_id: 5 },
   });
-  assert.deepEqual(client.calls[1], {
-    path: '/lab/api/eda/picks/cancel',
-    params: { pick_order_id: 6 },
-  });
+  assert.equal(api.picksCancel, undefined);
   await assert.rejects(
     () => api.picksDetail({ pick_order_id: 0 }),
-    (error) => error.code === 'VALIDATION_ERROR',
-  );
-  await assert.rejects(
-    () => api.picksCancel({}),
     (error) => error.code === 'VALIDATION_ERROR',
   );
 });

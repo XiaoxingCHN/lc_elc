@@ -56,6 +56,7 @@ async function main() {
   if (mainJs.length < 10000) fail('dist/index.js too small: ' + mainJs.length);
   if (!mainJs.includes('activate')) fail('dist/index.js missing activate export');
   if (!mainJs.includes('showInventoryPanel')) fail('dist/index.js missing menu export');
+  if (!mainJs.includes('showProjectsPanel')) fail('dist/index.js missing projects panel export');
   // 产物级断言：等效件请求必须转发 name/footprint。
   // 源码改了但包没重打，或者改在了别的分支/工作区，这条会红。
   const eqBlock = mainJs.slice(mainJs.indexOf('catalog/equivalents'));
@@ -66,7 +67,18 @@ async function main() {
   const iframeHtml = await zip.file('iframe/app.html').async('string');
   if (!/<script>[\s\S]*lab\.odoo\.v3\.rpc[\s\S]*<\/script>/.test(iframeHtml)) fail('iframe/app.html is not self-contained');
   if (/<script[^>]+src=/.test(iframeHtml)) fail('iframe/app.html references an external script');
-  if (!iframeHtml.includes('器件库')) fail('iframe/app.html missing Chinese UI');
+  for (const label of ['项目与备料', '器件与库存', '连接与诊断']) {
+    if (!iframeHtml.includes(label)) fail('iframe/app.html missing V5 tab: ' + label);
+  }
+  if (iframeHtml.includes('一键出库')) fail('iframe/app.html still advertises the removed one-click outbound');
+  for (const endpoint of [
+    '/lab/api/inventory/issue',
+    '/lab/api/inventory/outbound',
+    '/lab/api/eda/picks/dispatch',
+    '/lab/api/eda/picks/cancel',
+  ]) {
+    if (iframeHtml.includes(endpoint)) fail('iframe/app.html still contains inventory write endpoint: ' + endpoint);
+  }
   if (!iframeHtml.includes('lab.odoo.v3.rpc')) fail('iframe/app.html missing private MessageBus topic');
   if (iframeHtml.includes('lab_odoo_v3_rpc_request')) fail('iframe/app.html must not use storage RPC');
   if (iframeHtml.includes('__LAB_JS__') || iframeHtml.includes('__LAB_CSS__')) fail('iframe placeholders were not replaced');

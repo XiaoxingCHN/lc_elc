@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 /// The four top-level sections of the signed-in app.
 ///
 /// Before this existed every signed-in entry landed on the component library and

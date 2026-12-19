@@ -24,7 +24,16 @@
          ================================================================== -->
     <template id="workflow_project_requisitions_mine" name="P0 我的用料单">
         <t t-call="lab_team_web.workflow_page">
-            <div class="lc-req" data-lc-req-page="mine">
+            <div class="lc-req" data-lc-req-page="mine" data-lc-req-mode="mine">
+
+                <nav class="lc-viewtabs" aria-label="用料单页签">
+                    <a class="lc-viewtab is-active" t-att-href="lc_entry_urls['requisitions'] + '?tab=mine'"
+                       aria-current="page">我的</a>
+                    <a class="lc-viewtab" t-if="lc_permissions.get('is_manager')"
+                       t-att-href="lc_entry_urls['requisitions'] + '?tab=pending'">待处理</a>
+                    <a class="lc-viewtab" t-if="lc_permissions.get('is_manager')"
+                       t-att-href="lc_entry_urls['requisitions'] + '?tab=all'">全部</a>
+                </nav>
 
                 <form class="lc-toolbar lc-req-filter" data-lc-form="req-filter-mine"
                       novalidate="novalidate">
@@ -171,7 +180,17 @@
          ================================================================== -->
     <template id="workflow_project_requisitions" name="P0 用料单处理">
         <t t-call="lab_team_web.workflow_page">
-            <div class="lc-req" data-lc-req-page="queue">
+            <div class="lc-req" data-lc-req-page="queue" data-lc-req-mode="queue">
+
+                <nav class="lc-viewtabs" aria-label="用料单页签">
+                    <a class="lc-viewtab" t-att-href="lc_entry_urls['requisitions'] + '?tab=mine'">我的</a>
+                    <a t-attf-class="lc-viewtab #{'is-active' if lc_query.get('tab') != 'all' else ''}"
+                       t-att-href="lc_entry_urls['requisitions'] + '?tab=pending'"
+                       t-att-aria-current="'page' if lc_query.get('tab') != 'all' else None">待处理</a>
+                    <a t-attf-class="lc-viewtab #{'is-active' if lc_query.get('tab') == 'all' else ''}"
+                       t-att-href="lc_entry_urls['requisitions'] + '?tab=all'"
+                       t-att-aria-current="'page' if lc_query.get('tab') == 'all' else None">全部</a>
+                </nav>
 
                 <form class="lc-toolbar lc-req-filter" data-lc-form="req-filter-queue"
                       novalidate="novalidate">
@@ -180,11 +199,11 @@
                         <select id="lc-req-state-queue" class="lc-input" name="state"
                                 data-lc-field="state">
                             <option value="">全部状态</option>
-                            <option value="submitted">待处理</option>
-                            <option value="processing">处理中</option>
-                            <option value="partial">部分发料</option>
-                            <option value="done">已完成</option>
-                            <option value="cancelled">已取消</option>
+                            <option value="submitted" t-att-selected="lc_query.get('state') == 'submitted'">待处理</option>
+                            <option value="processing" t-att-selected="lc_query.get('state') == 'processing'">处理中</option>
+                            <option value="partial" t-att-selected="lc_query.get('state') == 'partial'">部分发料</option>
+                            <option value="done" t-att-selected="lc_query.get('state') == 'done'">已完成</option>
+                            <option value="cancelled" t-att-selected="lc_query.get('state') == 'cancelled'">已取消</option>
                         </select>
                     </div>
                     <button class="lc-btn lc-btn-primary" type="submit"
@@ -780,8 +799,16 @@
                                         data-lc-ibom-action="close">关闭</button>
                             </div>
                         </header>
+                        <div class="lc-ibom-pane-toggles" role="group" aria-label="面板折叠">
+                            <button class="lc-ibom-tool-btn" type="button"
+                                    data-lc-ibom-toggle-pane="bom" aria-expanded="true"
+                                    aria-controls="lc-ibom-bom-pane">BOM 列表</button>
+                            <button class="lc-ibom-tool-btn" type="button"
+                                    data-lc-ibom-toggle-pane="inspector" aria-expanded="true"
+                                    aria-controls="lc-ibom-inspector">库存详情</button>
+                        </div>
                         <div class="lc-ibom-workspace">
-                            <aside class="lc-ibom-bom-pane" aria-label="BOM 分组列表">
+                            <aside class="lc-ibom-bom-pane" id="lc-ibom-bom-pane" aria-label="BOM 分组列表">
                                 <div class="lc-ibom-pane-head">
                                     <div class="lc-ibom-filter-row">
                                         <input class="lc-ibom-search" type="search"
@@ -819,7 +846,7 @@
                                     <span><i class="lc-ibom-swatch" style="background:#c9ff3f"></i>当前选中</span>
                                 </div>
                             </div>
-                            <aside class="lc-ibom-inspector" aria-label="实时库存与袋追溯">
+                            <aside class="lc-ibom-inspector" id="lc-ibom-inspector" aria-label="实时库存与袋追溯">
                                 <div class="lc-ibom-inspector-head">选中器件与实时库存</div>
                                 <div class="lc-ibom-inspector-body" data-lc-ibom="inspector-body">
                                     <p class="lc-hint">

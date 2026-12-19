@@ -1,19 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../widgets/lab_ui.dart';
 import '../../unified/models/project.dart';
 import '../../unified/models/unified_item.dart';
 import '../../unified/providers/project_providers.dart';
+import '../../unified/providers/unified_providers.dart';
 import '../../unified/unified_routes.dart';
 import '../../unified/widgets/status_banner.dart';
 import '../../unified/widgets/status_views.dart';
 import '../warehouse_routes.dart';
 import '../widgets/stat_tile.dart';
 
-/// Project detail screen: sub-board selector, 2D iBOM launcher, occupancy,
+/// Project detail screen: sub-board summary, web iBOM entry, occupancy,
 /// shortages, and read-only engineering assets.
+///
+/// V5 deliberately keeps the unique 2D iBOM viewer in the responsive Web app.
+/// Flutter only shows the project/BOM summary and opens the same Web page.
 class ProjectDetailScreen extends ConsumerStatefulWidget {
   const ProjectDetailScreen({super.key, required this.projectId});
 
@@ -46,6 +52,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     final asyncAssets = ref.watch(
       projectAssetsProvider((projectId: widget.projectId, boardId: null)),
     );
+    final webBaseUri = ref.watch(odooBaseUriProvider);
 
     final title = asyncDetail.valueOrNull?.detail.project.name ?? '项目详情';
 
@@ -65,10 +72,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
       ),
       body: asyncDetail.when(
         loading: () => const LoadingView(label: '正在读取项目详情…'),
-        error: (error, _) => ErrorView(
-          message: '$error',
-          onRetry: _refreshAll,
-        ),
+        error: (error, _) => ErrorView(message: '$error', onRetry: _refreshAll),
         data: (result) {
           final detail = result.detail;
           final boards = detail.boards;
@@ -91,7 +95,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                     child: StatusBanner(
                       tone: StatusTone.warning,
                       dense: true,
-                      message: '当前为离线只读缓存项目视图；若已缓存板图，仍可打开 2D iBOM 浏览。',
+                      message: '当前为离线只读缓存项目视图；iBOM 请联网后在网页端打开。',
                     ),
                   ),
                 _SummaryPanel(
@@ -104,6 +108,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                   projectId: widget.projectId,
                   boards: boards,
                   selectedBoard: selectedBoard,
+                  webBaseUri: webBaseUri,
                   onSelectBoard: (boardId) =>
                       setState(() => _selectedBoardId = boardId),
                 ),
@@ -118,8 +123,9 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                 _OccupancyPanel(
                   asyncOccupancy: asyncOccupancy,
                   fromCache: result.fromCache,
-                  onRetry: () =>
-                      ref.invalidate(projectOccupancyProvider(widget.projectId)),
+                  onRetry: () => ref.invalidate(
+                    projectOccupancyProvider(widget.projectId),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 _AssetsPanel(
@@ -139,6 +145,37 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
       ),
     );
   }
+}
+
+/// Builds the single Web iBOM destination shared by desktop and iPad.
+///
+/// Web opens the project via `project_id` and consumes `board_id` plus `ibom=1`
+/// to open the requested sub-board's iBOM viewer directly.
+String? buildWebIbomUrl(
+  Uri? baseUri, {
+  required int projectId,
+  required int boardId,
+}) {
+  if (baseUri == null ||
+      baseUri.host.isEmpty ||
+      (baseUri.scheme != 'http' && baseUri.scheme != 'https')) {
+    return null;
+  }
+  var basePath = baseUri.path.replaceAll(RegExp(r'/+$'), '');
+  if (basePath.endsWith('/web')) {
+    basePath = basePath.substring(0, basePath.length - 4);
+  }
+  return baseUri
+      .replace(
+        path: '$basePath/lab/projects',
+        queryParameters: <String, String>{
+          'project_id': '$projectId',
+          'board_id': '$boardId',
+          'ibom': '1',
+        },
+        fragment: null,
+      )
+      .toString();
 }
 
 class _SummaryPanel extends StatelessWidget {
@@ -228,30 +265,63 @@ class _BoardsPanel extends StatelessWidget {
     required this.projectId,
     required this.boards,
     required this.selectedBoard,
+    required this.webBaseUri,
     required this.onSelectBoard,
   });
 
   final int projectId;
   final List<LabProjectBoard> boards;
   final LabProjectBoard? selectedBoard;
+  final Uri? webBaseUri;
   final ValueChanged<int> onSelectBoard;
+
+  Future<void> _openIbom(BuildContext context, String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('无法自动打开浏览器，请复制下方地址后在网页打开。')),
+        );
+      }
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('打开网页 iBOM 失败：$error')));
+    }
+  }
+
+  Future<void> _copyIbomUrl(BuildContext context, String url) async {
+    await Clipboard.setData(ClipboardData(text: url));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('已复制网页 iBOM 地址。')));
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = GlassTokens.ofContext(context).palette;
+    final webUrl = selectedBoard == null
+        ? null
+        : buildWebIbomUrl(
+            webBaseUri,
+            projectId: projectId,
+            boardId: selectedBoard!.boardId,
+          );
 
     return GlassPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text('项目子板与 2D iBOM', style: theme.textTheme.titleSmall),
+          Text('项目子板与 iBOM 入口', style: theme.textTheme.titleSmall),
           const SizedBox(height: 10),
           if (boards.isEmpty)
             const StatusBanner(
               tone: StatusTone.info,
               dense: true,
-              message: '该项目暂未创建子板；请在网页端或嘉立创 EDA 插件同步子板后再打开 2D iBOM。',
+              message: '该项目暂未创建子板；请在网页端或嘉立创 EDA 插件同步子板后再打开 iBOM。',
             )
           else ...<Widget>[
             Wrap(
@@ -278,25 +348,64 @@ class _BoardsPanel extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
               ],
-              if (selectedBoard!.hasIbom)
+              if (selectedBoard!.hasIbom && webUrl != null) ...<Widget>[
                 GlassButton(
                   key: const ValueKey('open-ibom-button'),
                   prominent: true,
-                  icon: Icons.developer_board,
-                  label: '打开 2D 交互式 BOM（${selectedBoard!.name}）',
-                  onPressed: () => context.push(
-                    WarehouseRoutes.boardIbom(
-                      projectId,
-                      selectedBoard!.boardId,
-                      boardName: selectedBoard!.name,
+                  icon: Icons.open_in_browser,
+                  label: '在网页打开 iBOM（${selectedBoard!.name}）',
+                  onPressed: () => _openIbom(context, webUrl),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      child: SelectableText(
+                        webUrl,
+                        key: const ValueKey('web-ibom-url'),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: palette.muted,
+                        ),
+                      ),
                     ),
+                    const SizedBox(width: 8),
+                    TextButton.icon(
+                      key: const ValueKey('copy-web-ibom-url'),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(44, 44),
+                      ),
+                      onPressed: () => _copyIbomUrl(context, webUrl),
+                      icon: const Icon(Icons.copy, size: 16),
+                      label: const Text('复制地址'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'iBOM 统一由网页端查看；桌面和 iPad 打开同一地址。',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: palette.muted,
                   ),
-                )
-              else ...<Widget>[
+                ),
+              ] else if (selectedBoard!.hasIbom) ...<Widget>[
+                const GlassButton(
+                  key: ValueKey('open-ibom-button'),
+                  icon: Icons.open_in_browser,
+                  label: '在网页打开 iBOM（未连接服务器）',
+                  onPressed: null,
+                ),
+                const SizedBox(height: 8),
+                const StatusBanner(
+                  tone: StatusTone.info,
+                  dense: true,
+                  message: '当前未连接服务器，无法生成网页 iBOM 地址；联网后请重新打开项目。',
+                ),
+              ] else ...<Widget>[
                 const GlassButton(
                   key: ValueKey('open-ibom-button-disabled'),
                   icon: Icons.developer_board_outlined,
-                  label: '打开 2D 交互式 BOM（暂无板图）',
+                  label: '在网页打开 iBOM（暂无板图）',
                   onPressed: null,
                 ),
                 const SizedBox(height: 8),
@@ -304,7 +413,7 @@ class _BoardsPanel extends StatelessWidget {
                   tone: StatusTone.info,
                   dense: true,
                   message:
-                      '子板「${selectedBoard!.name}」尚未上传 2D iBOM（has_ibom=false），'
+                      '子板「${selectedBoard!.name}」尚未上传 iBOM（has_ibom=false），'
                       '请在嘉立创 EDA 插件执行「从 PCB 同步」或在网页端上传 iBOM 后再打开。',
                 ),
               ],
@@ -468,7 +577,8 @@ class _ShortagePanelState extends State<_ShortagePanel> {
                     ),
                     const SizedBox(height: 8),
                   ],
-                  if (data.hasBucketMetadata && data.items.isNotEmpty) ...<Widget>[
+                  if (data.hasBucketMetadata &&
+                      data.items.isNotEmpty) ...<Widget>[
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -513,7 +623,8 @@ class _ShortagePanelState extends State<_ShortagePanel> {
                                 ? '全部 BOM 需求已由领料占用或替代料覆盖，无缺料。'
                                 : '「${_selectedBucket!.label}」分桶下暂无器件。'),
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: !data.hasBucketMetadata ||
+                        color:
+                            !data.hasBucketMetadata ||
                                 _selectedBucket == BomBucket.shortage
                             ? palette.success
                             : palette.muted,
@@ -594,10 +705,7 @@ class _BucketFilterChip extends StatelessWidget {
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: border,
-              width: selected ? 1.0 : 0.6,
-            ),
+            border: Border.all(color: border, width: selected ? 1.0 : 0.6),
           ),
           alignment: Alignment.center,
           child: Text(
@@ -718,10 +826,7 @@ class _ShortageBucketRow extends StatelessWidget {
                 runSpacing: 6,
                 children: <Widget>[
                   if (item.isSelfSupplied)
-                    _SmallTag(
-                      label: '自备件（不计入仓库缺料）',
-                      color: palette.warning,
-                    ),
+                    _SmallTag(label: '自备件（不计入仓库缺料）', color: palette.warning),
                   if (item.alternateUsed != null)
                     _SmallTag(
                       label:
@@ -786,10 +891,8 @@ class _SmallTag extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: color,
-          fontWeight: FontWeight.w600,
-        ),
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: color, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -822,9 +925,7 @@ class _OccupancyPanel extends StatelessWidget {
             error: (error, _) => StatusBanner(
               tone: StatusTone.warning,
               dense: true,
-              message: fromCache
-                  ? '离线状态下无法拉取实时领料占用。'
-                  : '占用数据读取失败：$error',
+              message: fromCache ? '离线状态下无法拉取实时领料占用。' : '占用数据读取失败：$error',
               action: fromCache
                   ? null
                   : TextButton(onPressed: onRetry, child: const Text('重试')),

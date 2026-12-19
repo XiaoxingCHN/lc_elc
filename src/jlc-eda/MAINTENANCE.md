@@ -1,6 +1,6 @@
 # EDA 4.x 维护入口
 
-当前成品 `4.6.0`，统一成品 `releases/current/lab-inventory-odoo_v4.6.0.eext`（141,615 B / `1fa4627f…3f1a`）。自更新读服务端 `/lab/api/eda/plugin/latest`；该端点与网关规则已随 `lab_eda 19.0.1.0.6` 上线（公告参数未填时返回 `null`）。
+当前本机候选 `5.0.0`：`src/jlc-eda/build/lab-inventory-odoo_v5.0.0.eext`。现行分发成品仍为 `4.6.0`，统一成品 `releases/current/lab-inventory-odoo_v4.6.0.eext`（141,615 B / `1fa4627f…3f1a`）。自更新读服务端 `/lab/api/eda/plugin/latest`；该端点与网关规则已随 `lab_eda 19.0.1.0.6` 上线（公告参数未填时返回 `null`）。
 **未在真实嘉立创 EDA 宿主验收**，也没有自动分发渠道——只能由用户手动导入。
 
 ## 源码布局
@@ -9,7 +9,7 @@
 |---|---|
 | `src/main/` | 扩展主模块：配置、Odoo 客户端、面板桥接 |
 | `src/iframe/` | 业务面板界面 |
-| `src/shared/` | BOM 解析、等效件、出库四态等纯逻辑 |
+| `src/shared/` | BOM 解析、等效件与四桶分类、只读边界守卫等纯逻辑 |
 | `src/tests/` | 单元测试与打包测试 |
 | `scripts/` | 构建与校验 |
 
@@ -31,13 +31,13 @@ npm run verify
 
 ## 职责边界
 
-插件是画图助手，不是第二个库存系统。保留：器件库、原理图库存（可用量/库位/袋码）、一键出库、
-项目用料提交、同步工程资料、连接设置、诊断。
+插件是设计期助手，不是第二个库存系统。V5 固定三个顶级页签：`项目与备料`（默认）、`器件与库存`、`连接与诊断`。
+保留：项目/子板绑定、BOM 四桶与替代提示、iBOM 同步、项目用料申请与只读进度、工程资料归档、只读器件/库存/库位/袋查询、一键放到原理图、连接与诊断日志。
 
-入库（含制袋贴标）、单件领用、按原领用单归还、扫码追溯只在 Odoo 网页端与 Flutter 客户端实现。
-不要为了「顺手」把写库存状态机加回 iframe：三套状态机正是历史上误报成功与重复领用的来源。
-桥接协议 `src/main/api.js` 仍保留 receipt/issue/returnStock 等封装供其它用途，但 iframe 不再调用。
-新增 UI 若要写库存，只能走已确认的一键出库路径并保持四态结果（SUCCESS/RECONFIRM/UNKNOWN/FAILED）。
+**V5 不提供任何库存写路径。** `src/main/api.js` 不暴露 `issue` / `receipt` / `returnStock` / `outbound` / `picksDispatch` / `picksCancel`，
+`src/shared/outbound.js` 仅作只读拒绝守卫，`src/main/index.js` 对旧版 `inventory.*` 与 `picks.dispatch/cancel/reserve/confirm`
+请求返回中文只读说明。不要为了「顺手」把写库存状态机加回 iframe：三套状态机正是历史上误报成功与重复领用的来源。
+入库（含制袋贴标）、单件领用、按原领用单归还、拣货确认与扫码追溯只在 Odoo 网页端与 Flutter 客户端实现。
 
 ## 等效件规则
 

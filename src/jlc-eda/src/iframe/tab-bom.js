@@ -1,15 +1,13 @@
 import {
   call,
-  emptyBomOutbound,
   isActive,
+  nav,
   render,
   resetMaterialsDraft,
-  savePendingOutbound,
   state,
 } from './state.js';
 import {
   codeOf,
-  confirmModal,
   copyText,
   dropdown,
   el,
@@ -18,15 +16,11 @@ import {
   fmtDate,
   fmtQty,
   loginGate,
-  pendingLockBanner,
   section,
-  selectBox,
-  shortKey,
   stat,
   table,
   toast,
 } from './ui.js';
-import { beginSubmit, markFailure, markSuccess } from '../shared/idempotency.js';
 import {
   BOM_BUCKET,
   BOM_BUCKET_LABEL,
@@ -42,11 +36,7 @@ import {
   groupBom,
   groupUnmappedByValue,
   pickValueCandidate,
-  substituteLines,
-  substitutionNote,
   summarize,
-  valueSubstituteLines,
-  valueSubstitutionNote,
 } from '../shared/bom.js';
 import {
   applyPcbReadFailure,
@@ -55,15 +45,6 @@ import {
   preparePcbBom,
   sortPcbs,
 } from '../shared/pcb.js';
-import {
-  OUTBOUND_OUTCOME,
-  classifyOutboundError,
-  classifyOutboundResponse,
-  freezeOutboundAttempt,
-  outboundNotice,
-  outboundRequestParams,
-  outboundToast,
-} from '../shared/outbound.js';
 import { locationSummary } from '../shared/detail.js';
 
 export const BOM_STATUS_LABEL = {
@@ -300,28 +281,6 @@ function bomEquivalentsExtraRow(row, columnCount) {
   return el('tr', { class: 'bom-equivalents-row' }, el('td', { colspan: String(columnCount) }, content));
 }
 
-/** Kept as named symbol for package contract & readability. */
-export function pendingOutboundBanner(pending) {
-  const keys = (pending.attempt && pending.attempt.lines ? pending.attempt.lines : [])
-    .map((line) => '袋#' + line.bag_id + '×' + fmtQty(line.quantity))
-    .join(' ');
-  return pendingLockBanner({
-    title: '有一笔出库结果未知',
-    description: '服务器没有返回明确结果：这笔出库可能已生效，也可能没有。本页不会显示已扣减，也不会开始新的出库。',
-    meta:
-      '领用人 #' + String(pending.borrowerId || '—') +
-      ' · 项目 ' + (pending.project || '—') +
-      ' · 请求号 ' + shortKey(pending.requestKey) +
-      (keys ? ' · ' + keys : ''),
-    requestKey: pending.requestKey,
-    copyOkMessage: '已复制请求号',
-    confirmTitle: '放弃未决出库？',
-    confirmBody: '请先在 Odoo「领用」或请求记账里核对这笔请求号。只有确认它没有生效，才能放弃；放弃后再次出库会使用新的请求号。',
-    onRetry: () => retryBomOutbound(),
-    onDiscard: () => discardPendingOutbound(),
-  });
-}
-
 function currentBomSourceText(scan) {
   if (!scan) return '尚未读取';
   if (scan.source === 'pcb') {
@@ -460,7 +419,6 @@ function renderBomControls(bom) {
         state.bom.equivalentsError = null;
         state.bom.equivalentsExpanded = new Set();
         state.bom.selfSuppliedKeys = new Set();
-        state.bom.outbound = emptyBomOutbound();
         resetMaterialsDraft();
         if (state.bom.scope === 'pcb') ensurePcbs();
         render();
@@ -489,9 +447,9 @@ function renderBomControls(bom) {
   const hint = bomSourceHint(scope);
   const reading = bom.loading || bom.pcbReading;
   return el('section', { class: 'panel' }, [
-    el('h2', {}, '库存对比'),
+    el('h2', {}, '原理图/BOM 体检'),
     el('p', { class: 'muted' },
-      '从原理图或 PCB 制造数据读取器件，按立创 C 编号归并后对比实验室库存。只读：不修改原理图、BOM 或库存，数量按 1 块板计算。'),
+      '从原理图或 PCB 制造数据读取器件，按立创 C 编号归并后做实验室库存对照与四桶体检。只读：不修改原理图、BOM 或库存，数量按 1 块板计算。'),
     el('div', { class: 'row mt-3', style: 'align-items:flex-end;flex-wrap:wrap;gap:10px' }, [
       field('对比来源', source, hint),
       board ? field('PCB 板卡', board, '仅列出当前工程中的 PCB；已打开的板默认选中。') : null,
@@ -526,14 +484,14 @@ function renderBomControls(bom) {
         onclick: () => runBom(),
       }, reading ? '读取中…' : '读取并对比'),
       el('button', {
-        class: 'btn primary',
+        class: 'btn',
         type: 'button',
-        disabled: reading || bom.outbound.computing || bom.outbound.submitting ||
-          Boolean(bom.pending) || !(bom.rows || []).length,
-        onclick: () => openBomOutbound(),
-      }, bom.pending ? '先处理未决出库' : bom.outbound.computing ? '分配中…' : '一键出库'),
+        onclick: () => nav('materials'),
+      }, '去项目与用料申请'),
     ]),
     hint ? el('p', { class: 'notice mt-3' }, hint) : null,
+    el('p', { class: 'notice mt-3' },
+      'V5 边界：这里只读查询库存、四桶与替代提示，不在 EDA 内直接领用或写库存。实际领用、归还与追溯请在网页端或 Flutter 客户端办理。'),
     bom.pcbReadError
       ? errorBox(bom.pcbReadError, { retry: () => readSelectedPcbBom(), retryLabel: '重新读取' })
       : null,
@@ -549,7 +507,7 @@ function renderBomControls(bom) {
 
 export function renderBom(view) {
   if (!isActive()) {
-    view.appendChild(loginGate('原理图库存'));
+    view.appendChild(loginGate('原理图/BOM 体检'));
     return;
   }
   const bom = state.bom;
@@ -557,7 +515,6 @@ export function renderBom(view) {
 
   view.appendChild(renderBomControls(bom));
 
-  if (bom.pending) view.appendChild(pendingOutboundBanner(bom.pending));
   if (bom.error) view.appendChild(errorBox(bom.error, { retry: () => runBom() }));
 
   if (bom.loading) {
@@ -617,81 +574,6 @@ export function renderBom(view) {
           '若导出本身是空的，多半是元件没有勾选「加入 BOM」。'),
       );
     }
-  }
-
-  if (bom.outbound.notice) {
-    const notice = bom.outbound.notice;
-    view.appendChild(
-      el('div', { class: 'notice ' + notice.tone + ' mt-3' }, [
-        el('strong', {}, notice.title + '：'),
-        notice.text,
-      ]),
-    );
-  }
-  if (bom.outbound.outcome === OUTBOUND_OUTCOME.UNKNOWN && bom.outbound.attempt) {
-    const key = bom.outbound.attempt.draft.key;
-    view.appendChild(
-      el('div', { class: 'mt-2' }, [
-        el('p', { class: 'muted' }, '本次请求号：' + shortKey(key) + '（原样重试会复用同一请求号）'),
-        el('div', { class: 'row' }, [
-          el(
-            'button',
-            {
-              class: 'btn primary',
-              type: 'button',
-              disabled: bom.outbound.submitting,
-              onclick: () => retryBomOutbound(),
-            },
-            bom.outbound.submitting ? '重试中…' : '原样重试（同一请求号）',
-          ),
-          el('button', { class: 'btn', type: 'button', onclick: () => copyText(key, '已复制请求号') }, '复制请求号'),
-          el(
-            'button',
-            {
-              class: 'btn',
-              type: 'button',
-              onclick: () => call('ui.open', { action: 'request_log' }).catch((error) => toast(error.message, 'error')),
-            },
-            '打开 Odoo 请求记账（人工核对）',
-          ),
-        ]),
-      ]),
-    );
-  }
-  if (bom.outbound.error) view.appendChild(errorBox(bom.outbound.error));
-  if ((bom.outbound.shortage || []).length) {
-    view.appendChild(
-      section('一键出库：库存不足，未扣减任何库存', [
-        table(
-          [{ label: 'C 编号' }, { label: '需求', num: true }, { label: '可用', num: true }, { label: '缺口', num: true }, { label: '原因' }],
-          bom.outbound.shortage.map((entry) => [
-            el('span', { class: 'mono' }, String(entry.item_key || '').replace('lcsc:', '')),
-            fmtQty(entry.need),
-            entry.available === null || entry.available === undefined ? '未知' : fmtQty(entry.available),
-            entry.shortfall === undefined ? '—' : fmtQty(entry.shortfall),
-            entry.reason || '库存不足',
-          ]),
-        ),
-      ]),
-    );
-  }
-  if (bom.outbound.outcome === OUTBOUND_OUTCOME.SUCCESS && bom.outbound.result) {
-    const data = bom.outbound.result;
-    const lines = Array.isArray(data.lines) ? data.lines : [];
-    view.appendChild(
-      section('一键出库已完成（真实领用单）', [
-        table(
-          [{ label: 'issue_line_id' }, { label: '袋' }, { label: '数量', num: true }, { label: '未归还', num: true }],
-          lines.map((line) => [
-            String(line.issue_line_id),
-            line.trace_code || String(line.bag_id),
-            fmtQty(line.quantity),
-            fmtQty(line.outstanding_quantity),
-          ]),
-        ),
-        el('p', { class: 'muted mt-2' }, '归还需使用上面的 issue_line_id，可在 Odoo 网页端或 Flutter 客户端的领用记录中办理。'),
-      ]),
-    );
   }
 
   if (bom.equivalentsLoading) {
@@ -813,236 +695,6 @@ export function renderBom(view) {
         (bom.scannedAt ? '，时间 ' + fmtDate(bom.scannedAt) : ''),
     ]),
   );
-}
-
-function buildOutboundNote() {
-  const parts = [substitutionNote(state.bom.rows)];
-  const valueNote = valueSubstitutionNote(state.bom.unmappedGroups);
-  if (valueNote) parts.push('无编号替代：' + valueNote);
-  return parts.filter(Boolean).join('；').slice(0, 500);
-}
-
-function bomOutboundSourceLines(rows) {
-  const selfSet = state.bom.selfSuppliedKeys instanceof Set ? state.bom.selfSuppliedKeys : new Set();
-  const activeRows = (rows || []).filter((r) => !selfSet.has(r.itemKey || ('lcsc:' + r.code)));
-  const activeGroups = (state.bom.unmappedGroups || []).filter((g) => !selfSet.has(g.key));
-  const lines = substituteLines(activeRows);
-  const valueLines = valueSubstituteLines(activeGroups);
-  return lines.concat(valueLines);
-}
-
-async function openBomOutbound() {
-  if (state.bom.pending) {
-    toast('有一笔出库结果未知。请先用「原样重试」以同一请求号重发，或核对领用记录后放弃。', 'warn', 8000);
-    return;
-  }
-  const out = state.bom.outbound;
-  out.computing = true;
-  out.error = null;
-  out.shortage = null;
-  out.plan = null;
-  out.attempt = null;
-  out.result = null;
-  out.outcome = null;
-  out.notice = null;
-  out.sourceLines = bomOutboundSourceLines(state.bom.rows);
-  render();
-  try {
-    const response = await call('inventory.outbound', { lines: out.sourceLines, dry_run: true });
-    out.plan = (response && response.plan) || [];
-    if (response && response.ok === false) out.shortage = response.shortage || [];
-  } catch (error) {
-    out.error = error;
-  }
-  out.computing = false;
-  render();
-  if (!out.error && !(out.shortage || []).length && (out.plan || []).length) await confirmBomOutbound();
-}
-
-function applyOutboundOutcome(out, outcome, options = {}) {
-  out.outcome = outcome;
-  out.notice = outboundNotice(outcome, options);
-  if (outcome !== OUTBOUND_OUTCOME.SUCCESS) out.result = null;
-}
-
-async function confirmBomOutbound() {
-  const out = state.bom.outbound;
-  const borrowers = state.borrowers || [];
-  if (!borrowers.length) {
-    toast('没有可用的领用人，请先刷新连接或确认权限。', 'error');
-    return;
-  }
-  const self = borrowers.find((borrower) => borrower.is_self);
-  let borrowerId = String((self && self.id) || (borrowers[0] && borrowers[0].id) || '');
-  let project = '';
-  const borrowerSelect = selectBox(
-    { class: 'grow', onChange: (value) => { borrowerId = value; } },
-    borrowers.map((borrower) =>
-      el(
-        'option',
-        { value: String(borrower.id), selected: String(borrower.id) === borrowerId },
-        (borrower.name || borrower.login || String(borrower.id)) + (borrower.is_self ? '（本人）' : ''),
-      ),
-    ),
-  );
-  const projectInput = el('input', { type: 'text', value: project, placeholder: '例如：2026 春季电源板' });
-  projectInput.addEventListener('input', () => {
-    project = projectInput.value;
-  });
-  const planRows = (out.plan || []).map((entry) => [
-    el('span', { class: 'mono' }, String(entry.item_key).replace('lcsc:', '')),
-    entry.name || '—',
-    fmtQty(entry.need),
-    entry.available === null ? '未知' : fmtQty(entry.available),
-    (entry.bags || []).map((bag) => '袋#' + bag.bag_id + '×' + fmtQty(bag.quantity)).join(' '),
-  ]);
-  const content = el('div', {}, [
-    el('div', { class: 'grid-2' }, [
-      field('领用人', borrowerSelect, '必须是已建立的系统账号'),
-      field('项目/用途', projectInput, '会写入领用单'),
-    ]),
-    table(
-      [
-        { label: 'C 编号' },
-        { label: '名称' },
-        { label: '需求', num: true },
-        { label: '可用', num: true },
-        { label: '按袋分配' },
-      ],
-      planRows,
-    ),
-    el('p', { class: 'muted' }, '确认后立即按袋扣减云端库存并生成领用单，不可撤销；归还需按原领用单，在 Odoo 网页端或 Flutter 客户端办理。'),
-  ]);
-  const ok = await confirmModal('一键出库（' + (out.plan || []).length + ' 个型号）', content, '确认出库');
-  if (!ok) return;
-  if (!project.trim()) {
-    toast('请填写项目/用途。', 'error');
-    return;
-  }
-  let attempt;
-  try {
-    attempt = freezeOutboundAttempt({
-      borrowerId,
-      project: project.trim(),
-      note: buildOutboundNote(),
-      plan: out.plan,
-    });
-  } catch (error) {
-    out.error = error;
-    render();
-    toast(String(error.message || error), 'error', 6000);
-    return;
-  }
-  out.attempt = attempt;
-  out.shortage = null;
-  out.result = null;
-  out.outcome = null;
-  out.notice = null;
-  await submitBomOutbound(attempt);
-}
-
-async function submitBomOutbound(attempt) {
-  const out = state.bom.outbound;
-  let submitted;
-  try {
-    submitted = beginSubmit(attempt.draft);
-  } catch (error) {
-    out.error = error;
-    toast(error.message, 'warn');
-    return;
-  }
-  attempt.draft = submitted;
-  out.attempt = attempt;
-  out.submitting = true;
-  out.error = null;
-  out.outcome = null;
-  out.notice = null;
-  render();
-  try {
-    const response = await call('inventory.outbound', outboundRequestParams(attempt), 120000);
-    const outcome = classifyOutboundResponse(response);
-    out.submitting = false;
-    if (outcome === OUTBOUND_OUTCOME.SUCCESS) {
-      savePendingOutbound(null);
-      attempt.draft = markSuccess(submitted, response);
-      out.result = response.result || null;
-      applyOutboundOutcome(out, OUTBOUND_OUTCOME.SUCCESS, {
-        count: (response.plan || attempt.plan || []).length,
-        replayed: Boolean(response.result && response.result.replayed),
-      });
-      const done = outboundToast(OUTBOUND_OUTCOME.SUCCESS, {
-        count: (response.plan || attempt.plan || []).length,
-      });
-      toast(done.text, done.tone);
-      await runBom();
-      state.bom.outbound.result = out.result;
-      state.bom.outbound.outcome = OUTBOUND_OUTCOME.SUCCESS;
-      state.bom.outbound.notice = out.notice;
-      render();
-      return;
-    }
-    if (outcome === OUTBOUND_OUTCOME.RECONFIRM) {
-      savePendingOutbound(null);
-      attempt.draft = markFailure(submitted, { code: 'PRECONDITION_FAILED' });
-      out.attempt = null;
-      applyOutboundOutcome(out, OUTBOUND_OUTCOME.RECONFIRM);
-      out.shortage = (response && response.shortage) || null;
-      const redo = outboundToast(OUTBOUND_OUTCOME.RECONFIRM);
-      toast(redo.text, redo.tone, 6000);
-      render();
-      return;
-    }
-    attempt.draft =
-      outcome === OUTBOUND_OUTCOME.UNKNOWN
-        ? markFailure(submitted, { code: 'TIMEOUT_AMBIGUOUS', mayHaveBeenSent: true })
-        : markFailure(submitted, { code: (response && response.code) || 'FAILED' });
-    if (outcome === OUTBOUND_OUTCOME.UNKNOWN) {
-      savePendingOutbound({ requestKey: attempt.draft.key, attempt });
-    } else {
-      savePendingOutbound(null);
-    }
-    applyOutboundOutcome(out, outcome);
-    out.error = null;
-    const failed = outboundToast(outcome);
-    toast(failed.text, failed.tone, 6000);
-    render();
-  } catch (error) {
-    const outcome = classifyOutboundError(error);
-    attempt.draft = markFailure(submitted, error);
-    out.submitting = false;
-    out.error = error;
-    if (outcome === OUTBOUND_OUTCOME.UNKNOWN) {
-      savePendingOutbound({ requestKey: attempt.draft.key, attempt });
-    } else {
-      savePendingOutbound(null);
-    }
-    applyOutboundOutcome(out, outcome);
-    if (outcome === OUTBOUND_OUTCOME.RECONFIRM) out.attempt = null;
-    const failed = outboundToast(outcome);
-    toast(failed.text + ' ' + String(error.message || error.code || error), failed.tone, 6000);
-    render();
-  }
-}
-
-async function retryBomOutbound() {
-  const out = state.bom.outbound;
-  if (out.submitting) return;
-  const pending = state.bom.pending;
-  const attempt = out.attempt || (pending && pending.attempt) || null;
-  if (!attempt) {
-    toast('没有可重试的出库记录。请先读取并对比，再重新发起。', 'error');
-    return;
-  }
-  out.attempt = attempt;
-  await submitBomOutbound(attempt);
-}
-
-function discardPendingOutbound() {
-  if (!state.bom.pending) return;
-  savePendingOutbound(null);
-  state.bom.outbound = emptyBomOutbound();
-  toast('已放弃未决出库。请先核对 Odoo 领用记录，确认没有生效再重新发起。', 'warn', 8000);
-  render();
 }
 
 async function fetchDetailMap(codes) {
@@ -1252,7 +904,6 @@ async function readSelectedPcbBom() {
     bom.summary = summarize(bom.rows);
     bom.scannedAt = scannedAt;
     bom.selfSuppliedKeys = new Set();
-    bom.outbound = emptyBomOutbound();
     resetMaterialsDraft();
     succeeded = true;
   } catch (error) {
@@ -1300,7 +951,6 @@ export async function runBom() {
     bom.summary = summarize(bom.rows);
     bom.scannedAt = scan.scannedAt;
     bom.selfSuppliedKeys = new Set();
-    bom.outbound = emptyBomOutbound();
     resetMaterialsDraft();
   } catch (error) {
     bom.error = error;

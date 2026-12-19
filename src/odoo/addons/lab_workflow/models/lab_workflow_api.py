@@ -7,7 +7,7 @@ import uuid
 
 from odoo import _, api, fields, models
 
-from ..tools import inventory_codec, p3_rules
+from ..tools import inventory_codec, p3_rules, v5_rules
 from .lab_workflow_common import (
     CODE_INTERNAL, PG_CONCURRENCY_ERRORS, LabApiError, LabConcurrencyRetry,
     internal_only,
@@ -39,6 +39,11 @@ class LabWorkflowApiPermission(models.AbstractModel):
                 raise LabApiError.forbidden(
                     '历史库存分袋适配只有库存管理员可以执行',
                     {'group': 'lab_workflow.group_lab_manager'})
+        if method_name == 'lab_bag_void':
+            if not self.env.user.has_group('lab_workflow.group_lab_manager'):
+                raise LabApiError.forbidden(
+                    '实物袋作废只有库存管理员可以执行',
+                    {'group': 'lab_workflow.group_lab_manager'})
         return True
 
 
@@ -69,13 +74,226 @@ class LabWorkflowApi(models.AbstractModel):
     _inherit = 'lab.workflow.common'
 
     # ==================================================================
+    # V5 统一能力计算（只读）
+    # ==================================================================
+    @api.model
+    def _lab_has_operator_role(self):
+        if self.env.su:
+            return True
+        return (self.env.user.has_group('lab_workflow.group_lab_operator')
+                or self.env.user.has_group('lab_workflow.group_lab_manager'))
+
+    @api.model
+    def _lab_is_lab_manager(self):
+        return bool(self.env.su
+                    or self.env.user.has_group('lab_workflow.group_lab_manager'))
+
+    @api.model
+    def _lab_can_issue_for_others_v5(self):
+        return bool(self._lab_has_operator_role()
+                    and self.lab_can_issue_for_others())
+
+    @api.model
+    def _lab_v5_page_limit(self, value, default, maximum, field):
+        if value in (None, '', False):
+            return int(default)
+        if isinstance(value, bool):
+            raise LabApiError.validation(
+                '%s 必须是 1..%s 的整数' % (field, maximum),
+                {field: 'not_a_number'})
+        try:
+            number = int(str(value).strip())
+        except (TypeError, ValueError):
+            raise LabApiError.validation(
+                '%s 必须是 1..%s 的整数' % (field, maximum),
+                {field: 'not_a_number'})
+        if number < 1 or number > maximum:
+            raise LabApiError.validation(
+                '%s 必须在 1..%s 之间' % (field, maximum),
+                {field: 'too_large' if number > maximum else 'too_small'})
+        return number
+
+    @api.model
+    def _lab_v5_cursor(self, value, field='cursor'):
+        if value in (None, '', False):
+            return None
+        try:
+            return p3_rules.parse_cursor(value)
+        except p3_rules.RuleError as error:
+            raise LabApiError.validation(error.message, {field: error.reason})
+
+    @api.model
+    def _lab_resolve_outstanding(self, bag_ids, limit, cursor_id=None):
+        """当前账号可见的未归还领用（精确按袋 + 公司 + 权限过滤）。"""
+        bag_ids = sorted({int(bid) for bid in (bag_ids or []) if bid})
+        base_limit = int(limit or v5_rules.RESOLVE_ISSUES_DEFAULT_LIMIT)
+        empty = {
+            'items': [],
+            'total': 0,
+            'has_more': False,
+            'next_cursor': None,
+            'limit': base_limit,
+            'projects': [],
+            'projects_has_more': False,
+        }
+        if not bag_ids:
+            return empty
+        company = self.env.company
+        base_domain = [
+            ('company_id', '=', company.id),
+            ('bag_id', 'in', bag_ids),
+            ('outstanding_quantity', '>', 0),
+        ]
+        if not self._lab_can_issue_for_others_v5():
+            base_domain.append(('borrower_id', '=', self.env.uid))
+        IssueLine = self.env['lab.issue.line'].sudo()
+        total = IssueLine.search_count(base_domain)
+        domain = list(base_domain)
+        if cursor_id is not None:
+            domain.append(('id', '<', int(cursor_id)))
+        rows = IssueLine.search(domain, limit=base_limit + 1, order='id desc')
+        has_more = len(rows) > base_limit
+        page = rows[:base_limit]
+        items = []
+        for line in page:
+            item = line._lab_issue_line_dict()
+            line_bag = line.bag_id.with_context(active_test=False)
+            item['item_name'] = line_bag.product_tmpl_id.name or ''
+            item['project_id'] = line.project_id.id or None
+            item['board_id'] = line.board_id.id or None
+            items.append(item)
+
+        project_rows = IssueLine.search_read(
+            base_domain + [('project_id', '!=', False)],
+            ['project_id'], order='id desc', limit=200)
+        seen = []
+        seen_set = set()
+        projects_has_more = False
+        for row in project_rows:
+            pid = row.get('project_id')
+            pid = pid[0] if isinstance(pid, (list, tuple)) and pid else (
+                int(pid) if isinstance(pid, int) else None)
+            if not pid or pid in seen_set:
+                continue
+            if len(seen) >= 20:
+                projects_has_more = True
+                break
+            seen_set.add(pid)
+            seen.append(pid)
+        project_names = {}
+        if seen:
+            for row in self.env['lab.project'].sudo().browse(seen).read(['id', 'name']):
+                project_names[row['id']] = row.get('name') or ''
+        projects = [{'project_id': pid, 'name': project_names.get(pid, '')}
+                    for pid in seen]
+        return {
+            'items': items,
+            'total': total,
+            'has_more': has_more,
+            'next_cursor': str(page[-1].id) if has_more and page else None,
+            'limit': base_limit,
+            'projects': projects,
+            'projects_has_more': projects_has_more,
+        }
+
+    @api.model
+    def _lab_resolve_bag_capabilities(self, bag, live=None, outstanding=None):
+        live = live or self.lab_live_bag_quantity(bag)
+        outstanding = outstanding or {'total': 0}
+        operator = self._lab_has_operator_role()
+        manager = self._lab_is_lab_manager()
+        others = self._lab_can_issue_for_others_v5()
+        voided = bool(bag.voided_at or not bag.active)
+
+        issue_reason = None
+        if not operator:
+            issue_reason = v5_rules.capability_reason(
+                'FORBIDDEN', '当前账号没有领料权限，请联系库存管理员开通')
+        elif voided:
+            issue_reason = v5_rules.capability_reason(
+                'BAG_VOIDED', '实物袋已作废，不能领用')
+        elif live.get('available_quantity', 0.0) <= 1e-9:
+            issue_reason = v5_rules.capability_reason(
+                'NO_STOCK', '袋内没有可用库存')
+        else:
+            blocked = self.env['lab.pick.line'].sudo().search(
+                self._lab_pick_active_domain([bag.id]), limit=1)
+            if blocked:
+                issue_reason = v5_rules.capability_reason(
+                    'SOFT_RESERVED',
+                    '袋已被拣货单 %s 锁定，请走货架扫码确认或等待过期'
+                    % blocked[0].order_id.name)
+
+        return_reason = None
+        if not operator:
+            return_reason = v5_rules.capability_reason(
+                'FORBIDDEN', '当前账号没有归还权限，请联系库存管理员开通')
+        elif voided:
+            return_reason = v5_rules.capability_reason(
+                'BAG_VOIDED', '实物袋已作废，不能归还')
+        elif int(outstanding.get('total') or 0) <= 0:
+            return_reason = v5_rules.capability_reason(
+                'NO_OUTSTANDING_ISSUE', '没有可归还的未归还领用记录')
+
+        capabilities = v5_rules.build_capabilities(
+            can_view=True,
+            can_issue=issue_reason is None,
+            can_return=return_reason is None,
+            can_issue_for_others=others,
+            can_manage_bag=manager,
+        )
+        reasons = v5_rules.build_capability_reasons(issue_reason, return_reason)
+        return live, capabilities, reasons
+
+    @api.model
+    def _lab_resolve_bag_detail(self, bag, issues_limit=None, issues_cursor_id=None):
+        template = bag.product_tmpl_id
+        location = bag.location_id
+        outstanding = self._lab_resolve_outstanding(
+            [bag.id], issues_limit, issues_cursor_id)
+        live, capabilities, reasons = self._lab_resolve_bag_capabilities(
+            bag, outstanding=outstanding)
+        detail = {
+            'entity_type': 'bag',
+            'bag_id': bag.id,
+            'trace_code': bag.trace_code,
+            'product_template_id': template.id,
+            'product_id': bag.product_id.id,
+            'item_key': self.lab_item_key_for_template(template),
+            'sn': template.lab_sn or None,
+            'name': template.name,
+            'catalog_code': template.lab_lcsc_code or None,
+            'mpn': template.lab_mpn or None,
+            'package': template.lab_package or None,
+            'on_hand_quantity': live['quantity'],
+            'available_quantity': live['available_quantity'],
+            'reserved_quantity': live['reserved_quantity'],
+            'location': {
+                'id': location.id,
+                'code': location.lab_code or None,
+                'path': location.complete_name or location.display_name,
+            },
+            'projects': outstanding['projects'],
+            'projects_has_more': outstanding['projects_has_more'],
+            'outstanding_issues': outstanding['items'],
+            'outstanding_total': outstanding['total'],
+            'outstanding_issues_has_more': outstanding['has_more'],
+            'outstanding_issues_next_cursor': outstanding['next_cursor'],
+            'outstanding_issues_limit': outstanding['limit'],
+        }
+        return detail, capabilities, reasons
+
+    # ==================================================================
     # 扫码解析
     # ==================================================================
     @api.model
-    def lab_resolve_code(self, raw):
+    def lab_resolve_code(self, raw, issues_limit=None, issues_cursor=None,
+                         bags_limit=None, bags_cursor=None):
         """``/lab/api/inventory/resolve_code``：把任意扫码文本变成业务对象。
 
         支持：本系统袋追溯码、库位库码、物料 SN、立创 C 码、立创原厂袋二维码。
+        V5 在保留旧顶层字段的同时追加规范 ``detail``、``capabilities`` 与
+        ``capability_reasons``；所有对象动作都由服务端按当前账号与状态计算。
         """
         parsed = inventory_codec.classify_scan(raw)
         kind = parsed['kind']
@@ -94,7 +312,22 @@ class LabWorkflowApi(models.AbstractModel):
             'location': None,
             'material': None,
             'supplier_metadata': {},
+            'detail': None,
+            'capabilities': v5_rules.build_capabilities(
+                can_view=True, can_issue=False, can_return=False,
+                can_issue_for_others=self._lab_can_issue_for_others_v5(),
+                can_manage_bag=self._lab_is_lab_manager()),
+            'capability_reasons': v5_rules.build_capability_reasons(),
         }
+        issue_limit_value = self._lab_v5_page_limit(
+            issues_limit, v5_rules.RESOLVE_ISSUES_DEFAULT_LIMIT,
+            v5_rules.RESOLVE_ISSUES_MAX_LIMIT, 'issues_limit')
+        issues_cursor_id = self._lab_v5_cursor(issues_cursor, 'issues_cursor')
+        bags_limit_value = self._lab_v5_page_limit(
+            bags_limit, v5_rules.RESOLVE_BAGS_DEFAULT_LIMIT,
+            v5_rules.RESOLVE_BAGS_MAX_LIMIT, 'bags_limit')
+        bags_cursor_id = self._lab_v5_cursor(bags_cursor, 'bags_cursor')
+
         if parsed.get('jlc'):
             jlc = parsed['jlc']
             data['supplier_metadata'] = {
@@ -109,22 +342,83 @@ class LabWorkflowApi(models.AbstractModel):
             }
 
         if kind == inventory_codec.KIND_BAG:
-            pending = self.env['lab.pending.receipt'].search([
+            pending = self.env['lab.pending.receipt'].sudo().search([
                 ('trace_code', '=', parsed['normalized']), ('owner_id', '=', self.env.uid),
                 ('company_id', '=', self.env.company.id)], limit=1)
             if pending and pending.state != 'done':
                 raise LabApiError.precondition('该袋尚未入库或已取消，请进入“扫码上架”处理。')
-            bag = self.lab_bag_by_trace_code(parsed['normalized'])
+            bag = self.lab_bag_by_trace_code(parsed['normalized'], include_voided=True)
+            if bag.company_id != self.env.company:
+                raise LabApiError.not_found(
+                    '没有找到追溯码 %s 对应的袋，可能尚未入库'
+                    % inventory_codec.build_bag_payload(parsed['normalized']),
+                    {'raw': 'unknown_trace_code'})
+            if bag.voided_at or not bag.active:
+                raise LabApiError.precondition(
+                    '该实物袋已作废，不能领用或归还。',
+                    {'trace_code': 'voided', 'bag_id': bag.id})
             data['bag'] = bag._lab_bag_dict()
             data['item_key'] = data['bag']['item_key']
             data['product_template_id'] = bag.product_tmpl_id.id
             data['location'] = bag.location_id._lab_location_dict()
+            detail, capabilities, reasons = self._lab_resolve_bag_detail(
+                bag, issue_limit_value, issues_cursor_id)
+            data['detail'] = detail
+            data['capabilities'] = capabilities
+            data['capability_reasons'] = reasons
             return data
 
         if kind == inventory_codec.KIND_LOCATION:
             location = self.lab_location_by_code(parsed['normalized'])
+            if location.company_id and location.company_id != self.env.company:
+                raise LabApiError.not_found(
+                    '没有找到库码 %s 的库位' % parsed['normalized'],
+                    {'raw': 'unknown_location_code'})
             data['location'] = location._lab_location_dict()
             data['item_key'] = None
+            company = self.env.company
+            on_hand = reserved = 0.0
+            bag_count = 0
+            bag_quantity = 0.0
+            if location.usage == 'internal':
+                quants = self.env['stock.quant'].sudo().search_read([
+                    ('location_id', 'child_of', location.id),
+                    ('location_id.usage', '=', 'internal'),
+                    ('location_id.active', '=', True),
+                    '|', ('company_id', '=', False), ('company_id', '=', company.id),
+                ], ['quantity', 'reserved_quantity'])
+                on_hand = sum(float(q.get('quantity') or 0.0) for q in quants)
+                reserved = sum(float(q.get('reserved_quantity') or 0.0) for q in quants)
+                bags = self.env['lab.bag'].sudo().search([
+                    ('location_id', 'child_of', location.id),
+                    ('company_id', '=', company.id),
+                ])
+                bag_count = len(bags)
+                bag_quantity = sum(float(bag.quantity or 0.0) for bag in bags)
+            data['detail'] = {
+                'entity_type': 'location',
+                'location_id': location.id,
+                'id': location.id,
+                'code': location.lab_code or None,
+                'path': location.complete_name or location.display_name,
+                'on_hand_quantity': on_hand,
+                'reserved_quantity': reserved,
+                'available_quantity': max(0.0, on_hand - reserved),
+                'bag_count': bag_count,
+                'bag_quantity': bag_quantity,
+            }
+            data['capabilities'] = v5_rules.build_capabilities(
+                can_view=True, can_issue=False, can_return=False,
+                can_issue_for_others=self._lab_can_issue_for_others_v5(),
+                can_manage_bag=self._lab_is_lab_manager())
+            data['capability_reasons'] = v5_rules.build_capability_reasons(
+                v5_rules.capability_reason(
+                    'LOCATION_NOT_ISSUABLE',
+                    '库位码不直接领用，请扫描具体实物袋'),
+                v5_rules.capability_reason(
+                    'LOCATION_NOT_RETURNABLE',
+                    '库位码不直接归还，请扫描具体实物袋或原领用记录'),
+            )
             return data
 
         template = None
@@ -150,6 +444,47 @@ class LabWorkflowApi(models.AbstractModel):
                 data['item_key'] = 'lcsc:%s' % code
                 if parsed.get('jlc') and not parsed['jlc'].get('lcsc_code'):
                     data['supplier_metadata']['is_valid'] = False
+                reason = v5_rules.capability_reason(
+                    'AMBIGUOUS_MATERIAL',
+                    'C 编号 %s 命中多个本地档案，请先明确选择档案' % code)
+                data['detail'] = {
+                    'entity_type': 'material_candidates',
+                    'product_template_id': None,
+                    'product_id': None,
+                    'item_key': data['item_key'],
+                    'sn': None,
+                    'catalog_code': code,
+                    'mpn': None,
+                    'package': None,
+                    'name': None,
+                    'on_hand_quantity': 0.0,
+                    'available_quantity': 0.0,
+                    'reserved_quantity': 0.0,
+                    'bag_count': 0,
+                    'unique_bag': None,
+                    'location': None,
+                    'trace_code': None,
+                    'bags': [],
+                    'locations': [],
+                    'candidates': data['candidates'],
+                    'bags_total': 0,
+                    'bags_has_more': False,
+                    'bags_next_cursor': None,
+                    'bags_limit': bags_limit_value,
+                    'projects': [],
+                    'projects_has_more': False,
+                    'outstanding_issues': [],
+                    'outstanding_total': 0,
+                    'outstanding_issues_has_more': False,
+                    'outstanding_issues_next_cursor': None,
+                    'outstanding_issues_limit': issue_limit_value,
+                }
+                data['capabilities'] = v5_rules.build_capabilities(
+                    can_view=True, can_issue=False, can_return=False,
+                    can_issue_for_others=self._lab_can_issue_for_others_v5(),
+                    can_manage_bag=self._lab_is_lab_manager())
+                data['capability_reasons'] = v5_rules.build_capability_reasons(
+                    reason, reason)
                 return data
 
         if template:
@@ -159,13 +494,167 @@ class LabWorkflowApi(models.AbstractModel):
             data['item_key'] = item['item_key']
             data['product_template_id'] = template.id
             data['material'] = item
-            bags = template.lab_bag_ids.filtered(
-                lambda bag: common.lab_bag_display_quantity(bag) > 0)
-            data['bags'] = [bag._lab_bag_dict() for bag in bags]
-            data['locations'] = [
-                location._lab_location_dict() for location in bags.mapped('location_id')]
+            company = self.env.company
+            template_bags = self.env['lab.bag'].sudo().search([
+                ('company_id', '=', company.id),
+                ('product_tmpl_id', '=', template.id),
+                ('active', '=', True),
+            ])
+            positive_bags = template_bags.filtered(
+                lambda bag: not bag.voided_at
+                and common.lab_live_bag_quantity(bag)['quantity'] > 0)
+            positive_bags = positive_bags.sorted(lambda bag: bag.id, reverse=True)
+            positive_total = len(positive_bags)
+            page_candidates = positive_bags
+            if bags_cursor_id is not None:
+                page_candidates = page_candidates.filtered(
+                    lambda bag: bag.id < int(bags_cursor_id))
+            page_bags = page_candidates[:bags_limit_value]
+            bags_has_more = len(page_candidates) > bags_limit_value
+            bags_data = [bag._lab_bag_dict() for bag in page_bags]
+            locations_data = [
+                location._lab_location_dict()
+                for location in page_bags.mapped('location_id')]
+            data['bags'] = bags_data
+            data['locations'] = locations_data
+            data['bags_total'] = positive_total
+            data['bags_has_more'] = bags_has_more
+            data['bags_next_cursor'] = (
+                str(page_bags[-1].id) if bags_has_more and page_bags else None)
+            data['bags_limit'] = bags_limit_value
             if parsed.get('jlc') and not parsed['jlc'].get('lcsc_code'):
                 data['supplier_metadata']['is_valid'] = False
+
+            variant = template.product_variant_id
+            quant_rows = self.env['stock.quant'].sudo().search_read([
+                ('product_id', '=', variant.id),
+                ('location_id.usage', '=', 'internal'),
+                ('location_id.active', '=', True),
+                '|', ('company_id', '=', False), ('company_id', '=', company.id),
+            ], ['quantity', 'reserved_quantity'])
+            on_hand = sum(float(row.get('quantity') or 0.0) for row in quant_rows)
+            reserved = sum(float(row.get('reserved_quantity') or 0.0)
+                           for row in quant_rows)
+            available = max(0.0, on_hand - reserved)
+            outstanding = self._lab_resolve_outstanding(
+                template_bags.ids, issue_limit_value, issues_cursor_id)
+            unique_bag = positive_bags[0] if positive_total == 1 else None
+            unique_payload = None
+            unique_location = None
+            unique_trace_code = None
+            issue_reason = None
+            if not self._lab_has_operator_role():
+                issue_reason = v5_rules.capability_reason(
+                    'FORBIDDEN', '当前账号没有领料权限，请联系库存管理员开通')
+            elif positive_total <= 0:
+                issue_reason = v5_rules.capability_reason(
+                    'NO_STOCK', '该物料暂无在库可用实物袋')
+            elif positive_total > 1:
+                issue_reason = v5_rules.capability_reason(
+                    'MULTIPLE_BAGS', '该物料有多个在库实物袋，请选择具体袋后再领用')
+            else:
+                bag_live, _bag_caps, bag_reasons = self._lab_resolve_bag_capabilities(
+                    unique_bag, outstanding=outstanding)
+                issue_reason = bag_reasons.get('issue')
+                loc = unique_bag.location_id
+                unique_payload = unique_bag._lab_bag_dict()
+                unique_location = {
+                    'id': loc.id,
+                    'code': loc.lab_code or None,
+                    'path': loc.complete_name or loc.display_name,
+                }
+                unique_trace_code = unique_bag.trace_code
+            return_reason = None
+            if not self._lab_has_operator_role():
+                return_reason = v5_rules.capability_reason(
+                    'FORBIDDEN', '当前账号没有归还权限，请联系库存管理员开通')
+            elif int(outstanding.get('total') or 0) <= 0:
+                return_reason = v5_rules.capability_reason(
+                    'NO_OUTSTANDING_ISSUE', '该物料没有可归还的未归还领用记录')
+            detail = {
+                'entity_type': 'material',
+                'product_template_id': template.id,
+                'product_id': variant.id,
+                'item_key': item['item_key'],
+                'sn': template.lab_sn or None,
+                'catalog_code': template.lab_lcsc_code or None,
+                'mpn': template.lab_mpn or None,
+                'package': template.lab_package or None,
+                'name': template.name,
+                'on_hand_quantity': on_hand,
+                'available_quantity': available,
+                'reserved_quantity': reserved,
+                'bag_count': positive_total,
+                'unique_bag': unique_payload,
+                'location': unique_location,
+                'trace_code': unique_trace_code,
+                'bags': bags_data,
+                'locations': locations_data,
+                'bags_total': positive_total,
+                'bags_has_more': bags_has_more,
+                'bags_next_cursor': data['bags_next_cursor'],
+                'bags_limit': bags_limit_value,
+                'projects': outstanding['projects'],
+                'projects_has_more': outstanding['projects_has_more'],
+                'outstanding_issues': outstanding['items'],
+                'outstanding_total': outstanding['total'],
+                'outstanding_issues_has_more': outstanding['has_more'],
+                'outstanding_issues_next_cursor': outstanding['next_cursor'],
+                'outstanding_issues_limit': outstanding['limit'],
+            }
+            data['detail'] = detail
+            data['capabilities'] = v5_rules.build_capabilities(
+                can_view=True,
+                can_issue=issue_reason is None,
+                can_return=return_reason is None,
+                can_issue_for_others=self._lab_can_issue_for_others_v5(),
+                can_manage_bag=self._lab_is_lab_manager(),
+            )
+            data['capability_reasons'] = v5_rules.build_capability_reasons(
+                issue_reason, return_reason)
+        else:
+            # 立创 C 码/原厂袋码尚无本地档案：保留旧元数据，不给快捷写能力。
+            code = parsed.get('normalized') or ''
+            item_key = 'lcsc:%s' % code if code else None
+            reason = v5_rules.capability_reason(
+                'MATERIAL_NOT_FOUND', '器件库中没有该物料的本地档案')
+            data['detail'] = {
+                'entity_type': 'material',
+                'product_template_id': None,
+                'product_id': None,
+                'item_key': item_key,
+                'sn': None,
+                'catalog_code': code or None,
+                'mpn': (data.get('supplier_metadata') or {}).get('mpn') or None,
+                'package': None,
+                'name': None,
+                'on_hand_quantity': 0.0,
+                'available_quantity': 0.0,
+                'reserved_quantity': 0.0,
+                'bag_count': 0,
+                'unique_bag': None,
+                'location': None,
+                'trace_code': None,
+                'bags': [],
+                'locations': [],
+                'bags_total': 0,
+                'bags_has_more': False,
+                'bags_next_cursor': None,
+                'bags_limit': bags_limit_value,
+                'projects': [],
+                'projects_has_more': False,
+                'outstanding_issues': [],
+                'outstanding_total': 0,
+                'outstanding_issues_has_more': False,
+                'outstanding_issues_next_cursor': None,
+                'outstanding_issues_limit': issue_limit_value,
+            }
+            data['capabilities'] = v5_rules.build_capabilities(
+                can_view=True, can_issue=False, can_return=False,
+                can_issue_for_others=self._lab_can_issue_for_others_v5(),
+                can_manage_bag=self._lab_is_lab_manager())
+            data['capability_reasons'] = v5_rules.build_capability_reasons(
+                reason, reason)
         return data
 
     # ==================================================================
@@ -497,15 +986,21 @@ class LabWorkflowApi(models.AbstractModel):
 
         try:
             with self.lab_savepoint():
-                borrower = self.lab_check_borrower(params.get('borrower_id'))
+                try:
+                    borrower_id = v5_rules.resolve_issue_borrower(
+                        params, self.env.uid)
+                    project_id, project_text = v5_rules.resolve_issue_project(
+                        params)
+                except v5_rules.V5RuleError as error:
+                    raise LabApiError.validation(error.message, error.fields())
+                borrower = self.lab_check_borrower(borrower_id)
                 _mark('check_borrower')
-                project = (params.get('project') or '').strip()
                 project_rec = False
-                if params.get('project_id'):
-                    project_rec = self._lab_project_get(params.get('project_id'))
+                if project_id not in (None, False, 0, ''):
+                    project_rec = self._lab_project_get(project_id)
                     project = project_rec.name
-                if not project:
-                    raise LabApiError.validation('必须填写领用项目', {'project': 'required'})
+                else:
+                    project = project_text
                 board_rec = False
                 if params.get('board_id'):
                     if not project_rec:
@@ -539,13 +1034,15 @@ class LabWorkflowApi(models.AbstractModel):
                 self.lab_sql_lock('lab_bag', 'id IN %s', (tuple(sorted(bag_ids)),))
                 _mark('lock_bags')
                 # 行锁之后必须丢弃 ORM 缓存，否则读到的还是加锁前的旧数量
-                bags = self.env['lab.bag'].browse(sorted(bag_ids)).exists()
+                bags = self.env['lab.bag'].with_context(
+                    active_test=False).browse(sorted(bag_ids)).exists()
                 if len(bags) != len(bag_ids):
                     missing = sorted(set(bag_ids) - set(bags.ids))
                     raise LabApiError.not_found('袋不存在或无权访问：%s' % missing,
                                                 {'lines': 'bag_not_found'})
                 bags.invalidate_recordset(['quantity', 'lot_id', 'location_id',
-                                           'product_id', 'company_id'])
+                                           'product_id', 'company_id',
+                                           'active', 'voided_at', 'void_reason'])
                 # 子表（领用/归还明细）会以 KEY SHARE 引用袋行；
                 # 用同一把锁提前占住，避免与 FOR UPDATE 形成锁环而死锁。
                 self.lab_bag_key_share(bags.ids)
@@ -576,6 +1073,10 @@ class LabWorkflowApi(models.AbstractModel):
                         raise LabApiError.forbidden(
                             '袋 %s 属于其他公司，当前账号无权领用' % bag.trace_code,
                             {'lines': 'wrong_company'})
+                    if bag.voided_at or not bag.active:
+                        raise LabApiError.precondition(
+                            '袋 %s 已作废，不能领用' % bag.trace_code,
+                            {'lines': 'bag_voided', 'bag_id': 'voided'})
                     # 可领用量按锁后实时 quant 计算（含已预留量）
                     live = self.lab_live_bag_quantity(bag)
                     _mark('live_bag_quantity bag=%s' % bag.id)
@@ -737,6 +1238,33 @@ class LabWorkflowApi(models.AbstractModel):
                     raise LabApiError.forbidden(
                         '只能归还自己的领用记录；代他人归还需要库存管理员权限',
                         {'issue_line_id': 'not_owner'})
+                bag = self.env['lab.bag'].sudo().with_context(
+                    active_test=False).browse(issue_line.bag_id.id).exists()
+                if not bag or bag.company_id != self.env.company:
+                    raise LabApiError.precondition(
+                        '原领用记录的袋已不存在，无法归还',
+                        {'issue_line_id': 'bag_gone'})
+                requested_bag_id = None
+                if params.get('bag_id') not in (None, '', False):
+                    requested_bag_id = self.lab_int(
+                        params.get('bag_id'), 'bag_id', minimum=1)
+                    if requested_bag_id != bag.id:
+                        raise LabApiError.precondition(
+                            '扫描的实物袋与原领用记录不一致，已拒绝归还',
+                            {'bag_id': 'mismatch',
+                             'issue_line_id': 'bag_mismatch'})
+                if params.get('trace_code') not in (None, '', False):
+                    requested_trace = inventory_codec.normalize_trace_code(
+                        params.get('trace_code'))
+                    if not requested_trace:
+                        raise LabApiError.validation(
+                            '追溯码非法：%r' % (params.get('trace_code'),),
+                            {'trace_code': 'invalid'})
+                    if requested_trace != bag.trace_code:
+                        raise LabApiError.precondition(
+                            '扫描的追溯码与原领用记录不一致，已拒绝归还',
+                            {'trace_code': 'mismatch',
+                             'issue_line_id': 'bag_mismatch'})
                 # 行锁后丢弃缓存：returned_quantity / outstanding_quantity 必须重新计算
                 issue_line.invalidate_recordset(['quantity', 'returned_quantity',
                                                  'outstanding_quantity'])
@@ -754,12 +1282,15 @@ class LabWorkflowApi(models.AbstractModel):
                            issue_line.returned_quantity),
                         {'quantity': 'exceeds_outstanding'})
 
-                bag = issue_line.bag_id
-                if not bag:
-                    raise LabApiError.precondition('原领用记录的袋已不存在，无法归还',
-                                                   {'issue_line_id': 'bag_gone'})
                 # 行锁袋 + 目标库位 quant
                 self.lab_sql_lock('lab_bag', 'id = %s', (bag.id,))
+                bag.invalidate_recordset(['active', 'voided_at', 'void_reason',
+                                          'location_id', 'lot_id', 'product_id',
+                                          'quantity'])
+                if bag.voided_at or not bag.active:
+                    raise LabApiError.precondition(
+                        '原领用记录的实物袋已作废，无法归还',
+                        {'issue_line_id': 'bag_gone', 'bag_id': 'voided'})
 
                 operation = self.env['lab.operation'].create({
                     'operation_type': 'return',
@@ -833,6 +1364,230 @@ class LabWorkflowApi(models.AbstractModel):
             raise
         except Exception as exc:  # noqa: BLE001
             wrapped = _internal_error('归还', exc)
+            self.lab_fail_request(log, wrapped)
+            raise wrapped
+
+    # ==================================================================
+    # 实物袋作废（管理员、反向冲回、保留审计）
+    # ==================================================================
+    @api.model
+    @internal_only
+    def lab_bag_void(self, params):
+        """``/lab/api/inventory/bag_void``：仅库存管理员可作废错误实物袋。
+
+        只允许没有任何领用/归还/后续作业与有效拣货预占的袋；通过反向
+        ``stock.move`` 把原入库数量冲回来源库位，保留袋、批次、作业单与移动
+        历史，只把袋标记为作废。``request_key`` 重放返回原结果。
+        """
+        return self.lab_run_with_concurrency_retry(
+            lambda: self._lab_bag_void_once(params))
+
+    def _lab_bag_void_once(self, params):
+        request_key = self.lab_request_key(params)
+        log, replay = self.lab_begin_request(
+            request_key, 'inventory.bag_void', params, 'lab.bag')
+        if replay:
+            data = dict(replay or {})
+            data['replayed'] = True
+            return data
+
+        try:
+            with self.lab_savepoint():
+                try:
+                    reason = v5_rules.validate_void_reason(
+                        params.get('reason'))
+                except v5_rules.V5RuleError as error:
+                    raise LabApiError.validation(error.message, error.fields())
+
+                bag = self.env['lab.bag']
+                if params.get('bag_id') not in (None, '', False):
+                    bag_id = self.lab_int(
+                        params.get('bag_id'), 'bag_id', minimum=1)
+                    bag = self.env['lab.bag'].sudo().with_context(
+                        active_test=False).browse(bag_id).exists()
+                    if not bag or bag.company_id != self.env.company:
+                        raise LabApiError.not_found(
+                            '实物袋不存在或无权访问：%s' % bag_id,
+                            {'bag_id': 'not_found'})
+                if params.get('trace_code') not in (None, '', False):
+                    trace_code = inventory_codec.normalize_trace_code(
+                        params.get('trace_code'))
+                    if not trace_code:
+                        raise LabApiError.validation(
+                            '追溯码非法：%r' % (params.get('trace_code'),),
+                            {'trace_code': 'invalid'})
+                    trace_bag = self.lab_bag_by_trace_code(
+                        trace_code, include_voided=True)
+                    if trace_bag.company_id != self.env.company:
+                        raise LabApiError.not_found(
+                            '实物袋不存在或无权访问：%s' % trace_code,
+                            {'trace_code': 'not_found'})
+                    if bag and trace_bag.id != bag.id:
+                        raise LabApiError.validation(
+                            'bag_id 与 trace_code 不属于同一实物袋',
+                            {'trace_code': 'mismatch'})
+                    bag = trace_bag
+                if not bag:
+                    raise LabApiError.validation(
+                        '必须提供 bag_id（实物袋）', {'bag_id': 'required'})
+
+                # 与领用/归还保持相同锁序：先锁袋行（含已停用袋），再锁 quant。
+                self.lab_sql_lock('lab_bag', 'id = %s', (bag.id,))
+                self.lab_bag_key_share([bag.id])
+                bag = self.env['lab.bag'].sudo().with_context(
+                    active_test=False).browse(bag.id)
+                bag.invalidate_recordset()
+                if bag.company_id != self.env.company:
+                    raise LabApiError.not_found(
+                        '实物袋不存在或无权访问：%s' % bag.id,
+                        {'bag_id': 'not_found'})
+                if bag.voided_at or not bag.active:
+                    raise LabApiError.precondition(
+                        '实物袋 %s 已作废，不能重复作废' % bag.trace_code,
+                        {'bag_id': 'already_voided'})
+
+                if self.env['lab.issue.line'].sudo().search_count(
+                        [('bag_id', '=', bag.id)]):
+                    raise LabApiError.precondition(
+                        '实物袋 %s 已有领用或归还记录，不能作废；请走归还或反向调整。'
+                        % bag.trace_code,
+                        {'bag_id': 'has_issue_history'})
+
+                receipt_operation = bag.receipt_operation_id
+                if not receipt_operation:
+                    raise LabApiError.precondition(
+                        '实物袋 %s 缺少原入库作业记录，无法反向冲回。'
+                        % bag.trace_code,
+                        {'bag_id': 'receipt_missing'})
+                downstream_line = self.env['lab.operation.line'].sudo().search([
+                    ('bag_id', '=', bag.id),
+                    ('operation_id', '!=', receipt_operation.id),
+                ], limit=1)
+                if downstream_line:
+                    raise LabApiError.precondition(
+                        '实物袋 %s 已有后续库存作业，不能作废。'
+                        % bag.trace_code,
+                        {'bag_id': 'has_downstream_operations'})
+                linked_moves = self.env['stock.move'].sudo().search(
+                    [('lab_bag_id', '=', bag.id)])
+                if linked_moves.filtered(
+                        lambda move: move.lab_operation_id.id
+                        != receipt_operation.id):
+                    raise LabApiError.precondition(
+                        '实物袋 %s 已有后续库存移动，不能作废。'
+                        % bag.trace_code,
+                        {'bag_id': 'has_downstream_moves'})
+
+                if self.env['lab.pick.line'].sudo().search(
+                        self._lab_pick_active_domain([bag.id]), limit=1):
+                    raise LabApiError.precondition(
+                        '实物袋 %s 已被有效拣货单预占，请先取消或等待过期。'
+                        % bag.trace_code,
+                        {'bag_id': 'soft_reserved'})
+
+                receipt_moves = linked_moves.filtered(
+                    lambda move: move.lab_operation_id.id
+                    == receipt_operation.id and move.state == 'done')
+                if receipt_moves:
+                    source_location = receipt_moves[0].location_id
+                elif receipt_operation.operation_type == 'receipt':
+                    source_location = self.lab_supplier_location()
+                else:
+                    source_location = self.env['stock.location']
+                if not source_location:
+                    raise LabApiError.precondition(
+                        '找不到原入库来源库位，无法反向冲回。',
+                        {'bag_id': 'receipt_move_missing'})
+
+                self.lab_quant_lock_domain(
+                    bag.product_id, bag.lot_id, [bag.location_id])
+                live = self.lab_live_bag_quantity(bag)
+                if live.get('reserved_quantity', 0.0) > 1e-9:
+                    raise LabApiError.precondition(
+                        '实物袋 %s 的库存已被预留，不能作废。' % bag.trace_code,
+                        {'bag_id': 'reserved'})
+                on_hand = float(live.get('quantity') or 0.0)
+                if on_hand <= 1e-9:
+                    raise LabApiError.precondition(
+                        '实物袋 %s 当前没有可冲回的库存。' % bag.trace_code,
+                        {'bag_id': 'no_stock'})
+                expected = float(bag.initial_quantity or 0.0)
+                if expected and abs(on_hand - expected) > 1e-6:
+                    raise LabApiError.precondition(
+                        '实物袋 %s 当前库存 %s 与原入库数量 %s 不一致，'
+                        '请先核对库存后再处理。'
+                        % (bag.trace_code, on_hand, expected),
+                        {'bag_id': 'quantity_mismatch',
+                         'expected': expected, 'actual': on_hand})
+                quantity = self.lab_check_quantity(bag.product_id, on_hand)
+
+                operation = self.env['lab.operation'].create({
+                    'operation_type': 'void_receipt',
+                    'actor_id': self.env.uid,
+                    'company_id': self.env.company.id,
+                    'origin_operation_id': receipt_operation.id,
+                    'request_key': request_key,
+                    'note': reason,
+                })
+                move = self.lab_move_stock(
+                    product=bag.product_id,
+                    quantity=quantity,
+                    src_location=bag.location_id,
+                    dest_location=source_location,
+                    lot=bag.lot_id,
+                    reference=operation.name,
+                    origin=operation.name,
+                    note=_('作废冲回：%s，数量 %s（原因：%s）') % (
+                        bag.trace_code, quantity, reason),
+                )
+                move.write({
+                    'lab_operation_id': operation.id,
+                    'lab_bag_id': bag.id,
+                })
+                self.env['lab.operation.line'].create({
+                    'operation_id': operation.id,
+                    'product_tmpl_id': bag.product_tmpl_id.id,
+                    'product_id': bag.product_id.id,
+                    'bag_id': bag.id,
+                    'lot_id': bag.lot_id.id,
+                    'quantity': quantity,
+                    'src_location_id': move.location_id.id,
+                    'dest_location_id': move.location_dest_id.id,
+                    'move_id': move.id,
+                })
+                bag._lab_sync_quantity()
+                self.lab_assert_not_negative(
+                    bag.product_id, [bag.location_id], [bag.lot_id])
+                if abs(bag.quantity) > 1e-6:
+                    raise LabApiError.precondition(
+                        '作废冲回后袋内数量仍为 %s，已回滚。' % bag.quantity,
+                        {'bag_id': 'reverse_incomplete'})
+
+                now = fields.Datetime.now()
+                bag.write({
+                    'active': False,
+                    'voided_at': now,
+                    'voided_by_id': self.env.uid,
+                    'void_reason': reason,
+                    'void_operation_id': operation.id,
+                })
+                data = {
+                    'bag': bag._lab_bag_dict(),
+                    'operation': operation._lab_operation_dict(),
+                    'reversed_quantity': quantity,
+                    'reversed_move_id': move.id,
+                    'inventory_revision': self.lab_inventory_revision(),
+                    'replayed': False,
+                }
+                self.lab_finish_request(log, data)
+                return data
+        except LabApiError as error:
+            self.lab_fail_request(log, error)
+            raise
+        except (LabConcurrencyRetry, ) + PG_CONCURRENCY_ERRORS:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            wrapped = _internal_error('作废实物袋', exc)
             self.lab_fail_request(log, wrapped)
             raise wrapped
 

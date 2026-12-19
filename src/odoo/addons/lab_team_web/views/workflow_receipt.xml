@@ -655,7 +655,8 @@
             <p class="lc-note lc-receipt-intro">
                 扫到袋追溯码（<span class="lc-mono">LABB:</span>）、库位库码
                 （<span class="lc-mono">LABL:</span>）、立创 C 编号、物料 SN 或立创原厂物料袋
-                二维码后按结果进入对应操作。本页只读，不直接改库存。
+                二维码后先看袋 / 器件详情，再按当前账号权限使用快捷归还或快捷借出。
+                页面不会绕过库存校验与提交幂等。
             </p>
 
             <div class="lc-scanrow">
@@ -711,6 +712,95 @@
                             <dd data-slot="summary">—</dd>
                         </dl>
                         <div class="lc-actions" data-lc-actions="scan"></div>
+                    </div>
+                </div>
+
+                <!-- V5 统一扫码结果：首屏袋 / 器件详情 + 快捷归还 / 快捷借出 -->
+                <div class="lc-panel lc-scan-detail" data-lc-scan-detail="scan" hidden="hidden">
+                    <div class="lc-panel-head">
+                        <h2 class="lc-section-title">袋 / 器件详情</h2>
+                        <span class="lc-badge" data-lc-scan-state="scan">—</span>
+                    </div>
+                    <div class="lc-panel-body">
+                        <dl class="lc-kv">
+                            <dt>追溯码 / 料号</dt>
+                            <dd class="lc-mono" data-lc-scan-field="trace">—</dd>
+                            <dt>器件</dt>
+                            <dd data-lc-scan-field="name">—</dd>
+                            <dt>型号 / 封装</dt>
+                            <dd data-lc-scan-field="meta">—</dd>
+                            <dt>库位</dt>
+                            <dd data-lc-scan-field="location">—</dd>
+                            <dt>在库 / 可用 / 未还</dt>
+                            <dd data-lc-scan-field="quantity">—</dd>
+                            <dt>所属项目</dt>
+                            <dd data-lc-scan-field="projects">—</dd>
+                        </dl>
+                        <section class="lc-scan-issues">
+                            <h3 class="lc-section-title">未归还领用</h3>
+                            <div class="lc-table-wrap">
+                                <table class="lc-table" data-lc-table="scan-issues">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">领用单</th>
+                                            <th scope="col">领用人</th>
+                                            <th scope="col">项目</th>
+                                            <th scope="col">未还</th>
+                                            <th scope="col">日期</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody data-lc-rows="scan-issues"></tbody>
+                                </table>
+                            </div>
+                            <p class="lc-empty" data-lc-empty="scan-issues" hidden="hidden">
+                                没有未归还的领用记录。
+                            </p>
+                        </section>
+                    </div>
+                </div>
+
+                <div class="lc-panel lc-scan-quick" data-lc-quick="scan" hidden="hidden">
+                    <div class="lc-panel-head">
+                        <h2 class="lc-section-title">快捷操作</h2>
+                        <span class="lc-toolbar-note">仍走系统权限、库存校验与提交幂等</span>
+                    </div>
+                    <div class="lc-panel-body lc-quick-grid">
+                        <section class="lc-quick-card" data-lc-quick-card="return">
+                            <h3 class="lc-section-title">快捷归还</h3>
+                            <p class="lc-hint" data-lc-quick-reason="return">—</p>
+                            <div class="lc-field" data-lc-quick-field="return-line">
+                                <label class="lc-field-label" for="lc-scan-return-line">原领用记录</label>
+                                <select id="lc-scan-return-line" class="lc-input"
+                                        data-lc-scan-input="return-line"></select>
+                            </div>
+                            <div class="lc-field">
+                                <label class="lc-field-label" for="lc-scan-return-qty">归还数量</label>
+                                <input id="lc-scan-return-qty" class="lc-input" type="number" min="0"
+                                       step="any" inputmode="decimal" data-lc-scan-input="return-qty"/>
+                            </div>
+                            <div class="lc-actions">
+                                <button class="lc-btn lc-btn-primary" type="button"
+                                        data-lc-action="quick-return" disabled="disabled">确认归还</button>
+                            </div>
+                        </section>
+                        <section class="lc-quick-card" data-lc-quick-card="issue">
+                            <h3 class="lc-section-title">快捷借出（领用）</h3>
+                            <p class="lc-hint" data-lc-quick-reason="issue">—</p>
+                            <div class="lc-field" data-lc-quick-field="borrower" hidden="hidden">
+                                <label class="lc-field-label" for="lc-scan-borrower">代领人</label>
+                                <select id="lc-scan-borrower" class="lc-input"
+                                        data-lc-scan-input="borrower"></select>
+                            </div>
+                            <div class="lc-field">
+                                <label class="lc-field-label" for="lc-scan-project">项目（可选）</label>
+                                <input id="lc-scan-project" class="lc-input" type="text" maxlength="200"
+                                       placeholder="不填记「个人领用」" data-lc-scan-input="project"/>
+                            </div>
+                            <div class="lc-actions">
+                                <button class="lc-btn lc-btn-primary" type="button"
+                                        data-lc-action="quick-issue" disabled="disabled">确认领用</button>
+                            </div>
+                        </section>
                     </div>
                 </div>
 
@@ -811,6 +901,13 @@
          ============================================================== -->
     <template id="workflow_receipt_bags" name="P3 实物袋">
         <t t-call="lab_team_web.workflow_page">
+
+            <nav class="lc-viewtabs" aria-label="实物袋与标签视图">
+                <a class="lc-viewtab is-active" t-att-href="lc_entry_urls['bags']"
+                   aria-current="page">实物袋</a>
+                <a class="lc-viewtab" t-if="lc_workflow_permissions.get('can_manage_labels')"
+                   t-att-href="lc_entry_urls['bags'] + '?view=labels'">标签排版</a>
+            </nav>
 
             <form class="lc-searchbar" data-lc-form="bags-filter">
                 <label class="lc-field lc-scanrow-field">
@@ -1014,6 +1111,29 @@
                             </div>
                         </div>
                     </section>
+
+                    <section class="lc-section lc-bag-void" data-lc-bag-void="1"
+                             t-if="lc_permissions.get('is_manager')">
+                        <h2 class="lc-section-title">作废实物袋（管理员）</h2>
+                        <p class="lc-hint">
+                            只用于重复建袋、错误建袋等异常纠错：作废后该袋不能领用或归还，
+                            历史流水与审计仍然保留，不会物理删除。
+                        </p>
+                        <form class="lc-form lc-bag-void-form" data-lc-form="bag-void"
+                              novalidate="novalidate">
+                            <div class="lc-field">
+                                <label class="lc-field-label" for="lc-bag-void-reason">作废原因（必填）</label>
+                                <input id="lc-bag-void-reason" class="lc-input" type="text"
+                                       name="reason" data-lc-field="reason" maxlength="500"
+                                       autocomplete="off" placeholder="例如：重复建袋 / 数量录入错误"/>
+                            </div>
+                            <div class="lc-actions">
+                                <button class="lc-btn lc-btn-danger" type="button"
+                                        data-lc-action="bag-void" disabled="disabled">作废该袋</button>
+                            </div>
+                            <p class="lc-hint" data-lc-void-result="bag" hidden="hidden"></p>
+                        </form>
+                    </section>
                 </div>
             </div>
 
@@ -1038,6 +1158,12 @@
          ============================================================== -->
     <template id="workflow_receipt_labels" name="P3 标签中心">
         <t t-call="lab_team_web.workflow_page">
+
+            <nav class="lc-viewtabs" aria-label="实物袋与标签视图">
+                <a class="lc-viewtab" t-att-href="lc_entry_urls['bags']">实物袋</a>
+                <a class="lc-viewtab is-active" t-att-href="lc_entry_urls['bags'] + '?view=labels'"
+                   aria-current="page">标签排版</a>
+            </nav>
 
             <p class="lc-note lc-receipt-intro">
                 标签只做排版与打印，<strong>不改库存</strong>。每袋一个追溯二维码；

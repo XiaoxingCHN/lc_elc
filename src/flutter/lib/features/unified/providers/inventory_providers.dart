@@ -714,9 +714,11 @@ class IssueFormState {
     required this.requestKey,
   });
 
-  /// The ONE explicit fallback for material that is not charged to a ledger
-  /// project. It is a real option in the picker, not free text: the server still
-  /// requires a non-empty `project`, and this exact label is what it stores.
+  /// V5 quick-scan personal issue label. When no ledger project is selected the
+  /// server accepts this explicit value and stores it as the issue purpose.
+  static const String personalProject = '个人领用';
+
+  /// Legacy explicit fallback retained for older flows/tests.
   static const String temporaryProject = '临时/个人消耗';
 
   final String itemKey;
@@ -755,9 +757,15 @@ class IssueFormState {
   bool get isTemporaryProject =>
       projectId == null && project.trim() == temporaryProject;
 
+  /// V5 explicit personal issue (no ledger project id).
+  bool get isPersonalProject =>
+      projectId == null && project.trim() == personalProject;
+
   /// A real ledger project (with its name) or the explicit fallback is chosen.
   bool get hasProject =>
-      (projectId != null && project.trim().isNotEmpty) || isTemporaryProject;
+      (projectId != null && project.trim().isNotEmpty) ||
+      isTemporaryProject ||
+      isPersonalProject;
 
   bool get canSubmit =>
       !submitting && lines.isNotEmpty && borrowerId != null && hasProject;
@@ -874,6 +882,15 @@ class IssueController extends StateNotifier<IssueFormState> {
     );
   }
 
+  /// V5 quick-scan default: issue to the current user with no ledger project.
+  void selectPersonalIssueProject() {
+    state = state.copyWith(
+      projectId: null,
+      project: IssueFormState.personalProject,
+      error: null,
+    );
+  }
+
   void setNote(String value) => state = state.copyWith(note: value);
 
   void setBorrower(int? borrowerId) {
@@ -985,9 +1002,11 @@ class IssueController extends StateNotifier<IssueFormState> {
     final projectId = state.projectId;
     // The temporary fallback sends its explicit label and NO project_id; a
     // ledger project sends its id and the row's own name.
-    final project = state.isTemporaryProject
-        ? IssueFormState.temporaryProject
-        : state.project.trim();
+    final project = state.isPersonalProject
+        ? IssueFormState.personalProject
+        : (state.isTemporaryProject
+              ? IssueFormState.temporaryProject
+              : state.project.trim());
     state = state.copyWith(submitting: true, error: null, notice: null);
 
     try {
@@ -1218,6 +1237,43 @@ class ReturnController extends StateNotifier<ReturnFormState> {
       notice: null,
       succeeded: false,
     );
+  }
+
+  /// Selects the original issue or issue line named by a workbench deep link.
+  ///
+  /// Returns false when the target is not present in the loaded page; callers
+  /// must tell the operator instead of silently pretending it was selected.
+  bool selectTarget({int? issueLineId, int? issueId}) {
+    IssueRecord? matchedIssue;
+    IssueLineRecord? matchedLine;
+    for (final issue in state.issues) {
+      if (issueLineId != null) {
+        for (final line in issue.lines) {
+          if (line.id == issueLineId) {
+            matchedIssue = issue;
+            matchedLine = line;
+            break;
+          }
+        }
+      }
+      if (matchedLine != null) break;
+      if (matchedIssue == null && issueId != null && issue.id == issueId) {
+        matchedIssue = issue;
+      }
+    }
+    if (matchedIssue == null) return false;
+    final line =
+        matchedLine ??
+        (matchedIssue.lines.length == 1 ? matchedIssue.lines.first : null);
+    state = state.copyWith(
+      selectedIssue: matchedIssue,
+      selectedLine: line,
+      quantityText: line == null ? '' : _format(line.outstanding),
+      error: null,
+      notice: null,
+      succeeded: false,
+    );
+    return true;
   }
 
   void selectLine(IssueLineRecord? line, {bool fillQuantity = true}) {

@@ -30,8 +30,10 @@ ROOT_ALIASES = ('/login', '/logout', '/lab', '/scan', '/account')
 WORKFLOW_ROOT_PATHS = (
     '/scan',
     '/account',
+    '/lab/workbench',
     '/lab/receipts',
     '/lab/overview',
+    '/lab/return',
     '/lab/bags',
     '/lab/labels',
     '/lab/issues',

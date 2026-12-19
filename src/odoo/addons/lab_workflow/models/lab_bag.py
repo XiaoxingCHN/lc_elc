@@ -83,6 +83,14 @@ class LabBag(models.Model):
     supplier_payload = fields.Text(string='立创袋原始内容', copy=False)
     note = fields.Char(string='备注')
     active = fields.Boolean(string='启用', default=True)
+    voided_at = fields.Datetime(string='作废时间', copy=False, index=True)
+    voided_by_id = fields.Many2one(
+        'res.users', string='作废人', copy=False, index=True,
+        ondelete='restrict')
+    void_reason = fields.Char(string='作废原因', copy=False)
+    void_operation_id = fields.Many2one(
+        'lab.operation', string='作废冲回作业单', copy=False, index=True,
+        ondelete='set null')
     issue_line_ids = fields.One2many('lab.issue.line', 'bag_id', string='领用明细')
     operation_line_ids = fields.One2many('lab.operation.line', 'bag_id', string='作业明细')
     outstanding_quantity = fields.Float(
@@ -224,7 +232,9 @@ class LabBag(models.Model):
     # ------------------------------------------------------------------
     PROTECTED_WRITE_FIELDS = ('trace_code', 'lot_id', 'location_id', 'quantity',
                               'product_id', 'product_tmpl_id', 'initial_quantity',
-                              'receipt_operation_id', 'company_id', 'pending_receipt_id')
+                              'receipt_operation_id', 'company_id', 'pending_receipt_id',
+                              'active', 'voided_at', 'voided_by_id', 'void_reason',
+                              'void_operation_id')
 
     def write(self, values):
         self.env['lab.workflow.common'].lab_guard_fields(
@@ -293,6 +303,7 @@ class LabBag(models.Model):
             'sn': template.lab_sn or None,
             'catalog_code': template.lab_lcsc_code or None,
             'mpn': template.lab_mpn or None,
+            'package': template.lab_package or None,
             'name': template.name,
             'lot_id': self.lot_id.id or None,
             'lot_name': self.lot_id.name or None,
@@ -310,4 +321,11 @@ class LabBag(models.Model):
             'supplier_order': self.supplier_order or None,
             'supplier_mpn': self.supplier_mpn or None,
             'note': self.note or None,
+            'voided': bool(self.voided_at or not self.active),
+            'voided_at': (fields.Datetime.to_string(self.voided_at)
+                          if self.voided_at else None),
+            'voided_by_id': self.voided_by_id.id or None,
+            'voided_by_name': self.voided_by_id.name or None,
+            'void_reason': self.void_reason or None,
+            'void_operation_id': self.void_operation_id.id or None,
         }

@@ -57,7 +57,7 @@ PAGE_EXPECTATIONS = {
         'path': '/lab/requisitions',
         'domain': 'project',
         'template': 'workflow_project_requisitions',
-        'need': 'manager',
+        'need': 'lab',
     },
 }
 
@@ -195,7 +195,7 @@ class PageRegistrationTest(unittest.TestCase):
         for page_id, expected in PAGE_EXPECTATIONS.items():
             with self.subTest(page=page_id):
                 self.assertEqual(self.pages.get(page_id), (
-                    '我的用料单' if page_id == 'requisitions_mine' else '用料单处理',
+                    '我的用料单' if page_id == 'requisitions_mine' else '用料单',
                     expected['path']))
                 spec = self.specs.get(page_id)
                 self.assertIsNotNone(spec, 'PAGE_SPECS 缺少 %s' % page_id)
@@ -222,12 +222,14 @@ class PageRegistrationTest(unittest.TestCase):
                 self.assertIn(path, self.registered)
 
     def test_nav_exposes_both_entries_with_expected_permission(self):
-        nav = dict((entry[0], entry) for entry in module_literal(
-            MOD / 'controllers' / 'common.py', 'WORKFLOW_NAV'))
-        self.assertIn('requisitions_mine', nav)
-        self.assertIn('requisitions', nav)
-        self.assertEqual(nav['requisitions_mine'][1], 'can_lab')
-        self.assertEqual(nav['requisitions'][1], 'is_manager')
+        domains = module_literal(
+            MOD / 'controllers' / 'common.py', 'WORKFLOW_DOMAINS')
+        project_domain = dict((domain[0], domain) for domain in domains)['projects']
+        children = dict(project_domain[2])
+        self.assertIn('requisitions', children)
+        self.assertEqual(children['requisitions'], 'can_lab')
+        self.assertIn('projects', children)
+        self.assertEqual(children['projects'], 'can_lab')
 
     def test_root_alias_switch_covers_pages_but_not_api_namespace(self):
         paths = load_paths_module()

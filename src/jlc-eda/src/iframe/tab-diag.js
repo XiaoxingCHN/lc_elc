@@ -4,7 +4,7 @@ import { copyText, el, errorBox, toast } from './ui.js';
 export function renderDiagnostics(view) {
   const diag = state.diagnostics;
   const panel = el('section', { class: 'panel' }, [
-    el('h2', {}, '诊断'),
+    el('h2', {}, '连接与诊断 · 诊断日志'),
     el('p', { class: 'muted' }, '日志会脱敏 password/token/session_id/cookie/authorization；仍建议只把必要片段交给管理员。'),
   ]);
   if (diag.error) panel.appendChild(errorBox(diag.error, { retry: () => loadDiagnostics() }));
@@ -57,7 +57,7 @@ export function renderDiagnostics(view) {
         'POST /lab/api/inventory/bootstrap',
         'POST /lab/api/eda/projects/list（项目用料）',
         'POST /lab/api/eda/requisitions/submit（项目用料提交，不扣库存）',
-        'POST /lab/api/inventory/issue（仅经 inventory.outbound 一键出库调用）',
+        'V5 边界：不提供库存领用、入库、归还或作废写入接口',
         'GET  /lab/api/asset?url=...（仅用于图片，同源白名单）',
       ].join('\n')),
     );

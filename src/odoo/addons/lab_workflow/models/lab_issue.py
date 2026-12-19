@@ -89,7 +89,7 @@ class LabIssueLine(models.Model):
 
     def _lab_issue_line_dict(self):
         self.ensure_one()
-        bag = self.bag_id
+        bag = self.bag_id.with_context(active_test=False)
         return {
             'issue_line_id': self.id,
             'issue_operation_id': self.issue_operation_id.id or None,

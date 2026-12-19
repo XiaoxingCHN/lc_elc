@@ -22,9 +22,10 @@ import '../widgets/status_views.dart';
 ///   * the submission carries a UUID `request_key` that survives a failure, so a
 ///     retry cannot double-return.
 class ReturnScreen extends ConsumerStatefulWidget {
-  const ReturnScreen({super.key, this.initialIssueId});
+  const ReturnScreen({super.key, this.initialIssueId, this.initialIssueLineId});
 
   final int? initialIssueId;
+  final int? initialIssueLineId;
 
   @override
   ConsumerState<ReturnScreen> createState() => _ReturnScreenState();
@@ -34,14 +35,35 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
   final TextEditingController _quantity = TextEditingController();
   final TextEditingController _note = TextEditingController();
   bool _loaded = false;
+  String? _initialSelectionNotice;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted || _loaded) return;
       _loaded = true;
-      ref.read(returnControllerProvider.notifier).loadIssues();
+      await ref.read(returnControllerProvider.notifier).loadIssues();
+      if (!mounted) return;
+      _selectInitialTarget();
+    });
+  }
+
+  void _selectInitialTarget() {
+    final issueLineId = widget.initialIssueLineId;
+    final issueId = widget.initialIssueId;
+    if (issueLineId == null && issueId == null) return;
+    final found = ref
+        .read(returnControllerProvider.notifier)
+        .selectTarget(issueLineId: issueLineId, issueId: issueId);
+    if (found) {
+      final line = ref.read(returnControllerProvider).selectedLine;
+      _quantity.text = line == null ? '' : _format(line.outstanding);
+      return;
+    }
+    setState(() {
+      _initialSelectionNotice =
+          '未在当前可归还记录中找到该待办对应的领用记录，可能已归还、已关闭或不在当前账号权限内。请扫码重新定位。';
     });
   }
 
@@ -122,6 +144,9 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
               _quantity.clear();
               ref.read(returnControllerProvider.notifier).clearScan();
               ref.read(returnControllerProvider.notifier).loadIssues();
+              if (_initialSelectionNotice != null) {
+                setState(() => _initialSelectionNotice = null);
+              }
             },
             icon: const Icon(Icons.refresh),
           ),
@@ -131,6 +156,10 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
         padding: const EdgeInsets.all(12),
         children: <Widget>[
           if (state.succeeded) _ReturnResultCard(state: state),
+          if (_initialSelectionNotice != null) ...<Widget>[
+            _Banner(message: _initialSelectionNotice!, error: true),
+            const SizedBox(height: 8),
+          ],
 
           Card(
             child: Padding(

@@ -703,12 +703,15 @@ class LabWorkflowCommon(models.AbstractModel):
         return bag
 
     @api.model
-    def lab_bag_by_trace_code(self, trace_code):
+    def lab_bag_by_trace_code(self, trace_code, include_voided=False):
         code = inventory_codec.normalize_trace_code(trace_code)
         if not code:
             raise LabApiError.validation('追溯码非法：%r' % (trace_code,),
                                          {'raw': 'invalid_trace_code'})
-        bag = self.env['lab.bag'].search([('trace_code', '=', code)], limit=1)
+        Bag = self.env['lab.bag']
+        if include_voided:
+            Bag = Bag.with_context(active_test=False)
+        bag = Bag.search([('trace_code', '=', code)], limit=1)
         if not bag:
             raise LabApiError.not_found('没有找到追溯码 %s 对应的袋，可能尚未入库'
                                         % inventory_codec.build_bag_payload(code),

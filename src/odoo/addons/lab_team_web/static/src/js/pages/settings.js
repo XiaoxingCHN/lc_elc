@@ -942,5 +942,20 @@
       });
       loadGlobalThreshold();
     }
+
+    /* V5 深链：?tab=thresholds/plugins/members 定位到管理分区。 */
+    var requestedTab = ctx.page.query.get('tab');
+    var sectionByTab = {
+      members: 'lc-admin-members',
+      thresholds: 'lc-admin-thresholds',
+      plugins: 'lc-admin-plugins'
+    };
+    var sectionId = sectionByTab[requestedTab];
+    if (sectionId) {
+      var section = document.getElementById(sectionId);
+      if (section && section.scrollIntoView) {
+        section.scrollIntoView({ block: 'start' });
+      }
+    }
   });
 })();

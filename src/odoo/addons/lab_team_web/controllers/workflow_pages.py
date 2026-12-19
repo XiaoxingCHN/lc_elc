@@ -25,14 +25,17 @@
 """
 
 import logging
+from urllib.parse import urlencode
 
 from odoo import http
 from odoo.http import request
+from werkzeug.utils import redirect
 
 from .common import (asset_version, has_catalog_access, has_lab_access,
                      is_anonymous, is_lab_manager, redirect_to_login,
                      render_denied, render_workflow, workflow_base,
-                     workflow_context, workflow_root_denied)
+                     workflow_context, workflow_permissions,
+                     workflow_root_denied)
 
 _logger = logging.getLogger(__name__)
 
@@ -46,6 +49,13 @@ QUERY_VALUE_LIMIT = 200
 #:   need        : 'lab' | 'manager' | 'catalog' | 'user'
 #:   nav_page    : 导航高亮项（缺省同 page_id）
 PAGE_SPECS = {
+    'workbench': {
+        'title': '工作台',
+        'desc': '先看当前角色要处理的待办与关键统计；统一扫码入口识别袋码/器件码后可直接查看详情、快捷归还与快捷借出。',
+        'domain': 'inventory',
+        'template': 'lab_team_web.workflow_inventory_workbench',
+        'need': 'warehouse',
+    },
     'receipts': {
         'title': '采购入库',
         'desc': '先建待入库袋并打印追溯标签，再扫码确认实物入库；确认前不增加库存。',
@@ -96,6 +106,13 @@ PAGE_SPECS = {
         'template': 'lab_team_web.workflow_issue_issues',
         'need': 'lab',
     },
+    'return': {
+        'title': '归还',
+        'desc': '查看领用记录并按原领用行归还；没有袋码、批量归还或管理兜底都在这里完成。',
+        'domain': 'issue',
+        'template': 'lab_team_web.workflow_issue_return',
+        'need': 'lab',
+    },
     'requisitions_mine': {
         'title': '我的用料单',
         'desc': '查看我提交或代领的用料单、处理进度与逐行缺料数量；提交不扣库存。',
@@ -111,11 +128,11 @@ PAGE_SPECS = {
         'need': 'lab',
     },
     'requisitions': {
-        'title': '用料单处理',
-        'desc': '库存管理员按本公司队列处理用料单：查看分批发料与缺料，取消未发部分。',
+        'title': '用料单',
+        'desc': '我的用料单与管理员待处理队列：查看分批发料与缺料，管理员可取消未发部分。',
         'domain': 'project',
         'template': 'lab_team_web.workflow_project_requisitions',
-        'need': 'manager',
+        'need': 'lab',
     },
     'locations': {
         'title': '库位',
@@ -161,6 +178,31 @@ PAGE_SPECS = {
     },
 }
 
+#: 旧页面地址 -> (V5 规范路径, 追加/覆盖的查询参数)。
+#: 先按原页面门槛鉴权，再 303 到规范地址并保留其余查询串；旧深链不失效。
+LEGACY_PAGE_REDIRECTS = {
+    'materials': ('/lab', {'view': 'materials'}),
+    'requisitions_mine': ('/lab/requisitions', {'tab': 'mine'}),
+    'labels': ('/lab/bags', {'view': 'labels'}),
+    'mappings': ('/lab/settings', {'tab': 'mappings'}),
+    'issues': ('/lab/return', {}),
+}
+
+
+def _redirect_target(base, path, query, extra):
+    """站内相对 303 目标：保留旧查询串，固定参数覆盖同名旧值。"""
+    params = []
+    for key, value in (query or {}).items():
+        if key in extra:
+            continue
+        params.append((key, value))
+    for key, value in (extra or {}).items():
+        params.append((key, value))
+    target = base + path
+    if params:
+        target += '?' + urlencode(params)
+    return target
+
 
 def guard_page(need):
     """页面级门槛：返回 None 放行，否则返回直接返回的响应。"""
@@ -169,6 +211,8 @@ def guard_page(need):
         return redirect_to_login()
     if need == 'lab' and not has_lab_access():
         return render_denied(403, 'no_lab_role', base=base)
+    if need == 'warehouse' and not (has_catalog_access() or has_lab_access()):
+        return render_denied(403, 'no_warehouse_role', base=base)
     if need == 'manager' and not is_lab_manager():
         return render_denied(403, 'manager_only', base=base)
     if need == 'catalog' and not has_catalog_access():
@@ -206,6 +250,46 @@ class LabTeamWorkflowPages(http.Controller):
         if blocked is not None:
             return blocked
         query = clean_query(kwargs)
+        base = workflow_base()
+        # 旧地址：鉴权通过后 303 到 V5 规范地址（保留查询串）
+        if page_id in LEGACY_PAGE_REDIRECTS:
+            path, extra_params = LEGACY_PAGE_REDIRECTS[page_id]
+            return redirect(
+                _redirect_target(base, path, query, extra_params), code=303)
+        # 用料单：一个页面三个页签（我的 / 待处理 / 全部）；后两者仅管理员
+        if page_id == 'requisitions':
+            tab = query.get('tab') or ('pending' if is_lab_manager() else 'mine')
+            if tab not in ('mine', 'pending', 'all'):
+                tab = 'pending' if is_lab_manager() else 'mine'
+            if tab in ('pending', 'all') and not is_lab_manager():
+                return render_denied(403, 'manager_only', base=base)
+            query = dict(query)
+            query['tab'] = tab
+            if tab == 'mine':
+                ctx = workflow_context(
+                    'requisitions_mine', '用料单',
+                    '我的用料单：查看我提交或代领的用料单、处理进度与逐行缺料数量；提交不扣库存。',
+                    'project', query=query, nav_page='requisitions')
+                return render_workflow(
+                    'lab_team_web.workflow_project_requisitions_mine', ctx)
+            ctx = workflow_context(
+                'requisitions', '用料单', spec['desc'], 'project',
+                query=query, nav_page='requisitions')
+            return render_workflow('lab_team_web.workflow_project_requisitions', ctx)
+        # 实物袋 -> 标签视图：同一页面切换视图，标签权限不足时 403
+        if page_id == 'bags' and query.get('view') == 'labels':
+            if not workflow_permissions().get('can_manage_labels'):
+                return render_denied(403, 'no_lab_role', base=base)
+            ctx = workflow_context(
+                'labels', '标签中心', PAGE_SPECS['labels']['desc'], 'receipt',
+                query=query, nav_page='bags')
+            return render_workflow(PAGE_SPECS['labels']['template'], ctx)
+        # 管理 -> 类别映射页签（同属管理域，manager 门槛不变）
+        if page_id == 'settings' and query.get('tab') == 'mappings':
+            ctx = workflow_context(
+                'mappings', '类别映射', PAGE_SPECS['mappings']['desc'],
+                'inventory', query=query, nav_page='settings')
+            return render_workflow(PAGE_SPECS['mappings']['template'], ctx)
         ctx = workflow_context(
             page_id, spec['title'], spec['desc'], spec['domain'],
             query=query, extra=extra, nav_page=spec.get('nav_page'))
@@ -214,6 +298,11 @@ class LabTeamWorkflowPages(http.Controller):
     # ------------------------------------------------------------------
     # 入库 / 扫码 / 袋 / 标签（receipt 子任务）
     # ------------------------------------------------------------------
+    @http.route(['/team/lab/workbench', '/lab/workbench'],
+                type='http', auth='public', website=False, sitemap=False)
+    def workbench(self, **kwargs):
+        return self._page('workbench', kwargs)
+
     @http.route(['/team/lab/receipts', '/lab/receipts'],
                 type='http', auth='public', website=False, sitemap=False)
     def receipts(self, **kwargs):
@@ -261,6 +350,11 @@ class LabTeamWorkflowPages(http.Controller):
                 type='http', auth='public', website=False, sitemap=False)
     def issues(self, **kwargs):
         return self._page('issues', kwargs)
+
+    @http.route(['/team/lab/return', '/lab/return'],
+                type='http', auth='public', website=False, sitemap=False)
+    def return_page(self, **kwargs):
+        return self._page('return', kwargs)
 
     @http.route(['/team/lab/history', '/lab/history'],
                 type='http', auth='public', website=False, sitemap=False)

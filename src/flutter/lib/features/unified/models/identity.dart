@@ -178,10 +178,23 @@ String humanItemLabel(String itemKey, {String name = '', String sn = ''}) {
 }
 
 /// One physical bag/batch trace payload, as printed on a bag label.
-String bagPayload(String traceCode) => 'LABB:${traceCode.trim()}';
+///
+/// Idempotent: a trace code that already carries the `LABB:` prefix is returned
+/// unchanged, so selecting a bag can never produce `LABB:LABB:...`.
+String bagPayload(String traceCode) {
+  final text = traceCode.trim();
+  if (text.toUpperCase().startsWith('LABB:')) return text;
+  return 'LABB:$text';
+}
 
 /// One location payload, as printed on a location label.
-String locationPayload(String locationCode) => 'LABL:${locationCode.trim()}';
+///
+/// Idempotent for the same reason as [bagPayload].
+String locationPayload(String locationCode) {
+  final text = locationCode.trim();
+  if (text.toUpperCase().startsWith('LABL:')) return text;
+  return 'LABL:$text';
+}
 
 /// The raw string behind a `LABB:` / `LABL:` payload, or the input unchanged.
 String unwrapPayload(String raw) {

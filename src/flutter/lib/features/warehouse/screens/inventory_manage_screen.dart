@@ -8,7 +8,7 @@ import '../../unified/providers/inventory_providers.dart';
 import '../../unified/unified_routes.dart';
 import '../widgets/stat_tile.dart';
 
-/// 库存管理: the five operations, one screen.
+/// 库存管理 (legacy, unrouted): the V5 non-duplicate operations, one screen.
 ///
 /// Before this they were a floating button on the library (入库 only) plus
 /// links scattered across detail pages, so "where do I go to hand something
@@ -38,14 +38,6 @@ class InventoryManageScreen extends ConsumerWidget {
         enabled: allowed(permissions.canReceipt),
         disabledReason: '当前账号没有入库权限，请联系库存管理员。',
         onTap: () => context.push(UnifiedRoutes.pendingReceipt),
-      ),
-      NavCard(
-        title: '领料',
-        subtitle: '选袋、填写领用人',
-        icon: Icons.outbox_outlined,
-        enabled: allowed(permissions.canIssue),
-        disabledReason: '当前账号没有领料权限，请联系库存管理员。',
-        onTap: () => context.push(UnifiedRoutes.issue),
       ),
       NavCard(
         title: '货架拣货',
@@ -108,7 +100,7 @@ class InventoryManageScreen extends ConsumerWidget {
             Padding(padding: const EdgeInsets.only(bottom: 10), child: card),
           const SizedBox(height: 8),
           Text(
-            '入库与领料会改变真实库存；取消或失败不会产生任何库存变动。',
+            '入库与归还会改变真实库存；取消或失败不会产生任何库存变动。',
             style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

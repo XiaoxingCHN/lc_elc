@@ -1,10 +1,7 @@
 import 'package:go_router/go_router.dart';
 
-import '../../../routes/navigator_keys.dart';
-import '../../../widgets/lab_ui.dart';
 import '../unified/screens/unified_catalog_screen.dart';
 import '../unified/unified_routes.dart';
-import 'screens/ibom_viewer_screen.dart';
 import 'screens/location_contents_screen.dart';
 import 'screens/location_overview_screen.dart';
 import 'screens/project_detail_screen.dart';
@@ -42,21 +39,12 @@ class WarehouseRoutes {
   /// One location's contents. `:id` is the `stock.location` id.
   static const String locationContentsPath = '/stock/locations/:id';
 
-  /// 项目中心与 2D iBOM.
+  /// 项目中心（项目、BOM 缺料与网页 iBOM 入口）.
   static const String projects = '/stock/projects';
 
   static String locationContents(int id) => '/stock/locations/$id';
 
   static String projectDetail(int id) => '/stock/projects/$id';
-
-  static String boardIbom(int projectId, int boardId, {String? boardName}) {
-    final path = '/stock/projects/$projectId/boards/$boardId/ibom';
-    if (boardName == null || boardName.trim().isEmpty) return path;
-    return Uri(
-      path: path,
-      queryParameters: <String, String>{'name': boardName.trim()},
-    ).toString();
-  }
 
   /// Section root for a branch index (the shell's four `initialLocation`s).
   ///
@@ -124,7 +112,7 @@ final List<StatefulShellBranch> warehouseBranches = <StatefulShellBranch>[
       ),
     ],
   ),
-  // 3 - 项目中心 (+ 项目详情 + 原生 2D iBOM)
+  // 3 - 项目中心 (+ 项目详情; iBOM 统一在网页端查看)
   StatefulShellBranch(
     routes: <RouteBase>[
       GoRoute(
@@ -138,27 +126,6 @@ final List<StatefulShellBranch> warehouseBranches = <StatefulShellBranch>[
             builder: (context, state) => ProjectDetailScreen(
               projectId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
             ),
-            routes: <RouteBase>[
-              GoRoute(
-                path: 'boards/:boardId/ibom',
-                name: 'warehouseBoardIbom',
-                parentNavigatorKey: rootNavigatorKey,
-                builder: (context, state) {
-                  final projectId =
-                      int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
-                  final boardId =
-                      int.tryParse(state.pathParameters['boardId'] ?? '') ?? 0;
-                  return LabPageFrame(
-                    fallbackLocation: WarehouseRoutes.projectDetail(projectId),
-                    child: IbomViewerScreen(
-                      projectId: projectId,
-                      boardId: boardId,
-                      boardName: state.uri.queryParameters['name'],
-                    ),
-                  );
-                },
-              ),
-            ],
           ),
         ],
       ),

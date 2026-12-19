@@ -10,6 +10,7 @@ import 'screens/receipt_screen.dart';
 import 'screens/pending_receipt_screen.dart';
 import 'screens/picking_screen.dart';
 import 'screens/return_screen.dart';
+import 'screens/unified_scan_screen.dart';
 import 'screens/unified_item_detail_screen.dart';
 
 /// Route paths of the unified client business.
@@ -41,6 +42,9 @@ class UnifiedRoutes {
   /// 入库.
   static const String receipt = '/receipt';
   static const String pendingReceipt = '/receipt/prepare';
+
+  /// 统一扫码：袋 / 器件 / 库位详情 + 快捷归还 / 快捷借出.
+  static const String scan = '/scan';
 
   /// 领料.
   static const String issue = '/issue';
@@ -79,6 +83,12 @@ class UnifiedRoutes {
   /// Issue prefilled with one catalog row.
   static String issueFor(UnifiedItem item) =>
       issueWith(item.itemKey, item.title);
+
+  /// Unified scan prefilled with one scanned / pasted code.
+  static String scanWith(String code) => Uri(
+    path: scan,
+    queryParameters: <String, String>{'code': code},
+  ).toString();
 
   static String issueWith(String itemKey, [String name = '']) {
     final query = <String, String>{
@@ -135,6 +145,18 @@ class UnifiedRoutes {
     path: labels,
     queryParameters: <String, String>{'kind': 'location', 'ids': '$locationId'},
   ).toString();
+
+  /// Return screen prefilled with one original issue record.
+  static String returnForIssue(int issueId) => Uri(
+    path: returnGoods,
+    queryParameters: <String, String>{'issue_id': '$issueId'},
+  ).toString();
+
+  /// Return screen prefilled with one original issue line.
+  static String returnForIssueLine(int issueLineId) => Uri(
+    path: returnGoods,
+    queryParameters: <String, String>{'issue_line_id': '$issueLineId'},
+  ).toString();
 }
 
 /// The routes to append to the app router.
@@ -143,6 +165,19 @@ class UnifiedRoutes {
 /// only build screens. Every screen reads its data from Riverpod providers, so
 /// no constructor plumbing is needed from `main.dart`.
 final List<RouteBase> unifiedRoutes = <RouteBase>[
+  GoRoute(
+    path: UnifiedRoutes.scan,
+    parentNavigatorKey: rootNavigatorKey,
+    name: 'unifiedScan',
+    builder: (context, state) => LabPageFrame(
+      fallbackLocation: UnifiedRoutes.catalog,
+      child: UnifiedScanScreen(
+        initialCode:
+            state.uri.queryParameters['code'] ??
+            state.uri.queryParameters['raw'],
+      ),
+    ),
+  ),
   GoRoute(
     path: UnifiedRoutes.pendingReceipt,
     parentNavigatorKey: rootNavigatorKey,
@@ -217,6 +252,9 @@ final List<RouteBase> unifiedRoutes = <RouteBase>[
       child: ReturnScreen(
         initialIssueId: int.tryParse(
           state.uri.queryParameters['issue_id'] ?? '',
+        ),
+        initialIssueLineId: int.tryParse(
+          state.uri.queryParameters['issue_line_id'] ?? '',
         ),
       ),
     ),

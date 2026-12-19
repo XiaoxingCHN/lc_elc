@@ -72,6 +72,26 @@ void main() {
         contains(':id'),
       );
     });
+
+    test('V5 removes the native 2D iBOM route; Web owns the only viewer', () {
+      final root = warehouseBranches[3].routes.single as GoRoute;
+      final nestedPaths = <String>[];
+      void collect(List<RouteBase> routes) {
+        for (final route in routes) {
+          if (route is GoRoute) {
+            nestedPaths.add(route.path);
+            collect(route.routes);
+          }
+        }
+      }
+
+      collect(root.routes);
+      expect(
+        nestedPaths.where((path) => path.contains('ibom')),
+        isEmpty,
+        reason: 'Flutter must not register a second native iBOM viewer route',
+      );
+    });
   });
 
   group('the removed 作业 tab', () {

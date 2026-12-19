@@ -571,3 +571,86 @@ body.lc-body .lc-import-dd-item:focus-visible {
     width: 100%;
   }
 }
+
+/* ---------------------------------------------------------------- V5 统一扫码 */
+body.lc-body .lc-scan-detail .lc-kv {
+  border-top: 1px solid var(--line);
+}
+
+body.lc-body .lc-scan-issues {
+  margin-top: 14px;
+}
+
+body.lc-body .lc-scan-issues .lc-section-title {
+  margin-bottom: 10px;
+}
+
+body.lc-body .lc-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 14px;
+}
+
+body.lc-body .lc-quick-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--lc-radius);
+  background: var(--bg-soft);
+}
+
+body.lc-body .lc-quick-card .lc-actions {
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+body.lc-body .lc-quick-card .lc-btn {
+  min-height: 44px;
+}
+
+body.lc-body .lc-quick-card .lc-hint {
+  flex: 0 1 auto;
+}
+
+/* ---------------------------------------------------------------- V5 实物袋作废 */
+body.lc-body .lc-bag-void {
+  padding: 16px;
+  border: 1px solid rgba(255, 75, 62, 0.42);
+  border-radius: var(--lc-radius-lg);
+  background: rgba(255, 75, 62, 0.06);
+}
+
+body.lc-body .lc-bag-void > * + * {
+  margin-top: 10px;
+}
+
+body.lc-body .lc-bag-void-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 680px;
+}
+
+body.lc-body .lc-bag-void [data-lc-void-result="bag"] {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text-soft);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+  body.lc-body .lc-quick-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.lc-body .lc-quick-card .lc-btn,
+  body.lc-body .lc-bag-void .lc-btn {
+    width: 100%;
+  }
+}

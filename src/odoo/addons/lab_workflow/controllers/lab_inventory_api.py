@@ -118,7 +118,13 @@ class LabInventoryApi(http.Controller):
         @envelope
         def handler():
             data = params()
-            return request.env['lab.workflow.common'].lab_resolve_code(data.get('raw'))
+            return request.env['lab.workflow.common'].lab_resolve_code(
+                data.get('raw'),
+                issues_limit=data.get('issues_limit'),
+                issues_cursor=data.get('issues_cursor'),
+                bags_limit=data.get('bags_limit'),
+                bags_cursor=data.get('bags_cursor'),
+            )
         return handler()
 
     # ------------------------------------------------------------------
@@ -158,6 +164,28 @@ class LabInventoryApi(http.Controller):
             data, replayed = request.env['lab.workflow.common'].lab_return(params())
             data['replayed'] = replayed
             return data
+        return handler()
+
+    @http.route(API + '/inventory/bag_void', type='jsonrpc', auth='user',
+                methods=POST, csrf=False)
+    def lab_bag_void(self, **kwargs):
+        @envelope
+        def handler():
+            require_group('lab_workflow.group_lab_manager',
+                          '实物袋作废只有库存管理员可以执行')
+            return request.env['lab.workflow.common'].lab_bag_void(params())
+        return handler()
+
+    # ------------------------------------------------------------------
+    # 工作台只读聚合
+    # ------------------------------------------------------------------
+    @http.route(API + '/workbench/summary', type='jsonrpc', auth='user',
+                methods=POST, csrf=False)
+    def lab_workbench_summary(self, **kwargs):
+        @envelope
+        def handler():
+            return request.env['lab.workflow.common'].lab_workbench_summary(
+                params())
         return handler()
 
     # ------------------------------------------------------------------

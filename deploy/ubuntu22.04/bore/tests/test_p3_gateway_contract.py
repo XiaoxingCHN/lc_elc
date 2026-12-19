@@ -74,6 +74,8 @@ P3_PAGE_PATHS = (
     "/team/scan", "/scan",
     "/team/account", "/account",
     "/team/lab/receipts", "/lab/receipts",
+    "/team/lab/workbench", "/lab/workbench",
+    "/team/lab/return", "/lab/return",
     "/team/lab/bags", "/lab/bags",
     "/team/lab/labels", "/lab/labels",
     "/team/lab/issues", "/lab/issues",
@@ -113,7 +115,7 @@ P3_BAG_DETAIL_REJECTED = (
     "/lab/bags/" + "9" * 64,            # 超长数字
 )
 
-#: P3 业务 JSON-RPC（全部 POST + 统一信封）。共 50 条，逐条精确。
+#: P3 业务 JSON-RPC（全部 POST + 统一信封）。共 60 条，逐条精确。
 P3_API_PATHS = (
     # lab 角色（只读/引导）
     "/lab/api/inventory/bootstrap",
@@ -124,6 +126,7 @@ P3_API_PATHS = (
     "/lab/api/inventory/issues",
     "/lab/api/inventory/history",
     "/lab/api/inventory/health_summary",
+    "/lab/api/workbench/summary",
     "/lab/api/inventory/threshold_set",
     # operator（写，全部要求 request_key）
     "/lab/api/inventory/pending/list",
@@ -137,6 +140,7 @@ P3_API_PATHS = (
     "/lab/api/inventory/receipt",
     "/lab/api/inventory/issue",
     "/lab/api/inventory/return",
+    "/lab/api/inventory/bag_void",
     # manager
     "/lab/api/inventory/location_create",
     "/lab/api/inventory/location_update",
@@ -335,8 +339,8 @@ class P3AllowlistTextTest(unittest.TestCase):
                         bag_prefixes[0])
 
     def test_p3_business_jsonrpc_is_exact_post_only(self):
-        self.assertEqual(len(P3_API_PATHS), 58)
-        self.assertEqual(len(set(P3_API_PATHS)), 58)
+        self.assertEqual(len(P3_API_PATHS), 60)
+        self.assertEqual(len(set(P3_API_PATHS)), 60)
         for path in P3_API_PATHS:
             with self.subTest(path=path):
                 line = location_for(path)

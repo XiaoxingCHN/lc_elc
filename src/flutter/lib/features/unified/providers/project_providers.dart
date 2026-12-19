@@ -1,15 +1,12 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../config/odoo_config.dart';
 import '../../../models/lab_api_exception.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../services/lab_api_client.dart';
 import '../../../services/login_memory_store.dart';
-import '../models/ibom.dart';
 import '../models/project.dart';
 import '../services/asset_cache.dart';
 import 'lab_errors.dart';
@@ -37,12 +34,6 @@ class StoreProjectCacheWriter implements ProjectCacheWriter {
 final projectCacheWriterProvider = Provider<ProjectCacheWriter>((ref) {
   return StoreProjectCacheWriter(assetCache: ref.watch(assetCacheProvider));
 });
-
-/// SharedPreferences factory, injectable for tests.
-final sharedPreferencesFactoryProvider =
-    Provider<Future<SharedPreferences> Function()>(
-      (ref) => SharedPreferences.getInstance,
-    );
 
 /// Checks the 10-day re-authentication policy before returning cached
 /// session-scoped project/iBOM data offline.
@@ -370,217 +361,4 @@ final projectAssetsProvider = FutureProvider.autoDispose
       ref.watch(effectiveSessionScopeProvider);
       final api = ref.watch(labApiProvider);
       return api.projectAssets(args.projectId, boardId: args.boardId);
-    });
-
-// -----------------------------------------------------------------------------
-// Board 2D iBOM + read-only offline snapshot
-// -----------------------------------------------------------------------------
-
-typedef BoardIbomArgs = ({int projectId, int boardId});
-
-class CachedIbomResult {
-  const CachedIbomResult({
-    required this.board,
-    required this.fromCache,
-    this.savedAt,
-    this.offlineError,
-  });
-
-  final IbomBoardData board;
-  final bool fromCache;
-  final DateTime? savedAt;
-  final String? offlineError;
-}
-
-final boardIbomProvider = FutureProvider.autoDispose
-    .family<CachedIbomResult, BoardIbomArgs>((ref, args) async {
-      ref.watch(dataRevisionProvider);
-      ref.watch(effectiveSessionScopeProvider);
-      final api = ref.watch(labApiProvider);
-      final cache = ref.watch(assetCacheProvider);
-      final writer = ref.watch(projectCacheWriterProvider);
-      final cacheKey = 'ibom:${args.projectId}:${args.boardId}';
-
-      try {
-        final raw = await api.boardIbomGetJson(
-          args.boardId,
-          projectId: args.projectId,
-        );
-        final parsed = IbomBoardData.fromJson(raw);
-        if (parsed.hasIbom && parsed.layout != null) {
-          writer.saveScopedJson(cacheKey, raw);
-        }
-        return CachedIbomResult(board: parsed, fromCache: false);
-      } catch (error) {
-        if (!isOfflineFailure(error)) rethrow;
-        assertProjectCacheFresh(ref);
-        final cached = await cache.readScopedJson(cacheKey);
-        if (cached == null) rethrow;
-        return CachedIbomResult(
-          board: IbomBoardData.fromJson(cached.data),
-          fromCache: true,
-          savedAt: cached.savedAt,
-          offlineError: describeLabError(error),
-        );
-      }
-    });
-
-// -----------------------------------------------------------------------------
-// Local soldering / prep progress (SharedPreferences only, never writes server)
-// -----------------------------------------------------------------------------
-
-class IbomProgressState {
-  const IbomProgressState({
-    this.prepared = const <String>{},
-    this.soldered = const <String>{},
-    this.loaded = false,
-  });
-
-  final Set<String> prepared;
-  final Set<String> soldered;
-  final bool loaded;
-
-  bool isPrepared(String designator) => prepared.contains(designator);
-  bool isSoldered(String designator) => soldered.contains(designator);
-
-  bool allPrepared(Iterable<String> designators) {
-    var any = false;
-    for (final d in designators) {
-      any = true;
-      if (!prepared.contains(d)) return false;
-    }
-    return any;
-  }
-
-  bool allSoldered(Iterable<String> designators) {
-    var any = false;
-    for (final d in designators) {
-      any = true;
-      if (!soldered.contains(d)) return false;
-    }
-    return any;
-  }
-
-  int countPrepared(Iterable<String> designators) =>
-      designators.where(prepared.contains).length;
-
-  int countSoldered(Iterable<String> designators) =>
-      designators.where(soldered.contains).length;
-}
-
-class IbomProgressNotifier extends StateNotifier<IbomProgressState> {
-  IbomProgressNotifier({
-    required this.storageKey,
-    required this._prefsFactory,
-  }) : super(const IbomProgressState()) {
-    unawaited(_load());
-  }
-
-  final String storageKey;
-  final Future<SharedPreferences> Function() _prefsFactory;
-
-  Future<void> _load() async {
-    try {
-      final prefs = await _prefsFactory();
-      final raw = prefs.getString(storageKey);
-      if (!mounted) return;
-      if (raw == null || raw.isEmpty) {
-        state = const IbomProgressState(loaded: true);
-        return;
-      }
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map) {
-        state = const IbomProgressState(loaded: true);
-        return;
-      }
-      final prepared = <String>{
-        for (final entry in (decoded['prepared'] as List? ?? const []))
-          if (entry != null) entry.toString(),
-      };
-      final soldered = <String>{
-        for (final entry in (decoded['soldered'] as List? ?? const []))
-          if (entry != null) entry.toString(),
-      };
-      state = IbomProgressState(
-        prepared: prepared,
-        soldered: soldered,
-        loaded: true,
-      );
-    } catch (_) {
-      if (mounted) state = const IbomProgressState(loaded: true);
-    }
-  }
-
-  Future<void> _save() async {
-    try {
-      final prefs = await _prefsFactory();
-      await prefs.setString(
-        storageKey,
-        jsonEncode(<String, dynamic>{
-          'prepared': state.prepared.toList()..sort(),
-          'soldered': state.soldered.toList()..sort(),
-        }),
-      );
-    } catch (_) {
-      // Best-effort local persistence.
-    }
-  }
-
-  Future<void> togglePrepared(String designator) =>
-      toggleGroupPrepared(<String>[designator]);
-
-  Future<void> toggleSoldered(String designator) =>
-      toggleGroupSoldered(<String>[designator]);
-
-  Future<void> toggleGroupPrepared(List<String> designators) async {
-    final clean = designators.where((d) => d.isNotEmpty).toList();
-    if (clean.isEmpty) return;
-    final next = Set<String>.of(state.prepared);
-    final allDone = clean.every(next.contains);
-    if (allDone) {
-      next.removeAll(clean);
-    } else {
-      next.addAll(clean);
-    }
-    state = IbomProgressState(
-      prepared: next,
-      soldered: state.soldered,
-      loaded: true,
-    );
-    await _save();
-  }
-
-  Future<void> toggleGroupSoldered(List<String> designators) async {
-    final clean = designators.where((d) => d.isNotEmpty).toList();
-    if (clean.isEmpty) return;
-    final nextSoldered = Set<String>.of(state.soldered);
-    final nextPrepared = Set<String>.of(state.prepared);
-    final allDone = clean.every(nextSoldered.contains);
-    if (allDone) {
-      nextSoldered.removeAll(clean);
-    } else {
-      nextSoldered.addAll(clean);
-      // Marking soldered implies prepared for convenience.
-      nextPrepared.addAll(clean);
-    }
-    state = IbomProgressState(
-      prepared: nextPrepared,
-      soldered: nextSoldered,
-      loaded: true,
-    );
-    await _save();
-  }
-
-  Future<void> clearAll() async {
-    state = const IbomProgressState(loaded: true);
-    await _save();
-  }
-}
-
-final ibomProgressProvider = StateNotifierProvider.autoDispose
-    .family<IbomProgressNotifier, IbomProgressState, String>((ref, storageKey) {
-      return IbomProgressNotifier(
-        storageKey: storageKey,
-        prefsFactory: ref.watch(sharedPreferencesFactoryProvider),
-      );
     });

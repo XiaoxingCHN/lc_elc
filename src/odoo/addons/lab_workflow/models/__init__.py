@@ -27,5 +27,6 @@ from . import lab_legacy_stock
 from . import lab_request_log
 from . import lab_p3_api
 from . import lab_threshold_api
+from . import lab_workbench_api
 
 from . import lab_user_access

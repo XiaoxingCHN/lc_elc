@@ -707,7 +707,7 @@ class LabWorkflowTransactionTest(TransactionCase):
         with self.assertRaises(LabApiError):
             self._issue(99999999, 1)
 
-    def test_13_issue_requires_project_and_borrower(self):
+    def test_13_issue_empty_project_or_borrower_rejected_but_omitted_defaults(self):
         receipt = self._receipt(10)
         bag = self.env['lab.bag'].browse(receipt['bag']['id'])
         common = self.common.with_user(self.operator)
@@ -717,6 +717,13 @@ class LabWorkflowTransactionTest(TransactionCase):
         with self.assertRaises(LabApiError):
             common.lab_issue({'request_key': _key('iss'), 'borrower_id': False,
                               'project': 'P', 'lines': [{'bag_id': bag.id, 'quantity': 1}]})
+        # V5 快捷借出：未传 project/borrower_id 时默认「个人领用」+ 当前登录账号。
+        data, _replayed = common.lab_issue({
+            'request_key': _key('iss'),
+            'lines': [{'bag_id': bag.id, 'quantity': 1}],
+        })
+        self.assertEqual(data['lines'][0]['project'], '个人领用')
+        self.assertEqual(data['operation']['borrower_id'], self.operator.id)
 
     # ==================================================================
     # 3. 幂等

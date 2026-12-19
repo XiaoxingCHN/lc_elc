@@ -277,6 +277,241 @@ class InventoryBootstrap {
   }
 }
 
+/// Server-computed object capabilities for a scanned bag/material.
+class ScanCapabilities {
+  const ScanCapabilities({
+    required this.canView,
+    required this.canIssue,
+    required this.canReturn,
+    required this.canIssueForOthers,
+    required this.canManageBag,
+    required this.known,
+  });
+
+  final bool canView;
+  final bool canIssue;
+  final bool canReturn;
+  final bool canIssueForOthers;
+  final bool canManageBag;
+  final bool known;
+
+  static const ScanCapabilities unknown = ScanCapabilities(
+    canView: true,
+    canIssue: false,
+    canReturn: false,
+    canIssueForOthers: false,
+    canManageBag: false,
+    known: false,
+  );
+
+  factory ScanCapabilities.fromJson(Object? value) {
+    if (value is! Map) return unknown;
+    final json = asMap(value);
+    if (json.isEmpty) return unknown;
+    return ScanCapabilities(
+      canView: asBool(json['can_view'], fallback: true),
+      canIssue: asBool(json['can_issue']),
+      canReturn: asBool(json['can_return']),
+      canIssueForOthers: asBool(json['can_issue_for_others']),
+      canManageBag: asBool(json['can_manage_bag']),
+      known: true,
+    );
+  }
+}
+
+/// Why the server disabled an action on a scanned object.
+class ScanCapabilityReason {
+  const ScanCapabilityReason({required this.code, required this.message});
+
+  final String code;
+  final String message;
+
+  String get display => message.isNotEmpty ? message : code;
+
+  static ScanCapabilityReason? parse(Object? value) {
+    if (value == null || value == false) return null;
+    if (value is Map) {
+      final json = asMap(value);
+      final code = firstString(json, const ['code', 'reason_code']) ?? '';
+      final message =
+          firstString(json, const ['message', 'label', 'reason', 'text']) ?? '';
+      if (code.isEmpty && message.isEmpty) return null;
+      return ScanCapabilityReason(code: code, message: message);
+    }
+    final text = asString(value);
+    if (text == null) return null;
+    return ScanCapabilityReason(code: '', message: text);
+  }
+}
+
+/// One project that currently has outstanding material for a scan result.
+class ScanProjectRef {
+  const ScanProjectRef({required this.projectId, required this.name});
+
+  final int projectId;
+  final String name;
+
+  String get display => name.isNotEmpty ? name : '#$projectId';
+
+  factory ScanProjectRef.fromJson(Map<String, dynamic> json) {
+    return ScanProjectRef(
+      projectId: firstInt(json, const ['project_id', 'id']) ?? 0,
+      name: firstString(json, const ['name', 'project_name']) ?? '',
+    );
+  }
+}
+
+/// One unreturned issue line embedded in `resolve_code`.
+class ScanOutstandingIssue {
+  const ScanOutstandingIssue({required this.issue, required this.line});
+
+  final IssueRecord issue;
+  final IssueLineRecord line;
+
+  int? get issueLineId => line.id;
+  int? get bagId => line.bagId;
+  String get traceCode => line.bagTrace;
+  String get borrowerName => issue.borrowerName;
+  String get project => issue.project;
+  double get outstanding => line.outstanding;
+  double get quantity => line.quantity ?? 0;
+  double get returnedQuantity => line.returnedQuantity ?? 0;
+  DateTime? get issuedAt => issue.issuedAt;
+
+  factory ScanOutstandingIssue.fromJson(Map<String, dynamic> json) {
+    final line = IssueLineRecord.fromJson(json);
+    return ScanOutstandingIssue(
+      issue: IssueRecord.fromFlatLine(json, line),
+      line: line,
+    );
+  }
+}
+
+/// Normalized `detail` block returned by V5 `resolve_code`.
+///
+/// Older servers omit it; every field defaults safely so legacy scans still
+/// render from the top-level `bag`/`location`/`item_key` fields.
+class ScanEntityDetail {
+  const ScanEntityDetail({
+    required this.entityType,
+    required this.bagId,
+    required this.traceCode,
+    required this.productTemplateId,
+    required this.productId,
+    required this.itemKey,
+    required this.sn,
+    required this.name,
+    required this.catalogCode,
+    required this.mpn,
+    required this.packageName,
+    required this.onHandQuantity,
+    required this.availableQuantity,
+    required this.reservedQuantity,
+    required this.location,
+    required this.bagCount,
+    required this.uniqueBag,
+    required this.bagsTotal,
+    required this.bagsHasMore,
+    required this.bagsNextCursor,
+    required this.candidates,
+    required this.projects,
+    required this.projectsHasMore,
+    required this.outstandingIssues,
+    required this.outstandingTotal,
+    required this.outstandingHasMore,
+    required this.outstandingNextCursor,
+    this.raw = const <String, dynamic>{},
+  });
+
+  final String entityType;
+  final int? bagId;
+  final String traceCode;
+  final int? productTemplateId;
+  final int? productId;
+  final String itemKey;
+  final String sn;
+  final String name;
+  final String catalogCode;
+  final String mpn;
+  final String packageName;
+  final double? onHandQuantity;
+  final double? availableQuantity;
+  final double? reservedQuantity;
+  final LabStockLocation? location;
+  final int bagCount;
+  final LabBag? uniqueBag;
+  final int bagsTotal;
+  final bool bagsHasMore;
+  final String? bagsNextCursor;
+  final List<LabMaterial> candidates;
+  final List<ScanProjectRef> projects;
+  final bool projectsHasMore;
+  final List<ScanOutstandingIssue> outstandingIssues;
+  final int outstandingTotal;
+  final bool outstandingHasMore;
+  final String? outstandingNextCursor;
+  final Map<String, dynamic> raw;
+
+  factory ScanEntityDetail.fromJson(Map<String, dynamic> json) {
+    final locationJson = asMap(json['location']);
+    final uniqueBagJson = asMap(json['unique_bag']);
+    return ScanEntityDetail(
+      entityType:
+          firstString(json, const ['entity_type', 'type', 'kind']) ?? '',
+      bagId: firstInt(json, const ['bag_id']),
+      traceCode: firstString(json, const ['trace_code', 'code']) ?? '',
+      productTemplateId: firstInt(json, const [
+        'product_template_id',
+        'template_id',
+      ]),
+      productId: firstInt(json, const ['product_id']),
+      itemKey: deriveItemKey(json) ?? '',
+      sn: firstString(json, const ['sn', 'sn_code', 'lab_sn']) ?? '',
+      name: firstString(json, const ['name', 'item_name']) ?? '',
+      catalogCode: firstString(json, const ['catalog_code', 'lcsc_code']) ?? '',
+      mpn: firstString(json, const ['mpn', 'manufacturer_part']) ?? '',
+      packageName: firstString(json, const ['package', 'footprint']) ?? '',
+      onHandQuantity: firstDouble(json, const [
+        'on_hand_quantity',
+        'quantity',
+        'on_hand',
+      ]),
+      availableQuantity: firstDouble(json, const [
+        'available_quantity',
+        'available',
+      ]),
+      reservedQuantity: firstDouble(json, const [
+        'reserved_quantity',
+        'reserved',
+      ]),
+      location: locationJson.isEmpty
+          ? null
+          : LabStockLocation.fromJson(locationJson),
+      bagCount: firstInt(json, const ['bag_count', 'bags_total']) ?? 0,
+      uniqueBag: uniqueBagJson.isEmpty ? null : LabBag.fromJson(uniqueBagJson),
+      bagsTotal: firstInt(json, const ['bags_total']) ?? 0,
+      bagsHasMore: asBool(json['bags_has_more']),
+      bagsNextCursor: firstString(json, const ['bags_next_cursor']),
+      candidates: LabMaterial.listFrom(json['candidates']),
+      projects: asMapList(json['projects'])
+          .map(ScanProjectRef.fromJson)
+          .where((project) => project.projectId > 0)
+          .toList(growable: false),
+      projectsHasMore: asBool(json['projects_has_more']),
+      outstandingIssues: asMapList(json['outstanding_issues'])
+          .map(ScanOutstandingIssue.fromJson)
+          .where((row) => row.line.hasId && row.outstanding > 0)
+          .toList(growable: false),
+      outstandingTotal: firstInt(json, const ['outstanding_total']) ?? 0,
+      outstandingHasMore: asBool(json['outstanding_issues_has_more']),
+      outstandingNextCursor: firstString(json, const [
+        'outstanding_issues_next_cursor',
+      ]),
+      raw: json,
+    );
+  }
+}
+
 /// Result of `/lab/api/inventory/resolve_code`.
 ///
 /// The same entry point accepts a本系统 trace code (`LABB:`), a location code
@@ -292,11 +527,22 @@ class ResolvedCode {
     this.productTemplateId,
     this.sn,
     this.materials = const <LabMaterial>[],
+    this.candidates = const <LabMaterial>[],
+    this.bags = const <LabBag>[],
+    this.material = const <String, dynamic>{},
+    this.normalized = '',
+    this.detail,
+    this.capabilities,
+    this.capabilityReasons = const <String, ScanCapabilityReason>{},
+    this.ambiguousMaterial = false,
     this.rawJson = const <String, dynamic>{},
   });
 
   static const String kindBag = 'bag';
   static const String kindLocation = 'location';
+  static const String kindSn = 'sn';
+  static const String kindLcsc = 'lcsc';
+  static const String kindJlc = 'jlc';
   static const String kindSupplier = 'supplier';
   static const String kindCatalog = 'catalog';
   static const String kindUnknown = 'unknown';
@@ -304,8 +550,8 @@ class ResolvedCode {
   /// The exact text the operator scanned / typed / pasted.
   final String raw;
 
-  /// One of [kindBag], [kindLocation], [kindSupplier], [kindCatalog],
-  /// [kindUnknown].
+  /// One of [kindBag], [kindLocation], [kindSn], [kindLcsc], [kindJlc],
+  /// [kindSupplier], [kindCatalog], [kindUnknown].
   final String kind;
 
   final String itemKey;
@@ -326,15 +572,116 @@ class ResolvedCode {
   /// Candidate archives the server offered when a choice is required.
   final List<LabMaterial> materials;
 
+  /// Explicit C-code candidates (same archives as [materials] on this route).
+  final List<LabMaterial> candidates;
+
+  /// Positive-stock bags returned for a material / SN scan (when available).
+  final List<LabBag> bags;
+
+  /// Top-level material summary from older and new servers.
+  final Map<String, dynamic> material;
+
+  /// Server-normalized code (without LABB:/LABL: prefixes where applicable).
+  final String normalized;
+
+  /// V5 normalized detail. Null on older servers.
+  final ScanEntityDetail? detail;
+
+  /// V5 server-computed object capabilities. Null on older servers.
+  final ScanCapabilities? capabilities;
+
+  /// Reasons keyed by `issue` / `return`.
+  final Map<String, ScanCapabilityReason> capabilityReasons;
+
+  /// True when a C code matched more than one local archive.
+  final bool ambiguousMaterial;
+
   final Map<String, dynamic> rawJson;
 
   bool get isBag => kind == kindBag && bag != null;
   bool get isLocation => kind == kindLocation && location != null;
-  bool get isSupplier => kind == kindSupplier;
-  bool get isCatalog => kind == kindCatalog;
+  bool get isSupplier => kind == kindSupplier || kind == kindJlc;
+  bool get isCatalog =>
+      kind == kindCatalog || kind == kindLcsc || kind == kindSn;
+  bool get isMaterialCandidates =>
+      detail?.entityType == 'material_candidates' || ambiguousMaterial;
+  bool get isMaterial =>
+      !isBag &&
+      !isLocation &&
+      (detail?.entityType == 'material' ||
+          material.isNotEmpty ||
+          (isSupplier || isCatalog || itemKey.isNotEmpty));
+
   bool get isUnknown =>
       kind == kindUnknown ||
       (bag == null && location == null && itemKey.isEmpty);
+
+  /// Display name of the scanned object, falling back through legacy fields.
+  String get displayName {
+    final detailName = detail?.name ?? '';
+    if (detailName.isNotEmpty) return detailName;
+    final materialName = firstString(material, const [
+      'name',
+      'item_name',
+      'title',
+    ]);
+    if (materialName != null && materialName.isNotEmpty) return materialName;
+    if (bag != null && bag!.itemName.isNotEmpty) return bag!.itemName;
+    if (location != null) return location!.display;
+    return itemKey;
+  }
+
+  String get catalogCode {
+    if ((detail?.catalogCode ?? '').isNotEmpty) return detail!.catalogCode;
+    final code = firstString(material, const [
+      'catalog_code',
+      'lcsc_code',
+      'lcsc',
+    ]);
+    if (code != null) return code;
+    if (itemKey.startsWith('lcsc:')) return itemKey.substring(5);
+    return '';
+  }
+
+  String get mpn =>
+      detail?.mpn ??
+      firstString(material, const ['mpn', 'manufacturer_part']) ??
+      '';
+
+  String get packageName =>
+      detail?.packageName ??
+      firstString(material, const ['package', 'footprint']) ??
+      '';
+
+  String get traceCode => detail?.traceCode ?? bag?.traceCode ?? '';
+
+  double? get onHandQuantity =>
+      detail?.onHandQuantity ?? bag?.quantity ?? location?.quantity;
+
+  double? get availableQuantity =>
+      detail?.availableQuantity ??
+      bag?.availableQuantity ??
+      bag?.remaining ??
+      location?.quantity;
+
+  double? get reservedQuantity => detail?.reservedQuantity;
+
+  LabStockLocation? get effectiveLocation {
+    if (detail?.location != null) return detail!.location;
+    return location;
+  }
+
+  ScanCapabilityReason? get issueReason => capabilityReasons['issue'];
+  ScanCapabilityReason? get returnReason => capabilityReasons['return'];
+
+  /// Unique bag for quick issue, if the server identifies exactly one.
+  LabBag? get uniqueBag {
+    final detailUnique = detail?.uniqueBag;
+    if (detailUnique != null && detailUnique.hasId) return detailUnique;
+    if (bag != null && bag!.hasId) return bag;
+    if (bags.length == 1 && bags.first.hasId) return bags.first;
+    return null;
+  }
 
   /// True when a receipt can be built from this scan.
   bool get canReceipt =>
@@ -356,10 +703,14 @@ class ResolvedCode {
         return '追溯袋码';
       case kindLocation:
         return '库位码';
-      case kindSupplier:
-        return '立创来料码';
+      case kindSn:
+        return '物料 SN';
+      case kindLcsc:
       case kindCatalog:
         return '器件编码';
+      case kindJlc:
+      case kindSupplier:
+        return '立创来料码';
       default:
         return '未识别';
     }
@@ -369,11 +720,31 @@ class ResolvedCode {
     final bagJson = asMap(json['bag']);
     final locationJson = asMap(json['location']);
     final supplier = asMap(json['supplier_metadata']);
+    final material = asMap(json['material']);
+    final detailJson = asMap(json['detail']);
+    final detail = detailJson.isEmpty
+        ? null
+        : ScanEntityDetail.fromJson(detailJson);
 
     final bag = bagJson.isEmpty ? null : LabBag.fromJson(bagJson);
-    final location = locationJson.isEmpty
+    final topLocation = locationJson.isEmpty
         ? null
         : LabStockLocation.fromJson(locationJson);
+    final location = topLocation ?? detail?.location;
+    final bags = asMapList(json['bags'] ?? detailJson['bags'])
+        .map(LabBag.fromJson)
+        .toList(growable: false);
+    final candidates = LabMaterial.listFrom(
+      json['candidates'] ?? detailJson['candidates'],
+    );
+    final capabilityReasons = <String, ScanCapabilityReason>{};
+    final reasonsJson = asMap(json['capability_reasons']);
+    for (final entry in reasonsJson.entries) {
+      final reason = ScanCapabilityReason.parse(entry.value);
+      if (reason != null) capabilityReasons[entry.key] = reason;
+    }
+    final parsedCapabilities = ScanCapabilities.fromJson(json['capabilities']);
+    final capabilities = parsedCapabilities.known ? parsedCapabilities : null;
 
     var kind = (firstString(json, const ['kind', 'type', 'code_kind']) ?? '')
         .toLowerCase()
@@ -388,7 +759,8 @@ class ResolvedCode {
       }
     }
     // The server may answer `unknown` while still returning a usable item key.
-    final itemKey = deriveItemKey(json) ?? bag?.itemKey ?? '';
+    final itemKey =
+        deriveItemKey(json) ?? detail?.itemKey ?? bag?.itemKey ?? '';
     if (kind == kindUnknown && itemKey.isNotEmpty) {
       kind = kindCatalog;
     }
@@ -407,11 +779,23 @@ class ResolvedCode {
             'template_id',
             'lab_template_id',
           ]) ??
+          detail?.productTemplateId ??
           bag?.productTemplateId,
-      sn: firstString(json, const ['sn', 'sn_code', 'lab_sn']) ?? bag?.sn,
+      sn:
+          firstString(json, const ['sn', 'sn_code', 'lab_sn']) ??
+          (detail?.sn.isNotEmpty == true ? detail!.sn : null) ??
+          ((bag?.sn ?? '').isNotEmpty ? bag!.sn : null),
       materials: LabMaterial.listFrom(
         json['materials'] ?? json['candidates'] ?? json['archives'],
       ),
+      candidates: candidates,
+      bags: bags,
+      material: material,
+      normalized: firstString(json, const ['normalized']) ?? raw,
+      detail: detail,
+      capabilities: capabilities,
+      capabilityReasons: capabilityReasons,
+      ambiguousMaterial: asBool(json['ambiguous_material']),
       rawJson: json,
     );
   }

@@ -180,15 +180,15 @@ class LabWorkflowThresholdApi(models.AbstractModel):
         )
 
     @api.model
-    def _lab_project_readiness_rows(self):
+    def _lab_project_readiness_rows(self, limit=PROJECT_READINESS_LIMIT):
         """批量聚合可见活跃项目的配套率，按最接近齐料优先排序。"""
         company = self.env.company
         domain = self._lab_project_visible_domain() + [('active', '=', True)]
         projects = self.env['lab.project'].sudo().search_read(
             domain,
-            ['id', 'name', 'planned_sets'],
+            ['id', 'name', 'planned_sets', 'owner_id'],
             order='id desc',
-            limit=200,
+            limit=(200 if limit == PROJECT_READINESS_LIMIT else None),
         )
         if not projects:
             return []
@@ -309,16 +309,26 @@ class LabWorkflowThresholdApi(models.AbstractModel):
                 'project_id': pid,
                 'name': proj.get('name') or '',
                 'planned_sets': sets,
+                'owner_id': (proj.get('owner_id')[0]
+                             if isinstance(proj.get('owner_id'), (list, tuple))
+                             and proj.get('owner_id') else None),
+                'owner_name': (proj.get('owner_id')[1]
+                               if isinstance(proj.get('owner_id'), (list, tuple))
+                               and len(proj.get('owner_id')) > 1 else None),
                 'total_lines': total_lines,
                 'ready_lines': ready_lines,
                 'shortage_lines': shortage_lines,
                 'total_shortage': round(total_shortage, 6),
             })
 
-        return stock_health.sort_projects_by_readiness(rows)[:PROJECT_READINESS_LIMIT]
+        ordered = stock_health.sort_projects_by_readiness(rows)
+        if limit is None:
+            return ordered
+        return ordered[:int(limit)]
 
     @api.model
-    def lab_inventory_health_summary(self, params=None):
+    def lab_inventory_health_summary(self, params=None,
+                                     low_limit=LOW_STOCK_TOP_LIMIT):
         """库存健康总览与低库存预警（严格基于 Odoo stock.quant）。"""
         self._lab_threshold_require_lab_read()
         company = self.env.company
@@ -431,7 +441,12 @@ class LabWorkflowThresholdApi(models.AbstractModel):
                 ))
 
         low_candidates.sort(key=lambda item: item[0])
-        top_low = low_candidates[:LOW_STOCK_TOP_LIMIT]
+        if low_limit is None:
+            top_low = low_candidates[:LOW_STOCK_TOP_LIMIT]
+        elif int(low_limit) <= 0:
+            top_low = low_candidates
+        else:
+            top_low = low_candidates[:int(low_limit)]
 
         loc_ids = sorted({item[6] for item in top_low if item[6]})
         loc_info = {}

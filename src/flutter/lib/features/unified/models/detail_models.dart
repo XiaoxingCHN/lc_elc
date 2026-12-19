@@ -298,7 +298,14 @@ class LabBag {
   bool get hasStock => (quantity ?? 0) > 0;
 
   /// Bag label payload (`LABB:TRACE000001`).
-  String get labelPayload => bagPayload(traceCode);
+  ///
+  /// Prefers the server-provided payload when present and is idempotent when
+  /// the trace code already carries the `LABB:` prefix.
+  String get labelPayload {
+    final payload = asString(raw['payload']);
+    if (payload != null) return payload;
+    return bagPayload(traceCode);
+  }
 
   String get display {
     if (traceCode.isNotEmpty) return traceCode;
@@ -351,6 +358,7 @@ class LabBag {
         'qty',
         'remaining_quantity',
         'on_hand',
+        'on_hand_quantity',
       ]),
       availableQuantity: firstDouble(json, const [
         'available_quantity',

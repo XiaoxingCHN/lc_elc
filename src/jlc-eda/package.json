@@ -1,9 +1,9 @@
 {
   "name": "lab-inventory-odoo-v3",
-  "version": "4.9.1",
+  "version": "5.0.0",
   "private": true,
   "type": "module",
-  "description": "嘉立创EDA专业版库存插件（Odoo 19 会话版）",
+  "description": "嘉立创 EDA 专业版设计期助手（Odoo 19，V5 三页签只读库存与项目用料申请）",
   "scripts": {
     "build": "node scripts/build.mjs",
     "verify": "node scripts/verify-package.mjs",

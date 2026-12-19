@@ -3,6 +3,15 @@
 只记录对外可感知的变化。逐日历史与详细证据见 TOMC 记忆与
 [当前交接](maintenance/HANDOFF_CURRENT.md)。
 
+## 2026-12-20 V5 统一工作空间源码候选（本地，未部署）
+
+- Web：五域导航（工作台 / 项目与备料 / 作业 / 库存与追溯 / 管理）、右上角头像菜单与 POST 退出、角色化工作台（POST /lab/api/workbench/summary）、统一扫码详情与快捷归还/借出、独立 /lab/return、实物袋管理员作废、旧 URL 303 兼容、/lab/projects?project_id=…&board_id=…&ibom=1 自动打开指定子板 iBOM；同一套 Web 页面完成 iPad 横竖屏响应式与 44px 触控适配。lab_team_web 19.0.1.5.0。
+- Flutter 2.0.0+39：库存概览首屏改为“统一扫码卡 → 我的待办 → 库存摘要”；新增统一扫码页与快捷归还/借出；修复归还待办深链；移除原生 2D iBOM 画布，项目详情保留摘要、缺料与网页 iBOM 入口。
+- EDA 5.0.0：顶级页签收为 项目与备料 / 器件与库存 / 连接与诊断；移除库存写入口；补齐 44px 触控热区与焦点可见性。
+- Odoo lab_workflow 19.0.3.0.0：工作台聚合与扫码动作上下文（detail / capabilities / capability_reasons）；网关白名单补齐 V5 路由。
+- 验证：Web Python 305（4 跳过）、Flutter 661 通过 / 5 跳过 / 0 失败、EDA 294+27、隔离 Odoo 19 全量 0 failed；
+epo_check 65 项 / --verify-payloads 93 项 PASS；视觉验收 Web 56 组、Flutter 5 视口、EDA 14 场景。候选包与未验收项见[V5 实现交接](maintenance/handoffs/2026-12-20-v5-implementation.md)。
+
 ## 2026-12-18 客户端 1.5.1+38 stable 与生产部署（已部署）
 
 - 客户端 `1.5.1+38` 完成 Windows、Android、Linux 三端构建和三端 stable 发布。Windows/Linux 使用应用内通道的 `bundle/` 顶层包，Android 保留既有证书（`8b4c2409…ff43`）。正式包位于 `releases/current/`，同哈希副本归档在 `releases/history/1.5.1+38/`；公网三份清单已独立验签，匿名资产请求返回 303。

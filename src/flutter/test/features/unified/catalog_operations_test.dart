@@ -8,7 +8,8 @@ import 'package:lab_inventory_client/ui/glass/glass_surface.dart';
 import 'package:lab_inventory_client/ui/glass/glass_theme.dart';
 import 'package:lab_inventory_client/ui/glass/glass_tokens.dart';
 
-/// The six operations after 作业 stopped being a tab.
+/// The five operations after 作业 stopped being a tab and V5 moved 领料 to the
+/// unified scan + quick-issue flow.
 ///
 /// They used to live on 库存管理 (`/stock/manage`), which was the fourth tray
 /// tab. The operator removed that tab (「不需要专门开个作业」) and chose to keep
@@ -65,14 +66,13 @@ void main() {
         known: true,
       );
 
-  group('the six entries', () {
-    testWidgets('all six are present, with the same titles as before',
+  group('the five entries', () {
+    testWidgets('all five are present, with the same titles as before',
         (tester) async {
       await pumpSheet(tester);
 
       for (final title in <String>[
         '入库',
-        '领料',
         '货架拣货',
         '归还',
         '标签打印',
@@ -80,6 +80,11 @@ void main() {
       ]) {
         expect(find.text(title), findsOneWidget, reason: title);
       }
+      expect(
+        find.text('领料'),
+        findsNothing,
+        reason: 'V5 moved 领料 to the unified scan + quick issue flow',
+      );
     });
 
     testWidgets('tapping 货架拣货 reports the picking route', (tester) async {
@@ -97,7 +102,6 @@ void main() {
     testWidgets('every entry reports the route it used to open', (tester) async {
       final expected = <String, String>{
         '入库': '/receipt/prepare',
-        '领料': '/issue',
         '货架拣货': '/pick',
         '归还': '/return',
         '标签打印': '/labels',
@@ -119,7 +123,7 @@ void main() {
 
       // `widget_test.dart` asserts `find.text('作业')` and `find.text('仓位')`
       // find NOTHING on the offline page, and `warehouse_routes_test.dart`
-      // asserts the six are absent from the 项目 tab. A sheet titled 「作业」
+      // asserts the operations are absent from the 项目 tab. A sheet titled 「作业」
       // would read as the removed tab coming back.
       expect(find.text('作业'), findsNothing);
       expect(find.text('仓位'), findsNothing);

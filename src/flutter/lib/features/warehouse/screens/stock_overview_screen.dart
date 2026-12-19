@@ -11,7 +11,9 @@ import '../../unified/widgets/item_card.dart';
 import '../../unified/widgets/status_views.dart';
 import '../providers/stock_health_provider.dart';
 import '../providers/warehouse_providers.dart';
+import '../providers/workbench_provider.dart';
 import '../widgets/stat_tile.dart';
+import '../widgets/workbench_todos_panel.dart';
 import '../warehouse_routes.dart';
 
 /// 库存速览: what the lab holds and what needs attention right now.
@@ -27,6 +29,7 @@ class StockOverviewScreen extends ConsumerWidget {
   void _refreshAll(WidgetRef ref) {
     ref.invalidate(stockOverviewProvider);
     ref.invalidate(stockHealthSummaryProvider);
+    ref.invalidate(workbenchSummaryProvider);
   }
 
   Future<void> _showGlobalThresholdDialog(
@@ -58,6 +61,7 @@ class StockOverviewScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final overview = ref.watch(stockOverviewProvider);
     final healthAsync = ref.watch(stockHealthSummaryProvider);
+    final workbenchAsync = ref.watch(workbenchSummaryProvider);
     final bootstrap = ref.watch(inventoryBootstrapProvider);
     final isManager = bootstrap.valueOrNull?.permissions.isManager ?? false;
     final theme = Theme.of(context);
@@ -76,32 +80,49 @@ class StockOverviewScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: overview.when(
-        loading: () => const LoadingView(label: '正在汇总库存…'),
-        error: (error, _) => ErrorView(
-          message: '库存速览加载失败：$error',
-          onRetry: () => _refreshAll(ref),
-        ),
-        data: (data) {
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        children: <Widget>[
+          const _UnifiedScanCard(),
+          const SizedBox(height: 12),
+          WorkbenchTodosPanel(asyncSummary: workbenchAsync),
+          const SizedBox(height: 12),
+          ...overview.when<List<Widget>>(
+            loading: () => const <Widget>[
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: LoadingView(label: '正在汇总库存…'),
+              ),
+            ],
+            error: (error, _) => <Widget>[
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: ErrorView(
+                  message: '库存速览加载失败：$error',
+                  onRetry: () => _refreshAll(ref),
+                ),
+              ),
+            ],
+            data: (data) {
           final health = healthAsync.valueOrNull;
           final hasAnyProjects =
               health != null && health.projectReadiness.isNotEmpty;
           if (data.isEmpty && !hasAnyProjects) {
-            return EmptyView(
-              title: '库里还没有器件',
-              subtitle: '先去「器件库」检索或抓取资料，再制袋入库。',
-              icon: Icons.inventory_2_outlined,
-              action: FilledButton.tonalIcon(
-                onPressed: () => context.go(UnifiedRoutes.catalog),
-                icon: const Icon(Icons.search),
-                label: const Text('打开器件库'),
+            return <Widget>[
+              EmptyView(
+                title: '库里还没有器件',
+                subtitle: '先去「器件库」检索或抓取资料，再制袋入库。',
+                icon: Icons.inventory_2_outlined,
+                action: FilledButton.tonalIcon(
+                  onPressed: () => context.go(UnifiedRoutes.catalog),
+                  icon: const Icon(Icons.search),
+                  label: const Text('打开器件库'),
+                ),
               ),
-            );
+            ];
           }
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            children: <Widget>[
+          return <Widget>[
               GlassPanel(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -276,9 +297,50 @@ class StockOverviewScreen extends ConsumerWidget {
                 style: theme.textTheme.labelSmall
                     ?.copyWith(color: palette.muted),
               ),
+            ];
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _UnifiedScanCard extends StatelessWidget {
+  const _UnifiedScanCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = GlassTokens.ofContext(context).palette;
+    return GlassPanel(
+      key: const ValueKey('workbench-scan-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(Icons.qr_code_scanner, size: 20, color: palette.accentInk),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('现场扫码', style: theme.textTheme.titleSmall),
+              ),
             ],
-          );
-        },
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '扫袋码、库位、SN 或立创 C 编号，查看详情后直接快捷借出或归还。',
+            style: theme.textTheme.bodySmall?.copyWith(color: palette.muted),
+          ),
+          const SizedBox(height: 10),
+          GlassButton(
+            key: const ValueKey('unified-scan-button'),
+            prominent: true,
+            icon: Icons.qr_code_scanner,
+            label: '统一扫码',
+            onPressed: () => context.push(UnifiedRoutes.scan),
+          ),
+        ],
       ),
     );
   }

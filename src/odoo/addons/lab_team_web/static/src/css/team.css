@@ -54,6 +54,7 @@ body.lc-body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   overflow-x: hidden;
   background: var(--bg);
@@ -1933,6 +1934,427 @@ body.lc-body .lc-footer a:hover {
   }
 }
 
+/* ==========================================================================
+   V5：五域导航 / 账号菜单 / 视图页签 / 工作台 / 统一扫码入口
+   --------------------------------------------------------------------------
+   与旧页面共用同一外壳；所有可点目标 >=44px，不依赖 hover 表达状态。
+   ========================================================================== */
+body.lc-body .lc-account {
+  position: relative;
+}
+
+body.lc-body .lc-account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 220px;
+  padding: 0 10px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+body.lc-body .lc-account-trigger:hover,
+body.lc-body .lc-account-trigger[aria-expanded="true"] {
+  border-color: rgba(201, 255, 63, 0.55);
+  background: var(--lime-soft);
+  color: var(--lime-ink);
+}
+
+body.lc-body .lc-account-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--on-lime);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+body.lc-body .lc-account-caret {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+body.lc-body .lc-account-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 160;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: min(260px, calc(100vw - 24px));
+  padding: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--lc-radius-lg);
+  background: var(--panel-2);
+  box-shadow: var(--shadow);
+}
+
+body.lc-body .lc-account-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+body.lc-body .lc-account-name {
+  color: var(--text);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+body.lc-body .lc-account-login {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+body.lc-body .lc-account-link,
+body.lc-body .lc-account-logout {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+body.lc-body .lc-account-link:hover,
+body.lc-body .lc-account-logout:hover {
+  background: var(--lime-soft);
+  color: var(--lime-ink);
+}
+
+body.lc-body .lc-account-menu .lc-logout-form {
+  display: block;
+  margin: 0;
+}
+
+body.lc-body .lc-nav-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+body.lc-body .lc-nav-domain {
+  font-weight: 700;
+}
+
+body.lc-body .lc-nav-children {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 8px 10px;
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+
+body.lc-body .lc-nav-child {
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+body.lc-body .lc-nav-child:hover {
+  color: var(--text);
+}
+
+body.lc-body .lc-nav-child.is-active {
+  color: var(--lime-ink);
+  background: var(--lime-soft);
+  box-shadow: inset 2px 0 0 var(--lime);
+}
+
+body.lc-body .lc-rail .lc-nav {
+  gap: 8px;
+}
+
+body.lc-body .lc-viewtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-soft);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+body.lc-body .lc-viewtab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+body.lc-body .lc-viewtab:hover {
+  color: var(--lime-ink);
+  background: var(--lime-soft);
+}
+
+body.lc-body .lc-viewtab.is-active,
+body.lc-body .lc-viewtab[aria-current="page"] {
+  border-color: rgba(201, 255, 63, 0.5);
+  background: var(--lime-soft);
+  color: var(--lime-ink);
+}
+
+body.lc-body .lc-scan-fab {
+  display: none;
+}
+
+body.lc-body .lc-wb {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+body.lc-body .lc-wb-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: clamp(18px, 2.4vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: var(--lc-radius-lg);
+  background:
+    radial-gradient(circle at 88% 18%, rgba(201, 255, 63, 0.14), transparent 42%),
+    var(--panel);
+}
+
+body.lc-body .lc-wb-hero-main {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+body.lc-body .lc-wb-hero-title {
+  margin-bottom: 6px;
+  font-size: clamp(22px, 3vw, 32px);
+  line-height: 1.2;
+}
+
+body.lc-body .lc-wb-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+body.lc-body .lc-wb-hero-actions .lc-btn {
+  min-height: 48px;
+}
+
+body.lc-body .lc-wb-scan {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: var(--on-lime);
+  font-weight: 800;
+}
+
+body.lc-body .lc-wb-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 10px;
+}
+
+body.lc-body .lc-wb-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--lc-radius);
+  background: var(--panel);
+}
+
+body.lc-body .lc-wb-stat-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+body.lc-body .lc-wb-stat-value {
+  color: var(--lime-ink);
+  font-family: var(--font-mono);
+  font-size: clamp(20px, 2.4vw, 30px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+body.lc-body .lc-wb-todos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--lc-radius-lg);
+  background: var(--panel);
+}
+
+body.lc-body .lc-wb-todos-head,
+body.lc-body .lc-wb-group-head,
+body.lc-body .lc-wb-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+body.lc-body .lc-wb-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+body.lc-body .lc-wb-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+body.lc-body .lc-wb-item-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 10px;
+}
+
+body.lc-body .lc-wb-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--lc-radius);
+  background: var(--bg-soft);
+}
+
+body.lc-body .lc-wb-item-title {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+body.lc-body .lc-wb-blocked {
+  color: var(--gold);
+}
+
+body.lc-body .lc-wb-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+
+body.lc-body .lc-wb-item-actions .lc-hint {
+  flex: 1 1 100%;
+}
+
+body.lc-body .lc-wb-admin .lc-actions {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1100px) {
+  body.lc-body .lc-header-inner {
+    padding-left: max(0px, env(safe-area-inset-left));
+    padding-right: max(0px, env(safe-area-inset-right));
+  }
+
+  body.lc-body .lc-content .lc-main {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
+  body.lc-body .lc-scan-fab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    position: fixed;
+    left: 50%;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    z-index: 90;
+    min-height: 48px;
+    padding: 0 20px;
+    border: 1px solid var(--lime);
+    border-radius: 999px;
+    background: var(--lime);
+    color: var(--on-lime);
+    font-size: 14px;
+    font-weight: 800;
+    box-shadow: var(--shadow);
+    transform: translateX(-50%);
+  }
+
+  body.lc-body .lc-scan-fab-icon {
+    font-family: var(--font-mono);
+    font-size: 16px;
+  }
+
+  body.lc-body .lc-viewtabs {
+    flex-wrap: nowrap;
+  }
+
+  body.lc-body .lc-wb-hero-actions .lc-btn {
+    flex: 1 1 220px;
+  }
+}
+
+@media (max-width: 560px) {
+  body.lc-body .lc-account-trigger {
+    max-width: 168px;
+  }
+
+  body.lc-body .lc-wb {
+    gap: 14px;
+  }
+
+  body.lc-body .lc-wb-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body.lc-body .lc-wb-item-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* 尊重系统的减少动画偏好 */
 @media (prefers-reduced-motion: reduce) {
   body.lc-body *,
@@ -2672,10 +3094,10 @@ body.lc-body .lc-hint-warn {
 }
 
 /* ==========================================================================
-   整站骨架：桌面固定业务侧栏 + 顶部账号区（断点 1024px）
+   整站骨架：桌面固定业务侧栏 + 顶部账号区（断点 1101px）
    --------------------------------------------------------------------------
    方案 §一：桌面不是"一行横向链接"，而是左侧固定业务侧栏 + 顶部账号区；
-   ≤1023px 侧栏收成抽屉（按钮在顶部条、品牌左侧），内容区单列。
+   ≤1100px 侧栏收成抽屉（按钮在顶部条、品牌左侧），内容区单列。
    侧栏用 .lc-rail 命名——.lc-sidebar 在本文件里已表示"目录筛选侧栏"，不复用。
    ========================================================================== */
 
@@ -2691,7 +3113,7 @@ body.lc-body .lc-account {
   min-width: 0;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1101px) {
   body.lc-body .lc-header-inner {
     flex-wrap: nowrap;
     min-height: 68px;
@@ -2763,8 +3185,8 @@ body.lc-body .lc-account {
   }
 }
 
-/* 桌面（≥1024px）隐藏抽屉按钮：固定侧栏已把导航摊开，这个按钮既不该可见也不该可点。
-   窄屏样式见下面 @media (max-width: 1023px)。 */
+/* 桌面（≥1101px）隐藏抽屉按钮：固定侧栏已把导航摊开，这个按钮既不该可见也不该可点。
+   窄屏样式见下面 @media (max-width: 1100px)。 */
 body.lc-body .lc-nav-toggle {
   display: none;
 }
@@ -2775,7 +3197,7 @@ body.lc-body .lc-nav-head {
   display: none;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1100px) {
   body.lc-body .lc-nav-toggle {
     display: inline-flex;
     align-items: center;

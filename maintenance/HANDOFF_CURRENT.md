@@ -1,7 +1,15 @@
 # 当前维护交接
 
-更新于 **2026-12-18**。最新交接见[V5 版本梳理草案](handoffs/2026-12-18-v5-planning.md)、[客户端 1.5.1+38 与生产部署](handoffs/2026-12-18-client-1.5.1-38-deploy.md)、[已有袋重复入库拦截与网页时间修复](handoffs/2026-12-18-bag-duplicate-and-web-time.md)、[网页 iBOM 桌面滚动与模板值修复](handoffs/2026-12-17-ibom-desktop-scroll-template.md)、[网页库存概览 500 修复](handoffs/2026-12-17-web-overview-percent-500.md)、[1.5.0+37 生产发布](handoffs/2026-12-17-tri-platform-rollout-production.md)与[三端统一演进候选实现](handoffs/2026-12-17-tri-platform-next-version.md)，
+更新于 **2026-12-20**。最新交接见[V5 统一工作空间源码候选](handoffs/2026-12-20-v5-implementation.md)，前序见[V5 版本梳理草案](handoffs/2026-12-18-v5-planning.md)最新交接见[V5 版本梳理草案](handoffs/2026-12-18-v5-planning.md)、[客户端 1.5.1+38 与生产部署](handoffs/2026-12-18-client-1.5.1-38-deploy.md)、[已有袋重复入库拦截与网页时间修复](handoffs/2026-12-18-bag-duplicate-and-web-time.md)、[网页 iBOM 桌面滚动与模板值修复](handoffs/2026-12-17-ibom-desktop-scroll-template.md)、[网页库存概览 500 修复](handoffs/2026-12-17-web-overview-percent-500.md)、[1.5.0+37 生产发布](handoffs/2026-12-17-tri-platform-rollout-production.md)与[三端统一演进候选实现](handoffs/2026-12-17-tri-platform-next-version.md)，
 前序见[目录迁移备份与清理复验](handoffs/2026-12-16-verify-layout-recovery.md)和[仓库目录迁移与依赖改写](handoffs/2026-12-16-repository-layout-application.md)。
+
+## 2026-12-20 V5 源码候选（本地已提交，未部署）
+
+- 版本：Flutter 客户端 2.0.0+39（Windows/Android/Linux 三端候选包已构建于 local/staging/client/2.0.0+39/）；lab_workflow 19.0.3.0.0、lab_team_web 19.0.1.5.0；jlc-eda 5.0.0（src/jlc-eda/build/lab-inventory-odoo_v5.0.0.eext）。生产仍为 lab_team_web 19.0.1.4.2、lab_workflow 19.0.2.0.12、客户端 1.5.1+38、EDA 分发 4.6.0。
+- 已完成：Web 五域导航 + 工作台 + 统一扫码（快捷归还/借出）+ /lab/return + 实物袋受控作废 + 项目 iBOM 深链；Flutter 工作台首屏、统一扫码、移除原生 2D iBOM 画布；EDA 三页签与库存写入口收口。活动源清单见 maintenance/registry/active-sources.json。
+- 验证：Web Python 305（4 跳过）、网关 38（13 跳过）、维护检查 17、Flutter 661 通过 / 5 跳过 / 0 失败、EDA 294+27、隔离 Odoo 19 全量 0 failed、纯 Python 136 OK；
+epo_check 65 项 / --verify-payloads 93 项 PASS；路由 186 条一致；三端候选包均生成。视觉：Web 真实登录 8 视口 × 7 路由 56 组无横向溢出、Flutter 5 视口真实渲染、EDA 14 场景夹具，全部截图在 local/preview/v5/。
+- 未完成/blocked：真实嘉立创 EDA 宿主验收、iPad Safari 真机、真机覆盖安装、生产部署与真实数据验收、TRC00000959/960/961 生产数据修正。详见[V5 实现交接](handoffs/2026-12-20-v5-implementation.md)。
 
 ## 现在的状态
 

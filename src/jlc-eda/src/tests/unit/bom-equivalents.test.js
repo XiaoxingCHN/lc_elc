@@ -3,8 +3,6 @@ import assert from 'node:assert/strict';
 import {
   equivalentsRequestLines,
   attachEquivalents,
-  substituteLines,
-  substitutionNote,
   BOM_STATUS,
 } from '../../shared/bom.js';
 
@@ -70,38 +68,6 @@ test('attachEquivalents drops a substitute the server no longer offers', () => {
     lines: [{ item_key: 'lcsc:C14663', basis: 'params', candidates: [] }],
   });
   assert.equal(gone[0].substitute, undefined);
-});
-
-test('substituteLines issues the candidate instead of the original code, never both', () => {
-  const rows = [
-    row({ code: 'C14663', itemKey: 'lcsc:C14663', need: 4, gap: 2, substitute: C1525 }),
-    row({ code: 'C25804', itemKey: 'lcsc:C25804', need: 1, gap: 0, status: BOM_STATUS.OK }),
-  ];
-  const lines = substituteLines(rows);
-  assert.deepEqual(lines, [
-    { item_key: 'lcsc:C1525', quantity: 2 },
-    { item_key: 'lcsc:C25804', quantity: 1 },
-  ]);
-  assert.equal(lines.filter((line) => line.item_key === 'lcsc:C14663').length, 0);
-  assert.equal(lines.length, 2);
-});
-
-test('substitutionNote keeps the plain prefix without substitutes and lists them otherwise', () => {
-  assert.equal(substitutionNote([row(), row({ code: 'C1', itemKey: 'lcsc:C1' })]), 'BOM 一键出库');
-  const rows = [
-    row({ code: 'C14663', itemKey: 'lcsc:C14663', gap: 2, substitute: C1525 }),
-    row({
-      code: 'C25804',
-      itemKey: 'lcsc:C25804',
-      gap: 1,
-      substitute: { item_key: 'lcsc:C7711', catalog_code: 'C7711' },
-    }),
-    row({ code: 'C1', itemKey: 'lcsc:C1', gap: 1 }),
-  ];
-  assert.equal(
-    substitutionNote(rows),
-    'BOM 一键出库；替代：C14663 → C1525 ×2, C25804 → C7711 ×1',
-  );
 });
 
 test('equivalentsRequestLines carries name and footprint for catalog misses', () => {

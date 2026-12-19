@@ -175,7 +175,7 @@ export async function openPanel(options) {
     protocol: BRIDGE_TAG,
     version: 3,
     nonce,
-    tab: options.tab || 'inventory',
+    tab: options.tab || 'projects',
     title: options.title || '实验室库存',
   };
 

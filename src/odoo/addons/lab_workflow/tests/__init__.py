@@ -25,6 +25,8 @@
 
 from . import test_offline_logic          # noqa: F401
 from . import test_p3_contract_logic      # noqa: F401
+from . import test_v5_contract_logic      # noqa: F401
+from . import test_v5_backend_api         # noqa: F401
 from . import test_workflow_business      # noqa: F401
 from . import test_p3_backend_api         # noqa: F401
 from . import test_project_materials_logic  # noqa: F401

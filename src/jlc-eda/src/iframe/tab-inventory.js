@@ -81,15 +81,24 @@ export async function placeInventoryItem(item) {
 
 export function renderInventory(view) {
   if (!isActive()) {
-    view.appendChild(loginGate('器件库与库存'));
+    view.appendChild(loginGate('器件与库存'));
     return;
   }
   const inv = state.inventory;
+
+  view.appendChild(
+    el('section', { class: 'panel' }, [
+      el('h2', {}, '器件与库存'),
+      el('p', { class: 'muted' },
+        '只读查询实验室实时库存、库位与袋追溯、战队笔记，并可将器件一键放到当前原理图。V5 不在 EDA 内直接领用、出库、归还或写库存；这些操作请在网页端或 Flutter 客户端办理。'),
+    ]),
+  );
 
   const searchInput = el('input', {
     type: 'search',
     placeholder: '搜索 C 编号 / 型号 / 名称 / 品牌',
     value: inv.query,
+    style: 'width:100%',
     'aria-label': '搜索器件',
   });
   searchInput.addEventListener('keydown', (event) => {
@@ -124,7 +133,7 @@ export function renderInventory(view) {
 
   const searchPanel = el('section', { class: 'panel' }, [
     el('div', { class: 'row' }, [
-      el('div', { class: 'grow' }, searchInput),
+      el('div', { class: 'grow', style: 'flex:1 1 220px;min-width:200px' }, searchInput),
       el('label', { class: 'check' }, [stockOnly, el('span', {}, '仅看有库存')]),
       categorySelect,
       el('button', {

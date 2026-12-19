@@ -132,13 +132,14 @@ class LabWorkflowPickApi(models.AbstractModel):
                                    bool(entry.get('whole_bag'))))
                 self.lab_sql_lock('lab_bag', 'id IN %s',
                                   (tuple(sorted(bag_ids)),))
-                bags = self.env['lab.bag'].sudo().browse(
-                    sorted(bag_ids)).exists()
+                bags = self.env['lab.bag'].sudo().with_context(
+                    active_test=False).browse(sorted(bag_ids)).exists()
                 if len(bags) != len(bag_ids):
                     raise LabApiError.not_found('袋不存在或无权访问',
                                                 {'lines': 'bag_not_found'})
                 bags.invalidate_recordset(['quantity', 'lot_id', 'location_id',
-                                           'product_id', 'company_id'])
+                                           'product_id', 'company_id',
+                                           'active', 'voided_at', 'void_reason'])
                 self.lab_bag_key_share(bags.ids)
                 soft = self._lab_pick_soft_used(bag_ids)
                 lines = []
@@ -148,6 +149,10 @@ class LabWorkflowPickApi(models.AbstractModel):
                         raise LabApiError.forbidden(
                             '袋 %s 属于其他公司，不能预占' % bag.trace_code,
                             {'lines': 'wrong_company'})
+                    if bag.voided_at or not bag.active:
+                        raise LabApiError.precondition(
+                            '袋 %s 已作废，不能预占' % bag.trace_code,
+                            {'lines': 'bag_voided', 'bag_id': 'voided'})
                     available = self.lab_live_bag_quantity(bag)[
                         'available_quantity'] - soft.get(bag.id, 0.0)
                     if available <= 0:

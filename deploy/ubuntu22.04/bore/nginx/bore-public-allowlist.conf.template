@@ -10,14 +10,16 @@
 #   GET  /lab_team_web/static/...（仅本模块）
 # P3 业务页面（controllers/workflow_pages.py 实际注册，规范 /team/** 与根级别别名成对）：
 #   GET  /team/scan  /scan  /team/account  /account
-#   GET  /team/lab/{receipts,bags,labels,issues,issues/new,history,locations,location-mappings,settings,materials}
-#        /lab/{receipts,bags,labels,issues,issues/new,history,locations,location-mappings,settings,materials}
+#   GET  /team/lab/{workbench,receipts,return,bags,labels,issues,issues/new,history,locations,location-mappings,settings,materials}
+#        /lab/{workbench,receipts,return,bags,labels,issues,issues/new,history,locations,location-mappings,settings,materials}
 #   GET  /team/lab/bags/<int:bag_id>  /lab/bags/<int:bag_id>（动态，仅十进制单段）
 # P3 业务 JSON-RPC（lab_workflow，全部 POST + 统一信封；逐条精确，禁止 /lab/api/.* 通配）：
 #   /lab/api/inventory/{bootstrap,locations,location_create,location_update,resolve_code,
 #                       receipt,issue,return,issues,history,bags,bag,
 #                       pending/list,pending/create,pending/update,pending/resolve,pending/confirm,
 #                       mapping_list,mapping_set,mapping_remove,members,member_set_role}
+#   V5 新增精确条目：/lab/api/workbench/summary、/lab/api/inventory/pending/enter、
+#                    /lab/api/inventory/bag_void（本地库存仍由 lab_workflow 服务端校验权限）
 #   /lab/api/labels/{plan,preview}
 # P3 标签 PDF（operator，表单 POST + CSRF，浏览器直出 application/pdf + no-store）：
 #   POST /lab/labels/pdf
@@ -106,6 +108,10 @@ server {
     location = /account                      { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /team/lab/receipts            { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/receipts                 { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /team/lab/workbench           { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/workbench                { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /team/lab/return              { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/return                   { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /team/lab/bags                { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/bags                     { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /team/lab/labels              { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
@@ -288,6 +294,7 @@ server {
     location = /lab/api/inventory/issues         { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/inventory/history        { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/inventory/health_summary { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/workbench/summary     { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/inventory/threshold_set  { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     # 两阶段入库 / 直连入库 / 领用 / 归还（operator，全部要求 request_key）
     location = /lab/api/inventory/pending/list    { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
@@ -301,6 +308,7 @@ server {
     location = /lab/api/inventory/receipt        { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/inventory/issue          { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/inventory/return         { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/inventory/bag_void       { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     # 库位 / 类别映射 / 成员库存角色（manager）
     location = /lab/api/inventory/location_create  { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/inventory/location_update  { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }

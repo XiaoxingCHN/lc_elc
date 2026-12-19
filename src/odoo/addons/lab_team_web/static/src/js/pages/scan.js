@@ -9,7 +9,8 @@
  *
  * 摄像头：只做能力检测（BarcodeDetector），不加载任何第三方识码库、不用 CDN；
  * 不支持/被拒绝时明确提示，扫码枪（键盘回车）与手工粘贴始终可用。
- * 本页只读：所有写动作都在别的页面完成，这里只给站内链接。
+ * V5：首屏展示服务端 detail 与 capabilities；快捷归还 / 快捷借出只在服务端
+ * 明确允许时启用，并统一走 LC.submit（幂等、未决锁与服务端权限校验）。
  * ========================================================================== */
 (function () {
   'use strict';
@@ -31,6 +32,18 @@
     detector: null,
     running: false,
     timer: 0
+  };
+
+  var quick = {
+    data: null,
+    raw: '',
+    returnLines: [],
+    issueBagId: null,
+    borrowers: null,
+    borrowersLoading: false,
+    returnLocked: false,
+    issueLocked: false,
+    submitting: false
   };
 
   function q(attr, value) {
@@ -68,7 +81,7 @@
       LC.status.show({
         kind: 'unknown',
         code: err.code,
-        message: '结果未知（网络中断或超时）。核对网络后再扫一次；本页不写库存，不会产生重复记账。',
+        message: '结果未知（网络中断或超时）。请核对记录后再操作，避免重复入账。',
         retry: retryFn
       });
       return;
@@ -91,13 +104,414 @@
     return input ? String(input.value || '').trim() : '';
   }
 
+  function showText(value) {
+    return value === null || value === undefined || value === '' ? '—' : String(value);
+  }
+
+  function qty(value) {
+    return LC.fmt.quantity(value);
+  }
+
+  function setScanField(name, value) {
+    var node = q('data-lc-scan-field', name);
+    if (node) node.textContent = showText(value);
+  }
+
   /* ------------------------------------------------------------------ 结果渲染 */
+  function resetQuickForm() {
+    var returnSelect = q('data-lc-scan-input', 'return-line');
+    var returnQty = q('data-lc-scan-input', 'return-qty');
+    var borrower = q('data-lc-scan-input', 'borrower');
+    var project = q('data-lc-scan-input', 'project');
+    if (returnSelect) LC.clear(returnSelect);
+    if (returnQty) returnQty.value = '';
+    if (borrower) LC.clear(borrower);
+    if (project) project.value = '';
+    var returnReason = q('data-lc-quick-reason', 'return');
+    var issueReason = q('data-lc-quick-reason', 'issue');
+    if (returnReason) returnReason.textContent = '—';
+    if (issueReason) issueReason.textContent = '—';
+    var returnBtn = q('data-lc-action', 'quick-return');
+    var issueBtn = q('data-lc-action', 'quick-issue');
+    if (returnBtn) returnBtn.disabled = true;
+    if (issueBtn) issueBtn.disabled = true;
+    var borrowerField = q('data-lc-quick-field', 'borrower');
+    if (borrowerField) LC.show(borrowerField, false);
+  }
+
   function clearResultAreas() {
     LC.show(q('data-lc-result', 'scan'), false);
+    LC.show(q('data-lc-scan-detail', 'scan'), false);
+    LC.show(q('data-lc-quick', 'scan'), false);
     LC.show(q('data-lc-candidates', 'scan'), false);
     LC.show(q('data-lc-location-bags', 'scan'), false);
     LC.show(q('data-lc-item-bags', 'scan'), false);
     LC.clear(q('data-lc-actions', 'scan'));
+    LC.clear(q('data-lc-rows', 'scan-issues'));
+    quick.data = null;
+    quick.raw = '';
+    quick.returnLines = [];
+    quick.issueBagId = null;
+    quick.returnLocked = false;
+    quick.issueLocked = false;
+    quick.submitting = false;
+    quick._lastLine = '';
+    resetQuickForm();
+  }
+
+  function renderScanDetail(data) {
+    var detail = data && data.detail;
+    if (!detail) return;
+    quick.data = data;
+    var material = (data && data.material) || {};
+    var caps = (data && data.capabilities) || {};
+    setScanField('trace', detail.trace_code || detail.item_key || detail.catalog_code ||
+      detail.code || '—');
+    setScanField('name', detail.name || material.name || '—');
+    var meta = [];
+    if (detail.mpn) meta.push('型号 ' + detail.mpn);
+    if (detail.package) meta.push('封装 ' + detail.package);
+    if (detail.catalog_code) meta.push('立创 ' + detail.catalog_code);
+    if (detail.sn) meta.push('SN ' + detail.sn);
+    setScanField('meta', meta.join(' · ') || '—');
+    var loc = detail.location || null;
+    var locText = loc ? [loc.path || loc.name, loc.code ? ('库码 ' + loc.code) : '']
+      .filter(Boolean).join(' · ') : '';
+    setScanField('location', locText || '—');
+    setScanField('quantity',
+      '在库 ' + qty(detail.on_hand_quantity) +
+      ' / 可用 ' + qty(detail.available_quantity) +
+      ' / 未还 ' + qty(detail.outstanding_total));
+    var projects = detail.projects || [];
+    var projectNames = projects.map(function (project) {
+      return project && (project.name || project.project_name || project.project_id);
+    }).filter(function (name) { return name !== null && name !== undefined && name !== ''; });
+    setScanField('projects', projectNames.join('、') || '—');
+
+    var state = q('data-lc-scan-state', 'scan');
+    if (state) {
+      var labels = { bag: '实物袋', material: '器件', location: '库位',
+        material_candidates: '多档案候选' };
+      state.textContent = labels[detail.entity_type] || detail.entity_type || '—';
+      state.setAttribute('data-tone',
+        detail.entity_type === 'bag' || detail.entity_type === 'material' ? 'ok' : 'warn');
+    }
+
+    var issues = Array.isArray(detail.outstanding_issues) ? detail.outstanding_issues : [];
+    quick.returnLines = issues.filter(function (line) {
+      return Number(line && line.outstanding_quantity) > 0;
+    });
+    var tbody = q('data-lc-rows', 'scan-issues');
+    LC.renderRows(tbody, issues, function (line) {
+      var tr = LC.el('tr', {
+        'data-issue-line-id': line.issue_line_id === undefined ? '' : String(line.issue_line_id)
+      });
+      tr.appendChild(LC.el('td', {
+        class: 'lc-mono',
+        text: line.issue_operation_name || (line.issue_operation_id ? '#' + line.issue_operation_id : '—')
+      }));
+      tr.appendChild(LC.el('td', { text: showText(line.borrower_name) }));
+      tr.appendChild(LC.el('td', { text: showText(line.project) }));
+      tr.appendChild(LC.el('td', { text: qty(line.outstanding_quantity) }));
+      tr.appendChild(LC.el('td', { text: LC.fmt.date(line.date) }));
+      return tr;
+    });
+    var empty = q('data-lc-empty', 'scan-issues');
+    if (empty) LC.show(empty, issues.length === 0);
+    LC.show(q('data-lc-scan-detail', 'scan'), true);
+
+    if (!data.capabilities || !data.capability_reasons) {
+      LC.show(q('data-lc-quick', 'scan'), false);
+      return;
+    }
+    renderQuickActions(data, caps, data.capability_reasons || {});
+    LC.show(q('data-lc-quick', 'scan'), true);
+  }
+
+  function renderQuickActions(data, caps, reasons) {
+    var detail = data.detail || {};
+    var returnSelect = q('data-lc-scan-input', 'return-line');
+    var returnQty = q('data-lc-scan-input', 'return-qty');
+    var returnReason = q('data-lc-quick-reason', 'return');
+    var issueReason = q('data-lc-quick-reason', 'issue');
+    var returnBtn = q('data-lc-action', 'quick-return');
+    var issueBtn = q('data-lc-action', 'quick-issue');
+    var returnField = q('data-lc-quick-field', 'return-line');
+    var borrowerField = q('data-lc-quick-field', 'borrower');
+
+    var lines = quick.returnLines;
+    var canReturn = caps.can_return === true && lines.length > 0;
+    if (returnSelect) {
+      LC.clear(returnSelect);
+      lines.forEach(function (line) {
+        returnSelect.appendChild(LC.el('option', {
+          value: String(line.issue_line_id),
+          text: '#' + line.issue_line_id + ' · ' +
+            showText(line.borrower_name) + ' · ' +
+            showText(line.project) + ' · 未还 ' + qty(line.outstanding_quantity)
+        }));
+      });
+      if (lines.length) returnSelect.value = String(lines[0].issue_line_id);
+    }
+    if (returnField) LC.show(returnField, lines.length > 0);
+    if (returnReason) {
+      if (canReturn) {
+        returnReason.textContent = '选择一笔未归还记录，按未还上限提交；仍由系统校验归属与数量。';
+      } else {
+        returnReason.textContent = (reasons.return && reasons.return.message) ||
+          (lines.length ? '当前结果不能快捷归还。' : '没有未归还的领用记录。');
+      }
+    }
+    if (returnBtn) returnBtn.disabled = !canReturn;
+    syncReturnQty();
+
+    quick.issueBagId = null;
+    if (detail.entity_type === 'bag' && detail.bag_id) {
+      quick.issueBagId = detail.bag_id;
+    } else if (detail.unique_bag) {
+      quick.issueBagId = detail.unique_bag.bag_id || detail.unique_bag.id || null;
+    }
+    var canIssue = caps.can_issue === true && !!quick.issueBagId;
+    if (issueReason) {
+      if (canIssue) {
+        issueReason.textContent = '默认整袋领给当前登录账号；可填写项目，不填记「个人领用」。';
+      } else {
+        issueReason.textContent = (reasons.issue && reasons.issue.message) ||
+          (!quick.issueBagId ? '需要扫描唯一确定的具体实物袋后才能快捷借出。'
+            : '当前结果不能快捷借出。');
+      }
+    }
+    if (issueBtn) issueBtn.disabled = !canIssue;
+    if (borrowerField) {
+      LC.show(borrowerField, caps.can_issue_for_others === true && !!quick.issueBagId);
+    }
+    if (caps.can_issue_for_others === true && quick.issueBagId) loadBorrowers();
+    syncQuickLocks();
+  }
+
+  function selectedReturnLine() {
+    var select = q('data-lc-scan-input', 'return-line');
+    if (!select || !select.value) return null;
+    var wanted = select.value;
+    for (var i = 0; i < quick.returnLines.length; i += 1) {
+      if (String(quick.returnLines[i].issue_line_id) === wanted) return quick.returnLines[i];
+    }
+    return null;
+  }
+
+  function syncReturnQty() {
+    var line = selectedReturnLine();
+    var input = q('data-lc-scan-input', 'return-qty');
+    if (!input) return;
+    if (line) {
+      input.max = String(line.outstanding_quantity);
+      if (!input.value || quick._lastLine !== String(line.issue_line_id)) {
+        input.value = String(line.outstanding_quantity);
+        quick._lastLine = String(line.issue_line_id);
+      }
+    }
+    syncQuickLocks();
+  }
+
+  function syncQuickLocks() {
+    var caps = (quick.data && quick.data.capabilities) || {};
+    var returnSelect = q('data-lc-scan-input', 'return-line');
+    var returnQty = q('data-lc-scan-input', 'return-qty');
+    var project = q('data-lc-scan-input', 'project');
+    var borrower = q('data-lc-scan-input', 'borrower');
+    if (returnSelect) returnSelect.disabled = quick.returnLocked || quick.submitting;
+    if (returnQty) returnQty.disabled = quick.returnLocked || quick.submitting;
+    if (project) project.disabled = quick.issueLocked || quick.submitting;
+    if (borrower) borrower.disabled = quick.issueLocked || quick.submitting;
+    var returnBtn = q('data-lc-action', 'quick-return');
+    var issueBtn = q('data-lc-action', 'quick-issue');
+    if (returnBtn) {
+      var line = selectedReturnLine();
+      var qtyValue = returnQty ? LC.parse.float(returnQty.value, 0) : 0;
+      var maxValue = line ? LC.parse.float(line.outstanding_quantity, 0) : 0;
+      var returnValid = caps.can_return === true && !!line && qtyValue > 0 &&
+        qtyValue <= maxValue + 1e-9;
+      returnBtn.disabled = !returnValid || quick.returnLocked || quick.submitting;
+    }
+    if (issueBtn) {
+      var issueDisabled = caps.can_issue !== true || !quick.issueBagId ||
+        quick.issueLocked || quick.submitting;
+      issueBtn.disabled = issueDisabled;
+    }
+  }
+
+  function loadBorrowers() {
+    if (quick.borrowers !== null || quick.borrowersLoading) return;
+    quick.borrowersLoading = true;
+    LC.rpc('bootstrap', {}).then(function (data) {
+      quick.borrowersLoading = false;
+      quick.borrowers = (data && data.borrowers) || [];
+      fillBorrowers();
+    }).catch(function () {
+      quick.borrowersLoading = false;
+      quick.borrowers = [];
+      fillBorrowers();
+    });
+  }
+
+  function fillBorrowers() {
+    var select = q('data-lc-scan-input', 'borrower');
+    if (!select) return;
+    LC.clear(select);
+    select.appendChild(LC.el('option', { value: '', text: '本人（当前登录账号）' }));
+    (quick.borrowers || []).forEach(function (user) {
+      if (!user || user.id === undefined) return;
+      var label = user.name || user.login || ('#' + user.id);
+      if (user.login) label += '（' + user.login + '）';
+      if (user.is_self) label += ' · 本人';
+      select.appendChild(LC.el('option', { value: String(user.id), text: label }));
+    });
+    select.value = '';
+  }
+
+  function quickError(error, retryFn) {
+    if (!error) return;
+    if (error.unknown) {
+      LC.status.show({
+        kind: 'unknown',
+        code: error.code,
+        message: '结果未知（网络中断或超时）：本次操作是否入账不确定。',
+        detail: '已锁定快捷操作。请用同一个请求重试，或到「作业流水」核对后再刷新页面。',
+        retry: retryFn
+      });
+      return;
+    }
+    if (error.code === 'UNAUTHORIZED') return;
+    LC.status.show({
+      kind: error.code === 'FORBIDDEN' ? 'denied' : 'error',
+      code: error.code,
+      message: error.message || LC.errorText(error),
+      retry: retryFn
+    });
+  }
+
+  function lockQuick(which) {
+    if (which === 'return') quick.returnLocked = true;
+    else quick.issueLocked = true;
+    syncQuickLocks();
+  }
+
+  function runQuickReturn() {
+    var line = selectedReturnLine();
+    var input = q('data-lc-scan-input', 'return-qty');
+    var button = q('data-lc-action', 'quick-return');
+    var caps = (quick.data && quick.data.capabilities) || {};
+    if (!caps.can_return || !line) return;
+    var quantity = LC.parse.float(input && input.value, null);
+    var maximum = LC.parse.float(line.outstanding_quantity, 0);
+    if (quantity === null || !(quantity > 0)) {
+      LC.status.show({ kind: 'error', message: '归还数量必须大于 0。' });
+      return;
+    }
+    if (quantity - maximum > 1e-9) {
+      LC.status.show({ kind: 'error',
+        message: '归还数量不能超过该记录的未还数量 ' + qty(maximum) + '。' });
+      return;
+    }
+    var params = { issue_line_id: line.issue_line_id, quantity: quantity };
+    var detail = quick.data.detail || {};
+    if (detail.entity_type === 'bag' && detail.bag_id) params.bag_id = detail.bag_id;
+    var raw = quick.raw || readRaw();
+    quick.submitting = true;
+    syncQuickLocks();
+    LC.submit({
+      scope: 'scan/return', endpoint: 'return', params: params, button: button
+    }).then(function (res) {
+      quick.submitting = false;
+      quick.returnLocked = false;
+      syncQuickLocks();
+      var data = (res && res.data) || {};
+      var remaining = data.outstanding_quantity;
+      var operation = data.operation || {};
+      var message = '归还成功' +
+        (operation.name ? ('：单号 ' + operation.name) : '') +
+        (remaining === undefined || remaining === null ? '' : ('，剩余未还 ' + qty(remaining))) + '。';
+      if (res && res.replayed) message += '（该请求此前已处理过，本次未重复入账）';
+      LC.status.show({ kind: 'success', message: message });
+      if (raw) resolve(raw);
+    }).catch(function (error) {
+      quick.submitting = false;
+      var pendingUnknown = error && error.code === 'CONFLICT' && error.fields &&
+        error.fields.submit === 'pending_unknown';
+      if (error && (error.unknown || pendingUnknown)) {
+        lockQuick('return');
+        quickError(error, runQuickReturn);
+      } else {
+        syncQuickLocks();
+        quickError(error, null);
+      }
+    });
+  }
+
+  function submitQuickReturn() {
+    if (quick.submitting || quick.returnLocked) return;
+    var line = selectedReturnLine();
+    var input = q('data-lc-scan-input', 'return-qty');
+    if (!line || !input) return;
+    var message = '确认归还 ' + showText(line.borrower_name) + ' 的未还记录，数量 ' +
+      showText(input.value) + '？';
+    if (!LC.confirmAction(message)) return;
+    runQuickReturn();
+  }
+
+  function runQuickIssue() {
+    var caps = (quick.data && quick.data.capabilities) || {};
+    var button = q('data-lc-action', 'quick-issue');
+    if (!caps.can_issue || !quick.issueBagId) return;
+    var projectInput = q('data-lc-scan-input', 'project');
+    var borrowerSelect = q('data-lc-scan-input', 'borrower');
+    var project = projectInput ? String(projectInput.value || '').trim() : '';
+    var params = {
+      lines: [{ bag_id: quick.issueBagId, whole_bag: true }],
+      project: project || '个人领用'
+    };
+    if (caps.can_issue_for_others && borrowerSelect && borrowerSelect.value) {
+      var borrowerId = LC.parse.int(borrowerSelect.value, null);
+      if (borrowerId) params.borrower_id = borrowerId;
+    }
+    var raw = quick.raw || readRaw();
+    quick.submitting = true;
+    syncQuickLocks();
+    LC.submit({
+      scope: 'scan/issue', endpoint: 'issue', params: params, button: button
+    }).then(function (res) {
+      quick.submitting = false;
+      quick.issueLocked = false;
+      syncQuickLocks();
+      var data = (res && res.data) || {};
+      var operation = data.operation || {};
+      var message = '领用成功' + (operation.name ? ('：单号 ' + operation.name) : '') + '。';
+      if (res && res.replayed) message += '（该请求此前已处理过，本次未重复入账）';
+      LC.status.show({ kind: 'success', message: message });
+      if (raw) resolve(raw);
+    }).catch(function (error) {
+      quick.submitting = false;
+      var pendingUnknown = error && error.code === 'CONFLICT' && error.fields &&
+        error.fields.submit === 'pending_unknown';
+      if (error && (error.unknown || pendingUnknown)) {
+        lockQuick('issue');
+        quickError(error, runQuickIssue);
+      } else {
+        syncQuickLocks();
+        quickError(error, null);
+      }
+    });
+  }
+
+  function submitQuickIssue() {
+    if (quick.submitting || quick.issueLocked) return;
+    var caps = (quick.data && quick.data.capabilities) || {};
+    if (!caps.can_issue || !quick.issueBagId) return;
+    var projectInput = q('data-lc-scan-input', 'project');
+    var project = projectInput ? String(projectInput.value || '').trim() : '';
+    var message = '确认按整袋领用？项目：' + (project || '个人领用') + '。';
+    if (!LC.confirmAction(message)) return;
+    runQuickIssue();
   }
 
   function setKindBadge(kind) {
@@ -148,12 +562,6 @@
       '，可用 ' + LC.fmt.quantity(bag.available_quantity) +
       '，未还 ' + LC.fmt.quantity(bag.outstanding_quantity));
     addLink('打开袋追溯', LC.urls.bag + bag.id, true);
-    if (LC.has('can_issue')) {
-      addLink('按袋领用', LC.base + '/lab/issues/new?bag_id=' + bag.id);
-    }
-    if (LC.has('can_return') && Number(bag.outstanding_quantity) > 0) {
-      addLink('归还该袋', LC.base + '/lab/issues?q=' + encodeURIComponent(bag.trace_code || ''));
-    }
     if (LC.has('can_issue')) {
       addLink('再建一条同料号待入库', LC.urls.receipts + '?tab=prepare&item_key=' +
         encodeURIComponent(bag.item_key || ''));
@@ -271,8 +679,10 @@
       LC.show(q('data-lc-empty', 'result'), false);
       setSlot('raw', data.raw || value);
       setSlot('normalized', data.normalized || '—');
+      quick.raw = data.raw || value;
       var kind = data.kind || 'unknown';
 
+      renderScanDetail(data);
       if (kind === 'bag' && data.bag) {
         renderBag(data);
         return;
@@ -482,6 +892,16 @@
       }
       if (action === 'camera-toggle') { ev.preventDefault(); toggleCamera(); return; }
       if (action === 'camera-stop') { ev.preventDefault(); stopCamera(); return; }
+      if (action === 'quick-return') {
+        ev.preventDefault();
+        submitQuickReturn();
+        return;
+      }
+      if (action === 'quick-issue') {
+        ev.preventDefault();
+        submitQuickIssue();
+        return;
+      }
       if (action === 'candidate-receipt') {
         ev.preventDefault();
         var itemKey = node.getAttribute('data-item-key') || '';
@@ -502,6 +922,12 @@
       if (ev.key !== 'Enter') return;
       ev.preventDefault();
       resolve(readRaw());
+    });
+    LC.on(root, '[data-lc-scan-input="return-line"]', 'change', function () {
+      syncReturnQty();
+    });
+    LC.on(root, '[data-lc-scan-input="return-qty"]', 'input', function () {
+      syncQuickLocks();
     });
   }
 

@@ -117,22 +117,19 @@ class EndpointsAndVersionContractTest(unittest.TestCase):
     def test_version_matches_manifest(self):
         manifest = ast.literal_eval(read('__manifest__.py'))
         common = read('controllers', 'common.py')
-        self.assertEqual(manifest['version'], '19.0.1.4.2')
-        self.assertIn("'lc_version': '19.0.1.4.2'", common)
+        self.assertEqual(manifest['version'], '19.0.1.5.0')
+        self.assertIn("'lc_version': '19.0.1.5.0'", common)
 
 
 class OverviewAndThresholdsContractTest(unittest.TestCase):
 
-    def test_overview_percent_styles_are_precomputed_in_controller(self):
-        pages_py = read('controllers', 'pages.py')
-        pages_xml = read('views', 'pages.xml')
-        self.assertIn('format_width_style(', pages_py)
-        self.assertIn('lc_health_styles', pages_py)
-        self.assertIn("'progress_style':", pages_py)
-        self.assertIn("lc_health_styles.get('ok'", pages_xml)
-        self.assertIn("lc_health_styles.get('low'", pages_xml)
-        self.assertIn("lc_health_styles.get('empty'", pages_xml)
-        self.assertIn("proj.get('progress_style'", pages_xml)
+    def test_workbench_consumes_server_summary_and_avoids_fake_totals(self):
+        workbench_js = read('static', 'src', 'js', 'pages', 'workbench.js')
+        inv_xml = read('views', 'workflow_inventory.xml')
+        self.assertIn("LC.rpc('workbenchSummary'", workbench_js)
+        self.assertIn('data-lc-wb="unavailable"', inv_xml)
+        self.assertIn('data-lc-wb="groups"', inv_xml)
+        self.assertIn('本页不会用估算数字代替', inv_xml)
 
     def test_no_double_percent_in_any_qweb_view(self):
         for view_path in sorted(VIEWS.glob('*.xml')):
@@ -143,18 +140,15 @@ class OverviewAndThresholdsContractTest(unittest.TestCase):
                     'Odoo 会把 QWeb 中的 %% 折成 %，格式化表达式会渲染成 500',
                 )
 
-    def test_overview_renders_health_alerts_and_readiness(self):
-        pages_py = read('controllers', 'pages.py')
-        pages_xml = read('views', 'pages.xml')
-        self.assertIn('lab_inventory_health_summary()', pages_py)
-        self.assertIn('data-lc-overview-health="1"', pages_xml)
-        self.assertIn('data-lc-overview-low-stock="1"', pages_xml)
-        self.assertIn('data-lc-overview-projects="1"', pages_xml)
-        self.assertIn('充足', pages_xml)
-        self.assertIn('偏低', pages_xml)
-        self.assertIn('缺货', pages_xml)
-        self.assertIn('全局默认低库存阈值为 0', pages_xml)
-        self.assertIn("else '—'", pages_py)
+    def test_workbench_renders_todos_and_role_gated_admin_card(self):
+        inv_xml = read('views', 'workflow_inventory.xml')
+        workbench_js = read('static', 'src', 'js', 'pages', 'workbench.js')
+        self.assertIn('低库存', inv_xml)
+        self.assertIn('data-lc-wb-admin="1"', inv_xml)
+        self.assertIn("lc_permissions.get('is_manager')", inv_xml)
+        self.assertIn('blocked_reason', workbench_js)
+        self.assertIn('next_action', workbench_js)
+        self.assertIn('item.owner', workbench_js)
 
     def test_settings_has_global_threshold_card(self):
         inv_xml = read('views', 'workflow_inventory.xml')

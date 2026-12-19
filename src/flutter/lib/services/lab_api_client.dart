@@ -10,7 +10,6 @@ import '../features/unified/models/part_note.dart';
 import '../features/unified/models/pending_receipt.dart';
 import '../features/unified/models/pick_orders.dart';
 import '../features/unified/models/project.dart';
-import '../features/unified/models/ibom.dart';
 import '../features/unified/models/unified_item.dart';
 import '../models/lab_api_exception.dart';
 
@@ -65,7 +64,9 @@ class LabApiRoutes {
   static const String projectsOccupancy = '/lab/api/projects/occupancy';
   static const String projectsShortage = '/lab/api/projects/shortage';
   static const String projectsAssetsList = '/lab/api/projects/assets/list';
-  static const String projectsBoardIbomGet = '/lab/api/projects/board/ibom_get';
+
+  // Workbench (role-aware todos + stats; older hosts may answer 404).
+  static const String workbenchSummary = '/lab/api/workbench/summary';
 
   // Inventory / workflow.
   static const String inventoryBootstrap = '/lab/api/inventory/bootstrap';
@@ -915,27 +916,15 @@ class LabApiClient {
         .toList();
   }
 
-  /// Raw `/lab/api/projects/board/ibom_get` payload (persisted by offline cache).
-  Future<Map<String, dynamic>> boardIbomGetJson(
-    int boardId, {
-    int? projectId,
-  }) async {
-    if (boardId <= 0) {
-      throw const LabApiException(code: 'BAD_REQUEST', message: '缺少有效的子板 ID。');
-    }
-    return _invoke(LabApiRoutes.projectsBoardIbomGet, <String, dynamic>{
-      'board_id': boardId,
-      if (projectId != null && projectId > 0) 'project_id': projectId,
-    });
-  }
-
-  /// `/lab/api/projects/board/ibom_get` - structured `ibom_json` v1 + live `stock_index`.
-  Future<IbomBoardData> boardIbomGet(
-    int boardId, {
-    int? projectId,
-  }) async {
-    return IbomBoardData.fromJson(
-      await boardIbomGetJson(boardId, projectId: projectId),
+  /// `/lab/api/workbench/summary` - role-aware workbench stats and todos.
+  ///
+  /// Older hosts do not expose this endpoint; callers must keep the inventory
+  /// overview usable and show an honest degraded state instead of inventing
+  /// tasks in the client.
+  Future<Map<String, dynamic>> workbenchSummary() {
+    return _invoke(
+      LabApiRoutes.workbenchSummary,
+      const <String, dynamic>{},
     );
   }
 

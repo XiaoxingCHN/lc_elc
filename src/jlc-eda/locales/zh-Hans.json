@@ -1,7 +1,7 @@
 {
   "labInventoryMenu": "库存联动",
-  "showInventoryPanel": "器件库与库存",
-  "bomCompare": "原理图库存",
-  "openSettings": "连接与账户",
+  "showInventoryPanel": "器件与库存",
+  "bomCompare": "项目与备料",
+  "openSettings": "连接与诊断",
   "showDebugLog": "诊断日志"
 }

@@ -1,11 +1,11 @@
 # 当前验收缺口与待办
 
-更新于 **2026-12-18**。当前版本见 [CURRENT_STATE](CURRENT_STATE.md)；历史逐轮缺口已归档进
+更新于 **2026-12-20**。当前版本见 [CURRENT_STATE](CURRENT_STATE.md)；历史逐轮缺口已归档进
 TOMC 记忆（`lc-elc-open-work`），本文件只列「现在还没做到的事」。
 
 ## 核心阻塞
 
-**EDA 插件 4.6.0 未在真实宿主验收（源码候选 4.9.1 也未分发、未验收）。** 两件事都无法离线证明：
+**EDA 插件 4.6.0 未在真实宿主验收（源码候选已到 5.0.0，同样未分发、未做真实宿主验收）。** 两件事都无法离线证明：
 
 1. `getProjectFile` 在当前 EDA 版本上是否返回文件——工程名参数因版本而异，代码已按候选名依次尝试，
    但没有真实宿主确认哪一次命中。
@@ -15,6 +15,18 @@ TOMC 记忆（`lc-elc-open-work`），本文件只列「现在还没做到的事
 `releases/current/lab-inventory-odoo_v4.6.0.eext`，打开「同步工程资料」面板，逐来源点一次，
 确认四类资料（整工程备份 / PCB BOM / 位号坐标 / PCB PDF）各自成功或给出可读错误。
 任一来源失败不算通过，因为设计上它们本就独立失败。
+
+## V5 源码候选待验收（2026-12-20）
+
+V5 源码候选已本地提交，版本为 Flutter 2.0.0+39、lab_workflow 19.0.3.0.0、lab_team_web 19.0.1.5.0、jlc-eda 5.0.0；**生产仍是上一版本**。以下项目未完成，不能因单测、构建或静态夹具通过而视为通过：
+
+- **blocked**：真实嘉立创 EDA 专业版宿主导入 src/jlc-eda/build/lab-inventory-odoo_v5.0.0.eext 后的原语读取、菜单保活、BOM/iBOM 同步与真实 Odoo 鉴权往返。
+- 真实 iPad Safari 横竖屏触控验收；本地视觉证据是 Edge 桌面/移动仿真视口与 Flutter Widget 渲染，不等于 iPad 真机。
+- Windows / Android / Linux 真机覆盖安装与升级演练；真实摄像头扫码与扫码枪验收。
+- 生产部署、真实账号生产数据逐页验收、TRC00000959/960/961 错误袋受控修正。
+- 真实 nginx 二进制网关链路（本轮测试未设置 LC_P3_NGINX_BIN，13 个网关用例跳过）。
+- Flutter 归还深链目标若不在 /inventory/issues 首页，目前仅提示，不自动翻页查找。
+- src/jlc-eda/src/shared/picks.js 旧纯草稿模块尚未删除（未进入运行时或 bundle）。
 
 ## 自更新还差两步
 

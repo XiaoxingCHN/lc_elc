@@ -390,50 +390,6 @@ export function attachEquivalents(rows, response) {
   });
 }
 
-/**
- * Outbound lines for `inventory.outbound`. A substituted line issues ONLY the
- * candidate's item_key (the original C code is never issued twice) for the gap.
- */
-export function substituteLines(rows) {
-  const lines = [];
-  for (const row of rows || []) {
-    if (!row || !row.code) continue;
-    const candidate = row.substitute;
-    if (candidate && candidate.item_key) {
-      lines.push({ item_key: String(candidate.item_key), quantity: equivalentQuantity(row) });
-    } else {
-      lines.push({ item_key: 'lcsc:' + row.code, quantity: Number(row.need) || 0 });
-    }
-  }
-  return lines;
-}
-
-const NOTE_PREFIX = 'BOM 一键出库';
-const NOTE_MAX = 500; // matches optionalText(input.note, 'note', 500) in main/api.js
-
-/** Issue note: `BOM 一键出库；替代：C14663 → C1525 ×2, C25804 → C7711 ×1`. */
-export function substitutionNote(rows) {
-  const parts = [];
-  for (const row of rows || []) {
-    const candidate = row && row.substitute;
-    if (!candidate || !candidate.item_key || !row.code) continue;
-    const to = candidate.sn || String(candidate.item_key).replace(/^lcsc:/, '');
-    parts.push(row.code + ' → ' + to + ' ×' + equivalentQuantity(row));
-  }
-  if (!parts.length) return NOTE_PREFIX;
-  const head = NOTE_PREFIX + '；替代：';
-  let note = head;
-  for (const part of parts) {
-    const next = note === head ? head + part : note + ', ' + part;
-    if (next.length > NOTE_MAX - 1) {
-      note += '…';
-      break;
-    }
-    note = next;
-  }
-  return note;
-}
-
 /* ------------------------------------------------------------------------- */
 /* Project BOM import (EDA "Manufacture > BOM" CSV export)                    */
 /* ------------------------------------------------------------------------- */

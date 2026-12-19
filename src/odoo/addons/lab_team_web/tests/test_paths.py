@@ -443,8 +443,10 @@ class WorkflowRootAliasTest(unittest.TestCase):
     NEW_PAGES = (
         '/scan',
         '/account',
+        '/lab/workbench',
         '/lab/receipts',
         '/lab/overview',
+        '/lab/return',
         '/lab/bags',
         '/lab/bags/12',
         '/lab/labels',

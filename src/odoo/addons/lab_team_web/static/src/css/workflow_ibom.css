@@ -751,3 +751,69 @@ body.lc-body .lc-ibom-bag-link:hover {
     min-height: 44px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   V5 触控增强：BOM / 详情面板折叠、画布双指缩放与单指平移
+   -------------------------------------------------------------------------- */
+body.lc-body .lc-ibom-pane-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-soft);
+}
+
+body.lc-body .lc-ibom-pane-toggles .lc-ibom-tool-btn {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+body.lc-body .lc-ibom-pane-toggles .lc-ibom-tool-btn[aria-expanded="false"] {
+  border-color: var(--line);
+  background: var(--panel-2);
+  color: var(--muted);
+}
+
+body.lc-body .lc-ibom-workspace.lc-ibom-bom-collapsed .lc-ibom-bom-pane,
+body.lc-body .lc-ibom-workspace.lc-ibom-inspector-collapsed .lc-ibom-inspector {
+  display: none;
+}
+
+body.lc-body .lc-ibom-workspace.lc-ibom-bom-collapsed {
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 23vw, 350px);
+}
+
+body.lc-body .lc-ibom-workspace.lc-ibom-inspector-collapsed {
+  grid-template-columns: clamp(300px, 28vw, 410px) minmax(0, 1fr);
+}
+
+body.lc-body .lc-ibom-workspace.lc-ibom-bom-collapsed.lc-ibom-inspector-collapsed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body.lc-body .lc-ibom-canvas {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (max-width: 1199px) {
+  body.lc-body .lc-ibom-workspace.lc-ibom-bom-collapsed,
+  body.lc-body .lc-ibom-workspace.lc-ibom-bom-collapsed.lc-ibom-inspector-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(280px, 1fr) auto;
+  }
+
+  body.lc-body .lc-ibom-workspace.lc-ibom-inspector-collapsed:not(.lc-ibom-bom-collapsed) {
+    grid-template-columns: clamp(280px, 36vw, 360px) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  body.lc-body .lc-ibom-workspace.lc-ibom-bom-collapsed .lc-ibom-stage,
+  body.lc-body .lc-ibom-workspace.lc-ibom-inspector-collapsed .lc-ibom-stage {
+    order: 1;
+  }
+}

@@ -14,16 +14,18 @@ def digest(p):
  return h.hexdigest()
 def snapshot(component):
  result={};raw={}
- roots=sorted(set(source_root(ROOT,component_id) for component_id in SOURCE[component]))
+ ROOT=globals()['ROOT']
+ root_base=ROOT.resolve()
+ roots=sorted(set(source_root(root_base,component_id) for component_id in SOURCE[component]))
  for root in roots:
   for p in sorted(root.rglob('*')):
-   if not p.is_file() or any(x in SKIP for x in p.relative_to(ROOT).parts) or p.name in ['local.properties','.flutter-plugins-dependencies','GeneratedPluginRegistrant.java'] or p.suffix in ['.pyc','.log','.iml']:continue
-   name=p.relative_to(ROOT).as_posix();raw[name]=digest(p);b=p.read_bytes()
+   if not p.is_file() or any(x in SKIP for x in p.relative_to(root_base).parts) or p.name in ['local.properties','.flutter-plugins-dependencies','GeneratedPluginRegistrant.java'] or p.suffix in ['.pyc','.log','.iml']:continue
+   name=p.relative_to(root_base).as_posix();raw[name]=digest(p);b=p.read_bytes()
    try:
     b.decode('utf-8');b=b.replace(b'\r\n',b'\n') if b'\x00' not in b else b
    except UnicodeDecodeError:pass
    result[name]=hashlib.sha256(b).hexdigest()
- return {'component':component,'source_roots':[root.relative_to(ROOT.resolve()).as_posix() for root in roots],'hash_mode':'UTF8 text LF-normalized; binaries raw SHA256','files':result,'raw_files':raw,'file_count':len(result),'tree_sha256':hashlib.sha256(json.dumps(result,sort_keys=True,separators=(',',':')).encode()).hexdigest()}
+ return {'component':component,'source_roots':[root.relative_to(root_base).as_posix() for root in roots],'hash_mode':'UTF8 text LF-normalized; binaries raw SHA256','files':result,'raw_files':raw,'file_count':len(result),'tree_sha256':hashlib.sha256(json.dumps(result,sort_keys=True,separators=(',',':')).encode()).hexdigest()}
 def main():
  p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='action',required=True);a=sub.add_parser('snapshot');a.add_argument('--component',choices=SOURCE,required=True);a.add_argument('--output',required=True);a.add_argument('--activate',action='store_true');a=sub.add_parser('artifact');a.add_argument('--file',required=True);a.add_argument('--source-manifest',required=True);a.add_argument('--version',required=True);a.add_argument('--output',required=True);x=p.parse_args()
  out=Path(x.output).resolve();assert out.is_relative_to(ROOT),'output must stay inside repository'

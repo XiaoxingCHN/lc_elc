@@ -217,6 +217,10 @@
       dragStartY: 0,
       panStartX: 0,
       panStartY: 0,
+      pointers: {},
+      pinch: null,
+      pinchUsed: false,
+      bomScrollTop: 0,
       animFrame: 0,
       camAnimFrame: 0,
       restoreFocus: null,
@@ -245,11 +249,37 @@
         stage: modal.querySelector('.lc-ibom-stage'),
         canvas: modal.querySelector('[data-lc-ibom="canvas"]'),
         hud: modal.querySelector('[data-lc-ibom="hud"]'),
-        inspectorBody: modal.querySelector('[data-lc-ibom="inspector-body"]')
+        inspectorBody: modal.querySelector('[data-lc-ibom="inspector-body"]'),
+        workspace: modal.querySelector('.lc-ibom-workspace')
       };
+
+      function setPaneCollapsed(pane, collapsed) {
+        var btn = modal.querySelector('[data-lc-ibom-toggle-pane="' + pane + '"]');
+        if (btn) btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        if (els.workspace) {
+          els.workspace.classList.toggle('lc-ibom-' + pane + '-collapsed', !!collapsed);
+        }
+        if (pane === 'bom' && els.bomList) {
+          if (collapsed) {
+            state.bomScrollTop = els.bomList.scrollTop;
+          } else {
+            window.requestAnimationFrame(function () {
+              if (els.bomList) els.bomList.scrollTop = state.bomScrollTop;
+            });
+          }
+        }
+        scheduleDraw();
+      }
 
       // 工具栏事件
       modal.addEventListener('click', function (event) {
+        var paneBtn = event.target.closest('[data-lc-ibom-toggle-pane]');
+        if (paneBtn) {
+          var pane = paneBtn.getAttribute('data-lc-ibom-toggle-pane');
+          var wasExpanded = paneBtn.getAttribute('aria-expanded') !== 'false';
+          setPaneCollapsed(pane, wasExpanded);
+          return;
+        }
         var layerBtn = event.target.closest('[data-lc-ibom-layer]');
         if (layerBtn) {
           setViewLayer(layerBtn.getAttribute('data-lc-ibom-layer'));
@@ -291,6 +321,12 @@
           state.searchQuery = els.search.value.trim().toLowerCase();
           renderBomList({ resetScroll: true });
         });
+      }
+
+      if (els.bomList) {
+        els.bomList.addEventListener('scroll', function () {
+          state.bomScrollTop = els.bomList.scrollTop;
+        }, { passive: true });
       }
 
       document.addEventListener('keydown', function (event) {
@@ -1098,12 +1134,57 @@
         zoomBy(factor, sx, sy);
       }, { passive: false });
 
+      function activePointers() {
+        return Object.keys(state.pointers).map(function (key) {
+          return state.pointers[key];
+        });
+      }
+
+      function startPinch() {
+        var points = activePointers();
+        if (points.length < 2) return;
+        var dx = points[0].x - points[1].x;
+        var dy = points[0].y - points[1].y;
+        state.pinch = {
+          lastDist: Math.hypot(dx, dy),
+          lastMid: {
+            x: (points[0].x + points[1].x) / 2,
+            y: (points[0].y + points[1].y) / 2
+          }
+        };
+        state.dragging = false;
+        state.dragMoved = true;
+        state.pinchUsed = true;
+        canvas.classList.remove('is-dragging');
+      }
+
+      function trackPointer(event) {
+        state.pointers[String(event.pointerId)] = {
+          x: event.clientX, y: event.clientY
+        };
+      }
+
+      function forgetPointer(event) {
+        delete state.pointers[String(event.pointerId)];
+      }
+
       canvas.addEventListener('pointerdown', function (event) {
         if (event.button !== 0 && event.pointerType === 'mouse') return;
+        if (event.pointerType === 'touch') event.preventDefault();
         if (state.camAnimFrame) {
           window.cancelAnimationFrame(state.camAnimFrame);
           state.camAnimFrame = 0;
         }
+        trackPointer(event);
+        if (canvas.setPointerCapture) {
+          try { canvas.setPointerCapture(event.pointerId); } catch (e) { /* 忽略 */ }
+        }
+        if (activePointers().length >= 2) {
+          startPinch();
+          return;
+        }
+        state.pinch = null;
+        state.pinchUsed = false;
         state.dragging = true;
         state.dragMoved = false;
         state.dragStartX = event.clientX;
@@ -1111,18 +1192,39 @@
         state.panStartX = state.cam.panX;
         state.panStartY = state.cam.panY;
         canvas.classList.add('is-dragging');
-        if (canvas.setPointerCapture) {
-          try { canvas.setPointerCapture(event.pointerId); } catch (e) { /* 忽略 */ }
-        }
       });
 
       canvas.addEventListener('pointermove', function (event) {
+        if (Object.prototype.hasOwnProperty.call(state.pointers, String(event.pointerId))) {
+          trackPointer(event);
+        }
         var rect = canvas.getBoundingClientRect();
         var sx = event.clientX - rect.left;
         var sy = event.clientY - rect.top;
         state.hoverCoord = screenToWorld(sx, sy);
 
-        if (state.dragging) {
+        if (state.pinch) {
+          var points = activePointers();
+          if (points.length >= 2) {
+            var pdx = points[0].x - points[1].x;
+            var pdy = points[0].y - points[1].y;
+            var dist = Math.hypot(pdx, pdy);
+            var mid = {
+              x: (points[0].x + points[1].x) / 2,
+              y: (points[0].y + points[1].y) / 2
+            };
+            if (dist > 0 && state.pinch.lastDist > 0) {
+              var factor = dist / state.pinch.lastDist;
+              var midLocal = { x: mid.x - rect.left, y: mid.y - rect.top };
+              zoomBy(factor, midLocal.x, midLocal.y);
+              state.cam.panX += mid.x - state.pinch.lastMid.x;
+              state.cam.panY += mid.y - state.pinch.lastMid.y;
+              scheduleDraw();
+            }
+            state.pinch.lastDist = dist;
+            state.pinch.lastMid = mid;
+          }
+        } else if (state.dragging) {
           var dx = event.clientX - state.dragStartX;
           var dy = event.clientY - state.dragStartY;
           if (Math.hypot(dx, dy) > 4) state.dragMoved = true;
@@ -1133,12 +1235,26 @@
         updateHud();
       });
 
-      function endDrag(event) {
-        if (!state.dragging) return;
+      function endPointer(event) {
+        forgetPointer(event);
+        var remaining = activePointers().length;
+        if (state.pinch) {
+          if (remaining < 2) {
+            state.pinch = null;
+            state.dragging = false;
+            canvas.classList.remove('is-dragging');
+          }
+          if (remaining === 0) state.pinchUsed = false;
+          return;
+        }
+        if (!state.dragging) {
+          if (remaining === 0) state.pinchUsed = false;
+          return;
+        }
         var moved = state.dragMoved;
         state.dragging = false;
         canvas.classList.remove('is-dragging');
-        if (!moved && event) {
+        if (!moved && !state.pinchUsed && event) {
           var rect = canvas.getBoundingClientRect();
           var hit = hitTestAtScreen(event.clientX - rect.left, event.clientY - rect.top);
           if (hit) {
@@ -1151,12 +1267,16 @@
             scheduleDraw();
           }
         }
+        if (remaining === 0) state.pinchUsed = false;
       }
 
-      canvas.addEventListener('pointerup', endDrag);
-      canvas.addEventListener('pointercancel', function () {
+      canvas.addEventListener('pointerup', endPointer);
+      canvas.addEventListener('pointercancel', function (event) {
+        forgetPointer(event);
+        if (activePointers().length < 2) state.pinch = null;
         state.dragging = false;
         canvas.classList.remove('is-dragging');
+        if (activePointers().length === 0) state.pinchUsed = false;
       });
       canvas.addEventListener('pointerleave', function () {
         state.hoverCoord = null;
@@ -1530,6 +1650,11 @@
 
     function close() {
       if (!modal) return;
+      state.pointers = {};
+      state.pinch = null;
+      state.pinchUsed = false;
+      state.dragging = false;
+      if (els.canvas) els.canvas.classList.remove('is-dragging');
       if (state.animFrame) {
         window.cancelAnimationFrame(state.animFrame);
         state.animFrame = 0;

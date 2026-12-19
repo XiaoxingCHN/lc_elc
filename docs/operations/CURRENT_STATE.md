@@ -1,6 +1,6 @@
 # 当前状态与已知限制
 
-更新于 **2026-12-18**。历史逐日记录已并入 TOMC 记忆（`lc-elc-production-state-*`），
+更新于 **2026-12-20**。历史逐日记录已并入 TOMC 记忆（`lc-elc-production-state-*`），
 本文件只描述「现在是什么样」。
 
 > 2026-12-15 已按 Claude 主会话、DeepSeek Harness 的 `lc_elc` 会话记录
@@ -12,6 +12,17 @@
 > 服务与公网响应核验；真实账号逐页验收与 Odoo HttpCase 仍待补。
 > 同日后续将 `lab_team_web 19.0.1.3.11` 与 `lab_catalog 19.0.2.0.32` 部署至 Odoo。
 > 库存概览的公网网关规则于 2026-12-16 发布，匿名和真实账号均已验证两个入口。
+
+## 2026-12-20 V5 源码候选（本地已提交，未部署生产）
+
+- 组件版本：Flutter 客户端 2.0.0+39；lab_workflow 19.0.3.0.0；lab_team_web 19.0.1.5.0；jlc-eda 5.0.0；其余模块不变。活动源清单：source-client-v5-final-20261220.json、source-server-v5-20261220.json、source-eda-v5-20261220.json。
+- 已实现：Web 五域导航（工作台/项目与备料/作业/库存与追溯/管理）、头像菜单与 POST 退出、角色化工作台消费 POST /lab/api/workbench/summary、统一扫码详情与快捷归还/借出、独立 /lab/return、实物袋管理员作废、旧 URL 303、项目 oard_id + ibom=1 自动打开子板 iBOM；同一套 Web 页面适配 768–1920px 与 iPad 横竖屏。
+- Flutter：库存概览首屏“统一扫码卡 → 我的待办 → 库存摘要”，四格 Dock 保持；新增统一扫码页；移除原生 2D iBOM 画布与旧测试，项目详情保留摘要/缺料/网页 iBOM 链接。
+- EDA：顶级页签收为 项目与备料 / 器件与库存 / 连接与诊断；移除库存写接口与界面入口；触控热区 ≥44px。
+- 验证：Web Python 305 项（4 跳过）；Node 56 项；网关契约 38 项（13 跳过）；维护检查 17 项；隔离 Odoo 19 + PostgreSQL 14 下 lab_workflow 全量 0 failed（日志统计 168 tests）与纯 Python 136 项 OK；Flutter 661 通过 / 5 跳过 / 0 失败；EDA 294 单元 + 27 包测试、
+pm run verify OK；三端候选包已生成于 local/staging/client/2.0.0+39/ 与 src/jlc-eda/build/。
+- 视觉验收：真实登录的隔离 Odoo 19 页面在 8 个视口 × 7 条路由共 56 组无横向溢出；Flutter 5 视口真实渲染；EDA 14 个静态场景。证据在 local/preview/v5/。
+- 未完成：真实嘉立创 EDA 宿主验收（blocked）、iPad Safari 真机、真机覆盖安装、生产部署与真实数据逐页验收、TRC00000959/960/961 修正。生产仍为上一版本；见[V5 实现交接](../../maintenance/handoffs/2026-12-20-v5-implementation.md)。
 
 ## 2026-12-18 客户端 1.5.1+38 stable 与生产部署（已部署）
 

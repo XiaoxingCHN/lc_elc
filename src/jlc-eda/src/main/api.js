@@ -6,16 +6,13 @@
 import { ApiError, ERROR_CODES } from '../shared/jsonrpc.js';
 import { parseItemKey } from '../shared/codes.js';
 import { assertRequestKey } from '../shared/idempotency.js';
-import { normalizeDirection, normalizeMode } from '../shared/picks.js';
 import { base64ToBytes } from '../shared/assets.js';
 import {
   optionalPositiveId,
   optionalText,
   positiveId,
-  positiveQuantity,
   requiredText,
   requireItemKey,
-  validateIssueLines,
   validateRequisitionRows,
 } from '../shared/validate.js';
 
@@ -113,70 +110,6 @@ export function createLabApi(client) {
     return client.call('/lab/api/inventory/resolve_code', { raw: text });
   }
 
-  async function receipt(input = {}) {
-    const requestKey = assertRequestKey(input.request_key);
-    const payload = {
-      request_key: requestKey,
-      item_key: requireItemKey(input.item_key),
-      product_template_id: optionalPositiveId(input.product_template_id, 'product_template_id'),
-      location_id: positiveId(input.location_id, 'location_id'),
-      quantity: positiveQuantity(input.quantity, 'quantity'),
-      supplier_qr: optionalText(input.supplier_qr, 'supplier_qr', 2000),
-      note: optionalText(input.note, 'note', 500),
-    };
-    if (input.trace_code) payload.trace_code = optionalText(input.trace_code, 'trace_code', 128);
-    if (input.sn) payload.sn = optionalText(input.sn, 'sn', 128);
-    return client.call('/lab/api/inventory/receipt', payload);
-  }
-
-  async function issue(input = {}) {
-    const requestKey = assertRequestKey(input.request_key);
-    const lines = validateIssueLines(input.lines);
-    return client.call('/lab/api/eda/inventory/issue', {
-      request_key: requestKey,
-      borrower_id: positiveId(input.borrower_id, 'borrower_id'),
-      project: requiredText(input.project, 'project', 200),
-      lines,
-      note: optionalText(input.note, 'note', 500),
-    });
-  }
-
-  async function returnStock(input = {}) {
-    const requestKey = assertRequestKey(input.request_key);
-    return client.call('/lab/api/inventory/return', {
-      request_key: requestKey,
-      issue_line_id: positiveId(input.issue_line_id, 'issue_line_id'),
-      quantity: positiveQuantity(input.quantity, 'quantity'),
-      note: optionalText(input.note, 'note', 500),
-    });
-  }
-
-  async function issues(params = {}) {
-    return client.call('/lab/api/inventory/issues', {
-      query: String(params.query || '').trim(),
-      outstanding_only: params.outstanding_only !== false,
-      cursor: params.cursor ? String(params.cursor) : null,
-      limit: clampLimit(params.limit, 50),
-    });
-  }
-
-  async function history(params = {}) {
-    let itemKey = null;
-    if (params.item_key) {
-      const parsed = parseItemKey(params.item_key);
-      if (!parsed.key) {
-        throw new ApiError(ERROR_CODES.VALIDATION_ERROR, 'history.item_key 无效。');
-      }
-      itemKey = parsed.key;
-    }
-    return client.call('/lab/api/inventory/history', {
-      item_key: itemKey,
-      bag_id: optionalPositiveId(params.bag_id, 'bag_id'),
-      cursor: params.cursor ? String(params.cursor) : null,
-      limit: clampLimit(params.limit, 50),
-    });
-  }
-
   async function equivalents(lines, limitPerLine = 5) {
     return client.call('/lab/api/eda/catalog/equivalents', {
       lines: (Array.isArray(lines) ? lines : []).map((line) => {
@@ -271,7 +204,7 @@ export function createLabApi(client) {
   }
 
   /* ------------------------------------------------------------------ */
-  /* 项目子板 + 拣货单（软预占）                                          */
+  /* 项目子板 + 只读拣货进度                                              */
   /* ------------------------------------------------------------------ */
 
   /**
@@ -303,31 +236,9 @@ export function createLabApi(client) {
   }
 
   /**
-   * 生成软预占拣货单（`refill` 只补差额，`whole` 对未覆盖部分另建缺料单）。
-   *
-   * 仅生成单据，不扣库存；`channel` 固定为 `eda`，与其他 EDA 写入一致。
-   * 结果未知时调用方必须用同一 `request_key` 原样重试。
+   * V5 只读：查看当前账号可见的拣货单进度，不在 EDA 内生成、取消或确认
+   * 拣货单。这些会占用/扣减库存的操作统一在网页端或 Flutter 客户端办理。
    */
-  async function picksDispatch(input = {}) {
-    const requestKey = assertRequestKey(input.request_key);
-    const payload = {
-      request_key: requestKey,
-      project_id: positiveId(input.project_id, 'project_id'),
-      direction: normalizeDirection(input.direction),
-      mode: normalizeMode(input.mode),
-      channel: 'eda',
-    };
-    const boardId = optionalPositiveId(input.board_id, 'board_id');
-    if (boardId) payload.board_id = boardId;
-    const borrowerId = optionalPositiveId(input.borrower_id, 'borrower_id');
-    if (borrowerId) payload.borrower_id = borrowerId;
-    const sourceRef = optionalText(input.source_ref, 'source_ref', 200);
-    if (sourceRef) payload.source_ref = sourceRef;
-    const note = optionalText(input.note, 'note', 500);
-    if (note) payload.note = note;
-    return client.call('/lab/api/eda/picks/dispatch', payload);
-  }
-
   async function picksList(params = {}) {
     return client.call('/lab/api/eda/picks/list', {
       state: params.state ? String(params.state) : null,
@@ -340,12 +251,6 @@ export function createLabApi(client) {
 
   async function picksDetail(params = {}) {
     return client.call('/lab/api/eda/picks/detail', {
-      pick_order_id: positiveId(params.pick_order_id, 'pick_order_id'),
-    });
-  }
-
-  async function picksCancel(params = {}) {
-    return client.call('/lab/api/eda/picks/cancel', {
       pick_order_id: positiveId(params.pick_order_id, 'pick_order_id'),
     });
   }
@@ -497,10 +402,10 @@ export function createLabApi(client) {
   return {
     search, detail, categories, equivalents, valueMatch, getCatalogNotes,
     bootstrap, borrowers,
-    locations, issue, projectsCreate, projectsList, projectsBoards,
+    locations, projectsCreate, projectsList, projectsBoards,
     projectsBoardCreate,
     saveBoardIbom, getBoardIbom,
-    requisitionSubmit, picksDispatch, picksList, picksDetail, picksCancel,
+    requisitionSubmit, picksList, picksDetail,
     projectAssetUpload, projectAssetsList, projectAssetDetail,
   };
 }

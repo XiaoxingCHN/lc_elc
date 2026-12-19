@@ -11,7 +11,6 @@
 """
 import json
 import logging
-import math
 
 from odoo.exceptions import AccessError, MissingError, UserError
 from odoo.http import request
@@ -20,14 +19,15 @@ from werkzeug.utils import redirect
 from odoo import http
 
 from ..tools.paths import (clamp_limit, error_message, format_price,
-                           format_quantity, format_width_style, image_sources,
+                           format_quantity, image_sources,
                            is_valid_item_key, item_url, lab_url,
                            normalize_next, parse_flag, resolve_base,
                            safe_doc_url)
 from .common import (config_enabled, current_base, has_catalog_access,
                      has_lab_access, is_anonymous, is_lab_manager,
                      redirect_to_login, render, render_denied,
-                     root_alias_denied, shell_context, PARAM_ROOT_ALIASES)
+                     render_workflow, root_alias_denied, shell_context,
+                     workflow_base, workflow_context, PARAM_ROOT_ALIASES)
 
 _logger = logging.getLogger(__name__)
 
@@ -91,99 +91,6 @@ def _decorate_files(files):
         row = dict(doc)
         row['href'] = safe_doc_url(row.get('url'))
         out.append(row)
-    return out
-
-
-def _overview_location_label(row):
-    code = str(row.get('code') or '').strip()
-    name = str(row.get('name') or '').strip()
-    path = str(row.get('path') or '').strip()
-    if code and name:
-        return code + ' · ' + name
-    return name or path or code or '—'
-
-
-def _decorate_overview_locations(rows, base):
-    out = []
-    href = base + '/lab/locations'
-    for row in (rows or []):
-        quantity = row.get('quantity')
-        try:
-            quantity_value = float(quantity or 0)
-        except (TypeError, ValueError):
-            quantity_value = 0.0
-        try:
-            bag_count = int(row.get('bag_count') or 0)
-        except (TypeError, ValueError):
-            bag_count = 0
-        out.append({
-            'id': row.get('id'),
-            'code': row.get('code') or '',
-            'label': _overview_location_label(row),
-            'bag_count': bag_count,
-            'quantity': quantity_value,
-            'quantity_display': format_quantity(quantity_value),
-            'href': href,
-        })
-    out.sort(key=lambda row: (
-        0 if (row['bag_count'] or row['quantity']) else 1,
-        -row['quantity'],
-        -row['bag_count'],
-        row['label'],
-    ))
-    return out
-
-
-def _decorate_low_stock_items(rows, base):
-    out = []
-    for row in (rows or []):
-        key = row.get('item_key') or ''
-        avail = row.get('available_qty')
-        eff = row.get('effective_threshold')
-        out.append({
-            'item_key': key,
-            'href': item_url(base, key) if key else '#',
-            'catalog_code': row.get('catalog_code') or '',
-            'sn': row.get('sn') or '',
-            'name': row.get('name') or '—',
-            'mpn': row.get('mpn') or '',
-            'package': row.get('package') or '',
-            'available_qty': avail,
-            'available_display': format_quantity(avail),
-            'effective_threshold': eff if eff is not None else 0,
-            'primary_location_code': row.get('primary_location_code') or '',
-            'primary_location_name': row.get('primary_location_name') or '',
-        })
-    return out
-
-
-def _decorate_project_readiness(rows, base):
-    out = []
-    for row in (rows or []):
-        pid = row.get('project_id')
-        sets = int(row.get('planned_sets') or 0)
-        total_lines = int(row.get('total_lines') or 0)
-        ready_lines = int(row.get('ready_lines') or 0)
-        shortage_lines = int(row.get('shortage_lines') or 0)
-        total_shortage = row.get('total_shortage')
-        pct = round((ready_lines / total_lines) * 100.0, 1) if total_lines > 0 else None
-        out.append({
-            'project_id': pid,
-            'name': row.get('name') or '—',
-            'href': (base + '/lab/projects?project_id=' + str(pid)) if pid else (base + '/lab/projects'),
-            'planned_sets': sets,
-            'planned_sets_display': str(sets) if sets > 0 else '—',
-            'total_lines': total_lines,
-            'ready_lines': ready_lines,
-            'shortage_lines': shortage_lines,
-            'progress_display': ('%d / %d' % (ready_lines, total_lines)) if total_lines > 0 else '—',
-            'progress_pct': pct,
-            'progress_style': format_width_style(pct, 1) if pct is not None else '',
-            'progress_pct_display': ('%d%%' % round(pct)) if pct is not None else '—',
-            'shortage_lines_display': str(shortage_lines) if total_lines > 0 else '—',
-            'shortage_qty_display': format_quantity(total_shortage) if total_lines > 0 else '—',
-            'is_ready': total_lines > 0 and shortage_lines == 0,
-        })
     return out
 
 
@@ -268,6 +175,23 @@ class LabTeamPages(http.Controller):
         blocked = _guard_catalog()
         if blocked is not None:
             return blocked
+
+        # V5：器件与库存在同一入口下切换「库存视图 / 资料视图」。
+        # 资料视图复用既有 workflow_inventory_materials 与 catalog 权限。
+        if (kwargs.get('view') or '').strip() == 'materials':
+            view_query = {}
+            for key in ('q', 'query', 'item_key', 'kind'):
+                value = kwargs.get(key)
+                if key == 'q' and not value and q:
+                    value = q
+                if isinstance(value, str) and value.strip():
+                    view_query[key] = value.strip()[:200]
+            ctx = workflow_context(
+                'materials', '器件与库存',
+                '资料视图：本地档案与立创编号的绑定关系；只读检索与绑定，不暴露通用 ORM 入口。',
+                'inventory', query=view_query, nav_page='lab')
+            return render_workflow(
+                'lab_team_web.workflow_inventory_materials', ctx)
 
         base = current_base()
         query = (q or '').strip()
@@ -372,141 +296,15 @@ class LabTeamPages(http.Controller):
             return render_denied(403, 'no_warehouse_role')
 
         base = current_base()
-        item_count = None
-        in_stock_count = None
-        top_items = []
-        location_count = None
-        bag_count = None
-        total_quantity = None
-        top_locations = []
-        catalog_error = ''
-        inventory_error = ''
-        health_error = ''
-        health_default_threshold = 0
-        health_counts = {'ok': 0, 'low': 0, 'empty': 0, 'total': 0}
-        health_pct = {'ok': 0.0, 'low': 0.0, 'empty': 0.0}
-        health_styles = {}
-        low_stock_items = []
-        project_readiness = []
-        has_health_summary = False
-
-        if can_catalog:
-            try:
-                _rows, _cursor, item_count = in_savepoint(
-                    lambda: request.env['lab.catalog.item'].search_unified(
-                        stock_only=False, limit=1))
-                stock_items, _stock_cursor, in_stock_count = in_savepoint(
-                    lambda: request.env['lab.catalog.item'].search_unified(
-                        stock_only=True, limit=10))
-                top_items = _decorate_items(stock_items, base)
-            except (AccessError, UserError) as exc:
-                _logger.info('lab_team_web: 概览器件统计被拒绝/失败: %s', exc)
-                catalog_error = '器件汇总暂时不可用，请稍后刷新页面。'
-            except Exception:
-                _logger.exception('lab_team_web: 概览器件统计异常')
-                catalog_error = '器件汇总暂时不可用，请稍后刷新页面。'
-
-        if can_lab:
-            try:
-                payload = in_savepoint(
-                    lambda: request.env['lab.workflow.common'].lab_locations(
-                        with_stats=True))
-                rows = payload.get('locations') if isinstance(payload, dict) else []
-                location_rows = _decorate_overview_locations(rows, base)
-                location_count = len(location_rows)
-                bag_count = sum(row['bag_count'] for row in location_rows)
-                total_quantity = math.fsum(row['quantity'] for row in location_rows)
-                top_locations = location_rows[:5]
-            except (AccessError, UserError) as exc:
-                _logger.info('lab_team_web: 概览仓位统计被拒绝/失败: %s', exc)
-                inventory_error = '仓位汇总暂时不可用，请稍后刷新页面。'
-            except Exception:
-                _logger.exception('lab_team_web: 概览仓位统计异常')
-                inventory_error = '仓位汇总暂时不可用，请稍后刷新页面。'
-
-            try:
-                summary = in_savepoint(
-                    lambda: request.env['lab.workflow.common'].lab_inventory_health_summary())
-                if isinstance(summary, dict):
-                    has_health_summary = True
-                    health_default_threshold = int(summary.get('default_threshold') or 0)
-                    raw_counts = summary.get('counts') or {}
-                    ok_c = int(raw_counts.get('ok') or 0)
-                    low_c = int(raw_counts.get('low') or 0)
-                    empty_c = int(raw_counts.get('empty') or 0)
-                    tot_c = int(raw_counts.get('total') or (ok_c + low_c + empty_c))
-                    health_counts = {
-                        'ok': ok_c,
-                        'low': low_c,
-                        'empty': empty_c,
-                        'total': tot_c,
-                    }
-                    if tot_c > 0:
-                        health_pct = {
-                            'ok': round((ok_c / tot_c) * 100.0, 2),
-                            'low': round((low_c / tot_c) * 100.0, 2),
-                            'empty': round((empty_c / tot_c) * 100.0, 2),
-                        }
-                    health_styles = {
-                        key: format_width_style(value, 2)
-                        for key, value in health_pct.items()
-                    }
-                    low_stock_items = _decorate_low_stock_items(
-                        summary.get('low_stock_items') or [], base)
-                    project_readiness = _decorate_project_readiness(
-                        summary.get('project_readiness') or [], base)
-            except (AccessError, UserError) as exc:
-                _logger.info('lab_team_web: 库存健康汇总被拒绝/失败: %s', exc)
-                health_error = '库存健康汇总暂时不可用，请稍后刷新页面。'
-            except Exception:
-                _logger.exception('lab_team_web: 库存健康汇总异常')
-                health_error = '库存健康汇总暂时不可用，请稍后刷新页面。'
-
-        def count_display(value):
-            return '—' if value is None else str(int(value))
-
-        def quantity_display(value):
-            return '—' if value is None else format_quantity(value)
-
-        ctx = shell_context('库存概览', {
-            'lc_can_catalog': can_catalog,
-            'lc_can_lab': can_lab,
-            'lc_is_manager': is_lab_manager(),
-            'lc_item_count': item_count,
-            'lc_item_count_display': count_display(item_count),
-            'lc_has_in_stock_count': in_stock_count is not None,
-            'lc_in_stock_count': in_stock_count,
-            'lc_in_stock_count_display': count_display(in_stock_count),
-            'lc_location_count': location_count,
-            'lc_location_count_display': count_display(location_count),
-            'lc_has_bag_count': bag_count is not None,
-            'lc_bag_count': bag_count,
-            'lc_bag_count_display': count_display(bag_count),
-            'lc_has_total_quantity': total_quantity is not None,
-            'lc_total_quantity': total_quantity,
-            'lc_quantity_display': quantity_display(total_quantity),
-            'lc_top_items': top_items,
-            'lc_top_locations': top_locations,
-            'lc_locations_more': (
-                max(0, location_count - len(top_locations))
-                if location_count is not None else 0
-            ),
-            'lc_has_health_summary': has_health_summary,
-            'lc_health_default_threshold': health_default_threshold,
-            'lc_health_counts': health_counts,
-            'lc_health_pct': health_pct,
-            'lc_health_styles': health_styles,
-            'lc_low_stock_items': low_stock_items,
-            'lc_project_readiness': project_readiness,
-            'lc_health_error': health_error,
-            'lc_catalog_error': catalog_error,
-            'lc_inventory_error': inventory_error,
-            'lc_library_url': base + '/lab',
-            'lc_locations_url': base + '/lab/locations',
-            'lc_projects_url': base + '/lab/projects',
-            'lc_settings_url': base + '/lab/settings',
-        }, base=base, active_page='overview')
-        return render('lab_team_web.page_overview', ctx)
+        # V5：库存概览并入五域工作台；旧地址先鉴权再 303，保留查询串。
+        # 统计与待办统一由 POST /lab/api/workbench/summary 返回，页面不再
+        # 由模板直出第二套统计。
+        query_string = request.httprequest.query_string or b''
+        qs = query_string.decode('utf-8', 'ignore')
+        if any(ord(ch) < 0x20 or ch == '\x7f' for ch in qs):
+            qs = ''
+        target = base + '/lab/workbench' + (('?' + qs) if qs else '')
+        return redirect(target, code=303)
 
     # ------------------------------------------------------------------ 器件详情
     @http.route(['/team/lab/items/<string:item_key>', '/lab/items/<string:item_key>'],

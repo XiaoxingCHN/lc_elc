@@ -45,7 +45,7 @@ export function createOdooClient(options) {
   function authHeaders({ json = true } = {}) {
     if (!state.token) {
       throw new ApiError(ERROR_CODES.SESSION_REQUIRED,
-        '尚未填写 EDA 密钥。请向库存管理员索取后填入「连接设置」。',
+        '尚未填写 EDA 密钥。请向库存管理员索取后填入「连接与诊断」。',
         { action: 'login' });
     }
     const headers = {

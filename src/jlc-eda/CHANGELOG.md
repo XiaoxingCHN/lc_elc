@@ -1,5 +1,15 @@
 # 变更日志
 
+## 5.0.0
+
+V5 设计期助手改版：三页签、默认「项目与备料」、移除全部库存写路径（未在真实嘉立创 EDA 宿主验收）。
+
+- **三页签导航**：顶级页签固定为 `项目与备料`、`器件与库存`、`连接与诊断`，默认进入「项目与备料」；旧 `materials`/`bom` 映射到项目与备料对应视图，旧 `settings`/`diagnostics` 映射到连接与诊断对应视图，旧菜单与窗口保活继续可用。
+- **项目与备料默认页**：首屏依次为项目与子板绑定、BOM 四桶（充足/替代满足/缺料/需另购）与替代提示、将提交的 BOM 行、用料单申请、只读拣货进度、PCB iBOM 同步、工程资料归档；原「原理图库存」能力并入页内「原理图/BOM 体检」子页签。
+- **连接与诊断合并**：服务器/密钥/会话/权限与插件更新放在「连接与更新」，脱敏日志与环境信息放在「诊断日志」。
+- **移除库存写接口**：`src/main/api.js` 删除 `issue`、`receipt`、`returnStock`、`outbound`、`issues`、`history`、`picksDispatch`、`picksCancel`；`src/main/index.js` 删除对应 dispatch 分支；`src/shared/outbound.js` 改为只读守卫，对旧版 `inventory.*` 与 `picks.dispatch/cancel/reserve/confirm` 返回中文只读说明；`tab-bom.js` 移除一键出库按钮、确认弹窗与未决出库锁；`tab-materials.js` 的拣货面板改为只读进度与明细。
+- **测试与文档**：单元/包测试同步 V5 断言，新增「不存在库存写 API / 端点」检查；`extension.json`、`package.json`、`package-lock.json` 版本升至 `5.0.0`，菜单与安装说明更新为三页签设计期职责。
+
 ## 4.9.1
 
 修复 PCB iBOM 模板值显示。

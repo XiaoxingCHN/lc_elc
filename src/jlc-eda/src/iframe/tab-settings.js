@@ -1,4 +1,4 @@
-import { call, loadBootstrap, render, resetMaterialsForAccount, state } from './state.js';
+import { VERSION, call, loadBootstrap, render, resetMaterialsForAccount, state } from './state.js';
 import { el, errorBox, field, table, toast } from './ui.js';
 
 export function renderSettings(view) {
@@ -27,7 +27,7 @@ export function renderSettings(view) {
   });
 
   const panel = el('section', { class: 'panel' }, [
-    el('h2', {}, '连接与账户'),
+    el('h2', {}, '连接与诊断 · 服务器与密钥'),
     el('p', { class: 'muted' }, 'EDA 插件用密钥直连服务器，不需要安装任何额外程序。密钥由库存管理员在网页端「管理 → EDA 插件密钥」里发放，绑定到你的账号。'),
     el('div', { class: 'grid-2' }, [
       field('服务器地址', serverInput, '默认 https://team.l-creation.club；内网可改为 http://192.168.31.105:8069。'),
@@ -56,18 +56,19 @@ export function renderSettings(view) {
   );
 
   if (bootstrap) {
-    panel.appendChild(el('h3', {}, '权限（服务器返回）'));
+    panel.appendChild(el('h3', {}, '插件权限边界与账号权限'));
     panel.appendChild(
       table(
         [{ label: '能力' }, { label: '允许' }],
         [
-          ['一键出库（领用）', permissions.can_issue],
-          ['代他人领用', permissions.can_issue_for_others],
-          ['管理员', permissions.is_manager],
-        ].map(([label, value]) => [label, value ? '是' : '否']),
+          ['设计期查询与项目用料申请', '是（V5 固定）'],
+          ['直接领用 / 入库 / 归还（EDA 内）', '否，请在网页端或 Flutter 客户端办理'],
+          ['代他人提交用料单', permissions.can_issue_for_others ? '是' : '否'],
+          ['管理员', permissions.is_manager ? '是' : '否'],
+        ],
       ),
     );
-    panel.appendChild(el('p', { class: 'muted mt-2' }, '权限以 Odoo 服务器校验为准；插件不能越权。'));
+    panel.appendChild(el('p', { class: 'muted mt-2' }, '权限以 Odoo 服务器校验为准；插件不能越权。V5 不再暴露库存扣减接口。'));
   } else if (session.active) {
     panel.appendChild(
       el('div', { class: 'row mt-3' }, [
@@ -81,12 +82,82 @@ export function renderSettings(view) {
   panel.appendChild(
     el('ul', { class: 'list' }, [
       el('li', {}, '没有密钥时，请找库存管理员在网页端「管理」页发放；离职或换机时管理员可以吊销旧密钥。'),
-      el('li', {}, '「一键出库」要在确认弹窗后才会写入 Odoo；入库、归还、扫码追溯请在网页端或 Flutter 客户端办理。'),
+      el('li', {}, 'V5 的 EDA 插件只做设计期查询、BOM 体检、iBOM 同步与项目用料申请；不直接领用、出库或写库存。'),
+      el('li', {}, '实际入库、领用、归还与扫码追溯请在网页端或 Flutter 客户端办理。'),
       el('li', {}, '如果账号没有对应权限，界面会显示服务器返回的权限提示。'),
     ]),
   );
 
+  const update = settings.update || (state.init && state.init.update) || null;
+  const updatePanel = el('section', { class: 'panel' }, [
+    el('h2', {}, '插件更新'),
+    el('p', { class: 'muted' }, '当前版本 v' + VERSION + '。更新检查只读取公开版本信息，不需要密钥。'),
+  ]);
+  if (settings.updateError) {
+    updatePanel.appendChild(errorBox(settings.updateError));
+  } else if (update && update.available) {
+    updatePanel.appendChild(
+      el('dl', { class: 'kv mt-2' }, [
+        el('dt', {}, '可用版本'), el('dd', {}, 'v' + update.version),
+        update.sha256 ? el('dt', {}, 'SHA-256') : null,
+        update.sha256 ? el('dd', { class: 'mono' }, update.sha256) : null,
+        update.notes ? el('dt', {}, '更新说明') : null,
+        update.notes ? el('dd', {}, update.notes) : null,
+      ]),
+    );
+  } else if (update) {
+    updatePanel.appendChild(el('p', { class: 'notice ok mt-2' }, '已是最新版本。'));
+  }
+  updatePanel.appendChild(
+    el('div', { class: 'row mt-3' }, [
+      el('button', {
+        class: 'btn',
+        type: 'button',
+        disabled: settings.updateChecking,
+        onclick: () => void checkPluginUpdate(),
+      }, settings.updateChecking ? '检查中…' : '检查更新'),
+      update && update.available && update.url
+        ? el('button', {
+            class: 'btn primary',
+            type: 'button',
+            onclick: () => void openPluginUpdate(),
+          }, '打开下载页')
+        : null,
+    ]),
+  );
   view.appendChild(panel);
+  view.appendChild(updatePanel);
+}
+
+export async function checkPluginUpdate() {
+  const settings = state.settings;
+  if (settings.updateChecking) return;
+  settings.updateChecking = true;
+  settings.updateError = null;
+  render();
+  try {
+    const result = await call('update.check');
+    settings.update = result || null;
+    if (state.init) state.init.update = settings.update;
+    if (result && result.available) {
+      toast('发现新版本 v' + result.version, 'info', 5000);
+    } else {
+      toast('已是最新版本', 'ok');
+    }
+  } catch (error) {
+    settings.updateError = error;
+  } finally {
+    settings.updateChecking = false;
+    render();
+  }
+}
+
+export async function openPluginUpdate() {
+  try {
+    await call('update.open');
+  } catch (error) {
+    toast(String((error && error.message) || error), 'error', 6000);
+  }
 }
 
 export async function saveConnection() {

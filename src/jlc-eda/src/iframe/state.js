@@ -1,31 +1,56 @@
 import { readUserConfig, writeUserConfig } from './bridge-client.js';
 
-export const VERSION = '4.9.1';
+export const VERSION = '5.0.0';
 
 export const TABS = [
-  { id: 'inventory', label: '器件库' },
-  { id: 'bom', label: '原理图库存' },
-  { id: 'materials', label: '项目用料' },
-  { id: 'settings', label: '连接设置' },
-  { id: 'diagnostics', label: '诊断' },
+  { id: 'projects', label: '项目与备料' },
+  { id: 'inventory', label: '器件与库存' },
+  { id: 'connection', label: '连接与诊断' },
 ];
 
+export const DEFAULT_TAB = 'projects';
+
+/**
+ * V4 的五个页签保留兼容映射，旧菜单、保活消息与外部深链仍可打开。
+ * 新的三个页签是唯一顶级导航；bom/materials 归入项目与备料，
+ * settings/diagnostics 归入连接与诊断。
+ */
+export const LEGACY_TAB_MAP = Object.freeze({
+  projects: { tab: 'projects', view: 'materials' },
+  materials: { tab: 'projects', view: 'materials' },
+  bom: { tab: 'projects', view: 'bom' },
+  inventory: { tab: 'inventory', view: null },
+  connection: { tab: 'connection', view: 'settings' },
+  settings: { tab: 'connection', view: 'settings' },
+  diagnostics: { tab: 'connection', view: 'diagnostics' },
+});
+
+export function resolveTab(tab) {
+  const key = String(tab || '').trim();
+  if (LEGACY_TAB_MAP[key]) return { ...LEGACY_TAB_MAP[key] };
+  return { tab: DEFAULT_TAB, view: 'materials' };
+}
+
+export function normalizeTabId(tab) {
+  return resolveTab(tab).tab;
+}
+
 export const ERROR_HINTS = {
-  SESSION_REQUIRED: '请先到「连接设置」填入 EDA 密钥并保存。',
-  SESSION_EXPIRED: 'EDA 密钥无效、已过期或已被吊销。请向库存管理员索取新密钥后在「连接设置」重新保存。',
+  SESSION_REQUIRED: '请先到「连接与诊断」填入 EDA 密钥并保存。',
+  SESSION_EXPIRED: 'EDA 密钥无效、已过期或已被吊销。请向库存管理员索取新密钥后在「连接与诊断」重新保存。',
   SESSION_COOKIE_UNAVAILABLE:
-    '没有读到有效的 EDA 密钥。请在「连接设置」重新粘贴密钥并保存；密钥由库存管理员发放。',
+    '没有读到有效的 EDA 密钥。请在「连接与诊断」重新粘贴密钥并保存；密钥由库存管理员发放。',
   INVALID_CREDENTIALS:
     '密钥被服务器拒绝。请确认复制完整（形如 eda_…），或请管理员重新发放。',
   NETWORK_OR_CORS:
-    '无法连接服务器。请检查「连接设置」里的服务器地址和本机网络；本插件不需要安装额外程序。',
+    '无法连接服务器。请检查「连接与诊断」里的服务器地址和本机网络；本插件不需要安装额外程序。',
   FORBIDDEN: '当前账号缺少 lab 权限组（user/operator/manager），请联系库存管理员。',
   AMBIGUOUS_MATERIAL: '同一 C 编号有多个实验室档案，请明确选择 SN；插件不会自动取第一个。',
   CONFLICT: '请求号已用于不同内容。请确认当前表单后重新提交（插件会生成新请求号）。',
   TIMEOUT_AMBIGUOUS: '请求超时，服务器可能已处理。写操作请使用同一请求号重试，服务端会按幂等键返回原结果。',
   EXTERNAL_INTERACTION_DISABLED: '请在 EDA 扩展管理器中启用本扩展的「外部交互」权限。',
-  RELAY_AUTH: '这是旧版本遗留的提示，当前插件不使用配对码。请检查「连接设置」中的 EDA 密钥。',
-  RELAY_UNAVAILABLE: '这是旧版本遗留的提示，当前插件不需要本机程序。请检查「连接设置」中的服务器地址。',
+  RELAY_AUTH: '这是旧版本遗留的提示，当前插件不使用配对码。请检查「连接与诊断」中的 EDA 密钥。',
+  RELAY_UNAVAILABLE: '这是旧版本遗留的提示，当前插件不需要本机程序。请检查「连接与诊断」中的服务器地址。',
   NOT_FOUND: '服务器没有找到该对象，请刷新后重试。',
   VALIDATION_ERROR: '请按提示修正输入。',
   HTTP: '服务器返回了异常状态，请查看诊断日志。',
@@ -38,31 +63,16 @@ export const ERROR_HINTS = {
   NO_SCHEMATIC: '当前不是原理图图页，请先在嘉立创 EDA 中打开原理图后再点击「放到原理图」。',
 };
 
-const PENDING_OUTBOUND_KEY = 'lab_eda_pending_outbound';
 const PENDING_REQUISITION_KEY = 'lab_eda_pending_requisition';
-const PENDING_PICK_KEY = 'lab_eda_pending_pick';
-
-export function emptyBomOutbound() {
-  return {
-    computing: false,
-    submitting: false,
-    plan: null,
-    sourceLines: null,
-    shortage: null,
-    error: null,
-    attempt: null,
-    result: null,
-    outcome: null,
-    notice: null,
-  };
-}
 
 export const state = {
   bridge: null,
   keepalive: null,
   payload: null,
   init: null,
-  tab: 'inventory',
+  tab: DEFAULT_TAB,
+  projectsView: 'materials',
+  connectionView: 'settings',
   session: { active: false, uid: null, sessionMode: 'none' },
   sessionError: null,
   bootstrap: null,
@@ -117,8 +127,6 @@ export const state = {
     equivalentsExpanded: new Set(),
     selfSuppliedKeys: new Set(),
     equivalentsToken: 0,
-    outbound: emptyBomOutbound(),
-    pending: null,
   },
   materials: {
     projects: [],
@@ -138,21 +146,18 @@ export const state = {
     notice: null,
     attempt: null,
     pending: null,
-    pickDirection: 'refill',
-    pickMode: 'bag',
-    pickBoardId: '',
-    pickBorrowerId: '',
     boards: [],
     boardsProjectId: '',
     boardsLoading: false,
     boardsError: null,
-    pickSubmitting: false,
-    pickAttempt: null,
-    pickResult: null,
-    pickOutcome: null,
-    pickNotice: null,
-    pickError: null,
-    pickPending: null,
+    pickOrders: [],
+    pickOrdersLoadedFor: '',
+    pickOrdersLoading: false,
+    pickOrdersError: null,
+    pickDetail: null,
+    pickDetailId: '',
+    pickDetailLoading: false,
+    pickDetailError: null,
     assetsBoardId: '',
     assetsCreateBoard: false,
     assetsRetryKind: 'all',
@@ -181,6 +186,9 @@ export const state = {
     busy: false,
     message: null,
     error: null,
+    update: null,
+    updateChecking: false,
+    updateError: null,
   },
   diagnostics: { loading: false, data: null, error: null },
 };
@@ -208,7 +216,10 @@ export function render() {
 }
 
 export function nav(tab) {
-  state.tab = tab;
+  const target = resolveTab(tab);
+  state.tab = target.tab;
+  if (target.tab === 'projects' && target.view) state.projectsView = target.view;
+  if (target.tab === 'connection' && target.view) state.connectionView = target.view;
   render();
 }
 
@@ -230,30 +241,6 @@ function loadScopedPending(storageKey) {
   const scope = outboundScope();
   if (saved.serverUrl !== scope.serverUrl || Number(saved.uid) !== Number(scope.uid)) return null;
   return saved;
-}
-
-export function loadPendingOutbound() {
-  return loadScopedPending(PENDING_OUTBOUND_KEY);
-}
-
-export function savePendingOutbound(value) {
-  if (!value) {
-    state.bom.pending = null;
-    writeUserConfig(PENDING_OUTBOUND_KEY, null);
-    return;
-  }
-  const scope = outboundScope();
-  const record = {
-    serverUrl: scope.serverUrl,
-    uid: scope.uid,
-    requestKey: value.requestKey,
-    savedAt: new Date().toISOString(),
-    borrowerId: value.attempt && value.attempt.borrower_id,
-    project: value.attempt && value.attempt.project,
-    attempt: value.attempt,
-  };
-  state.bom.pending = record;
-  writeUserConfig(PENDING_OUTBOUND_KEY, record);
 }
 
 export function loadPendingRequisition() {
@@ -278,31 +265,6 @@ export function savePendingRequisition(value) {
   };
   state.materials.pending = record;
   writeUserConfig(PENDING_REQUISITION_KEY, record);
-}
-
-export function loadPendingPick() {
-  return loadScopedPending(PENDING_PICK_KEY);
-}
-
-export function savePendingPick(value) {
-  if (!value) {
-    state.materials.pickPending = null;
-    writeUserConfig(PENDING_PICK_KEY, null);
-    return;
-  }
-  const scope = outboundScope();
-  const record = {
-    serverUrl: scope.serverUrl,
-    uid: scope.uid,
-    requestKey: value.requestKey,
-    savedAt: new Date().toISOString(),
-    projectId: value.attempt && value.attempt.project_id,
-    direction: value.attempt && value.attempt.direction,
-    mode: value.attempt && value.attempt.mode,
-    attempt: value.attempt,
-  };
-  state.materials.pickPending = record;
-  writeUserConfig(PENDING_PICK_KEY, record);
 }
 
 export function resetMaterialsDraft() {
@@ -334,16 +296,14 @@ export function resetPicksForAccount() {
   materials.boardsProjectId = '';
   materials.boardsLoading = false;
   materials.boardsError = null;
-  materials.pickBoardId = '';
-  materials.pickBorrowerId = '';
-  materials.pickDirection = 'refill';
-  materials.pickMode = 'bag';
-  materials.pickSubmitting = false;
-  materials.pickAttempt = null;
-  materials.pickResult = null;
-  materials.pickOutcome = null;
-  materials.pickNotice = null;
-  materials.pickError = null;
+  materials.pickOrders = [];
+  materials.pickOrdersLoadedFor = '';
+  materials.pickOrdersLoading = false;
+  materials.pickOrdersError = null;
+  materials.pickDetail = null;
+  materials.pickDetailId = '';
+  materials.pickDetailLoading = false;
+  materials.pickDetailError = null;
   resetAssetsForAccount();
 }
 
@@ -361,7 +321,6 @@ export function resetMaterialsForAccount() {
   resetMaterialsDraft();
   materials.pending = loadPendingRequisition();
   resetPicksForAccount();
-  materials.pickPending = loadPendingPick();
 }
 
 export async function call(method, params = {}, timeoutMs) {
@@ -412,7 +371,7 @@ export async function loadBootstrap() {
     state.bootstrapError = error;
   } finally {
     state.bootstrapLoading = false;
-    if (['settings', 'bom', 'materials'].includes(state.tab)) render();
+    if (TABS.some((tab) => tab.id === state.tab)) render();
   }
 }
 

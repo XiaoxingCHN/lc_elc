@@ -36,6 +36,8 @@
     // 换账号/公司后绝不会看到别人的未决操作（server 在 data-workflow-config 下发）。
     identity: { uid: null, company_id: null },
     endpoints: {
+      workbenchSummary: '/lab/api/workbench/summary',
+      bagVoid: '/lab/api/inventory/bag_void',
       pendingImportPreview: '/lab/api/inventory/pending/import_preview',
       pendingImportCommit: '/lab/api/inventory/pending/import_commit',
       boardIbomGet: '/lab/api/projects/board/ibom_get',

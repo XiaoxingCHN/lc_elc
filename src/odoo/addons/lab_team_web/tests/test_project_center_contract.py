@@ -170,7 +170,7 @@ class PageRegistrationTest(unittest.TestCase):
         self.specs = module_literal(MOD / 'controllers' / 'workflow_pages.py',
                                     'PAGE_SPECS')
         self.nav = module_literal(MOD / 'controllers' / 'common.py',
-                                  'WORKFLOW_NAV')
+                                  'WORKFLOW_DOMAINS')
         self.routes = route_paths()
         self.registered = {path for _handler, path in self.routes}
 
@@ -192,9 +192,10 @@ class PageRegistrationTest(unittest.TestCase):
         self.assertIn(PAGE_TEMPLATE, template_ids(read(PROJECT_XML)))
 
     def test_nav_exposes_lab_users(self):
-        entries = dict((entry[0], entry) for entry in self.nav)
-        self.assertIn(PAGE_ID, entries)
-        self.assertEqual(entries[PAGE_ID][1], 'can_lab')
+        domains = dict((domain[0], domain) for domain in self.nav)
+        children = dict(domains['projects'][2])
+        self.assertIn(PAGE_ID, children)
+        self.assertEqual(children[PAGE_ID], 'can_lab')
 
     def test_root_alias_switch_covers_page_but_not_api(self):
         paths = load_paths_module()

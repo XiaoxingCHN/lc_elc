@@ -312,7 +312,7 @@ class RoutingTest(unittest.TestCase):
         self.assertIn('is_anonymous()', guard, '未登录必须先 303 到本站登录')
         for need in {spec['need'] for spec in specs.values()}:
             with self.subTest(need=need):
-                self.assertIn(need, ('lab', 'manager', 'catalog', 'user'))
+                self.assertIn(need, ('lab', 'manager', 'catalog', 'user', 'warehouse'))
                 if need != 'user':
                     self.assertIn("need == '%s'" % need, guard,
                                   'guard_page 没有处理 need=%s' % need)
@@ -322,16 +322,18 @@ class RolePolicyTest(unittest.TestCase):
     """管理页/目录页/账号页的准入门槛是安全边界，写死在这里防漂移。"""
 
     EXPECTED = {
+        'workbench': 'warehouse',
         'receipts': 'lab',
         'scan': 'lab',
         'projects': 'lab',
         'requisitions_mine': 'lab',
-        'requisitions': 'manager',
+        'requisitions': 'lab',
         'bags': 'lab',
         'bag': 'lab',
         'labels': 'lab',
         'issue_new': 'lab',
         'issues': 'lab',
+        'return': 'lab',
         'history': 'lab',
         'locations': 'lab',
         'materials': 'catalog',
@@ -351,7 +353,7 @@ class RolePolicyTest(unittest.TestCase):
     def test_manager_pages_are_reachable_only_via_manager_need(self):
         specs = module_literal(MOD / 'controllers' / 'workflow_pages.py', 'PAGE_SPECS')
         manager_pages = [page for page, spec in specs.items() if spec['need'] == 'manager']
-        self.assertEqual(sorted(manager_pages), ['mappings', 'requisitions', 'settings'])
+        self.assertEqual(sorted(manager_pages), ['mappings', 'settings'])
 
 
 class RootAliasTest(unittest.TestCase):

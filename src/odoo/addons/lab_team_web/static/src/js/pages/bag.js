@@ -20,6 +20,7 @@
 
   var bagId = 0;
   var labelFacts = null;
+  var voidSubmitting = false;
 
   function q(attr, value) {
     return LC.qs('[' + attr + '="' + value + '"]');
@@ -197,6 +198,96 @@
     notify('已提交 PDF 生成请求（新标签页打开）。若浏览器拦截弹窗，请允许本站弹窗后重试。', 'success');
   }
 
+  function voidResult(message, visible) {
+    var node = q('data-lc-void-result', 'bag');
+    if (!node) return;
+    node.textContent = message || '';
+    LC.show(node, !!visible);
+  }
+
+  function syncVoidButton() {
+    var form = q('data-lc-form', 'bag-void');
+    var input = form ? form.querySelector('[data-lc-field="reason"]') : null;
+    var button = q('data-lc-action', 'bag-void');
+    if (!button) return;
+    var text = input ? String(input.value || '').trim() : '';
+    button.disabled = !text || voidSubmitting;
+  }
+
+  function runVoid() {
+    var form = q('data-lc-form', 'bag-void');
+    var input = form ? form.querySelector('[data-lc-field="reason"]') : null;
+    var button = q('data-lc-action', 'bag-void');
+    if (!bagId || !form || !input || !button) return;
+    var reason = String(input.value || '').trim();
+    if (!reason) {
+      LC.formError(form, 'reason', '作废原因必填。');
+      syncVoidButton();
+      return;
+    }
+    if (reason.length > 500) {
+      LC.formError(form, 'reason', '作废原因最多 500 个字符。');
+      syncVoidButton();
+      return;
+    }
+    LC.clearFormErrors(form);
+    voidSubmitting = true;
+    syncVoidButton();
+    LC.submit({
+      scope: 'bags/void/' + bagId,
+      endpoint: 'bagVoid',
+      params: { bag_id: bagId, reason: reason },
+      button: button
+    }).then(function (res) {
+      voidSubmitting = false;
+      input.disabled = true;
+      button.disabled = true;
+      var data = (res && res.data) || {};
+      var message = '实物袋已作废，原入库数量已反向冲回，历史流水与审计记录仍然保留。';
+      if (data.voided_at) message += ' 作废时间：' + LC.fmt.datetime(data.voided_at) + '。';
+      if (res && res.replayed) message += '（该请求此前已处理过，本次未重复执行）';
+      voidResult(message, true);
+      LC.status.show({ kind: 'success', message: message });
+    }).catch(function (err) {
+      voidSubmitting = false;
+      if (err && err.unknown) {
+        LC.status.show({
+          kind: 'unknown',
+          code: err.code,
+          message: '结果未知（网络中断或超时）：作废是否已执行不确定。',
+          detail: '请用同一请求重试，或到「作业流水」核对后再刷新页面。',
+          retry: runVoid
+        });
+        syncVoidButton();
+        return;
+      }
+      syncVoidButton();
+      voidResult('作废失败：' + (err && err.message ? err.message : LC.errorText(err)), true);
+      LC.status.show({
+        kind: err && err.code === 'FORBIDDEN' ? 'denied' : 'error',
+        code: err && err.code,
+        message: (err && err.message) || LC.errorText(err)
+      });
+    });
+  }
+
+  function submitVoid() {
+    if (voidSubmitting) return;
+    var form = q('data-lc-form', 'bag-void');
+    var input = form ? form.querySelector('[data-lc-field="reason"]') : null;
+    if (!form || !input) return;
+    var reason = String(input.value || '').trim();
+    if (!reason) {
+      LC.formError(form, 'reason', '作废原因必填。');
+      syncVoidButton();
+      return;
+    }
+    if (!LC.confirmAction('确认作废该实物袋？此操作会冲回原入库库存，且不能恢复。')) {
+      return;
+    }
+    runVoid();
+  }
+
   /* ------------------------------------------------------------------ 加载 */
   function load() {
     if (!bagId) {
@@ -226,10 +317,19 @@
 
   function wireActions(root) {
     LC.on(root, '[data-lc-action]', 'click', function (ev, node) {
-      if (node.getAttribute('data-lc-action') === 'print-bag') {
+      var action = node.getAttribute('data-lc-action');
+      if (action === 'print-bag') {
         ev.preventDefault();
         submitPdf();
+        return;
       }
+      if (action === 'bag-void') {
+        ev.preventDefault();
+        submitVoid();
+      }
+    });
+    LC.on(root, '[data-lc-form="bag-void"] [data-lc-field="reason"]', 'input', function () {
+      syncVoidButton();
     });
   }
 
@@ -238,6 +338,7 @@
     var holder = LC.qs('[data-bag-id]', root);
     bagId = LC.parse.int(holder ? holder.getAttribute('data-bag-id') : 0, 0);
     wireActions(root);
+    syncVoidButton();
     window.addEventListener('online', function () { LC.status.clear(); });
     load();
   });

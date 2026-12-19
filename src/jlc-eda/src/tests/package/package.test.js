@@ -131,14 +131,14 @@ test('extension.json keeps the upgrade UUID and the retained menus', async () =>
     assert.equal(pcbItems.includes(fn), false, 'removed pcb menu still present ' + fn);
   }
   const bomMenu = manifest.headerMenus.sch[0].menuItems.find((item) => item.registerFn === 'bomCompare');
-  assert.equal(bomMenu.title, '原理图库存');
+  assert.equal(bomMenu.title, '项目与备料');
 });
 
 test('main bundle exposes activate and the retained menu handlers only', async () => {
   const { zip } = await loadPackage();
   const text = await zip.file('dist/index.js').async('string');
   assert.ok(text.length > 10000);
-  for (const name of ['activate', 'showInventoryPanel', 'bomCompare', 'openSettings', 'showDebugLog', 'checkUpdates']) {
+  for (const name of ['activate', 'showProjectsPanel', 'showInventoryPanel', 'bomCompare', 'openSettings', 'showDebugLog', 'checkUpdates']) {
     assert.ok(text.includes(name), 'bundle missing ' + name);
   }
   for (const name of ['openReceipt', 'openIssue', 'openReturn', 'openTrace']) {
@@ -168,13 +168,16 @@ test('iframe bundle no longer renders receipt/issue/return/trace tabs', async ()
   ]) {
     assert.equal(html.includes(name), false, 'iframe bundle still contains ' + name);
   }
-  // One name for the connection destination: the header shortcut, the tab and
-  // every gate now say 「连接设置」 (three different labels confused operators).
-  for (const label of ['器件库', '原理图库存', '连接设置', '诊断']) {
-    assert.ok(html.includes(label), 'iframe missing retained tab ' + label);
+  // V5: 顶级页签固定为三个，默认进入「项目与备料」。
+  for (const label of ['项目与备料', '器件与库存', '连接与诊断']) {
+    assert.ok(html.includes(label), 'iframe missing V5 tab ' + label);
   }
   assert.equal(html.includes('BOM 对比'), false);
-  assert.ok(html.includes('一键出库'));
+  assert.equal(html.includes('一键出库'), false, 'V5 must not advertise one-click outbound');
+  assert.equal(html.includes('inventory.outbound'), false, 'V5 must not bundle inventory.outbound');
+  assert.equal(html.includes('/lab/api/inventory/issue'), false, 'V5 must not bundle inventory/issue');
+  assert.equal(html.includes('/lab/api/eda/picks/dispatch'), false, 'V5 must not bundle picks/dispatch');
+  assert.equal(html.includes('/lab/api/eda/picks/cancel'), false, 'V5 must not bundle picks/cancel');
 });
 
 test('iframe draws its own dropdown instead of native selects', async () => {
@@ -195,19 +198,23 @@ test('iframe has one BOM panel with a source picker', async () => {
   assert.equal(html.includes('原理图库存与库位'), false, 'old duplicate card is still rendered');
 });
 
-test('iframe carries the unresolved-outbound lock and paired primary tokens', async () => {
-  // Two failures this guards, both shipped before: an issue whose answer never
-  // arrived could be silently replaced by a NEW issue, and the primary button's
-  // white label sat on a blue gradient at 1.83:1 in dark mode.
+test('iframe drops the legacy outbound lock, keeps requisition retry and paired primary tokens', async () => {
+  // V5 不再有库存出库/领用写路径：旧的未决出库锁必须消失，但未决用料单仍按
+  // 同一请求号幂等重试。主色仍是荧光绿 + 深色字，不能退回旧蓝底白字。
   const { zip } = await loadPackage();
   const html = await zip.file('iframe/app.html').async('string');
   for (const marker of [
     'lab_eda_pending_outbound',
     'pendingOutboundBanner',
-    '原样重试（同一请求号）',
     '先处理未决出库',
   ]) {
-    assert.ok(html.includes(marker), 'iframe missing unresolved-outbound marker ' + marker);
+    assert.equal(html.includes(marker), false, 'iframe still contains legacy outbound marker ' + marker);
+  }
+  for (const marker of [
+    'lab_eda_pending_requisition',
+    '原样重试（同一请求号）',
+  ]) {
+    assert.ok(html.includes(marker), 'iframe missing pending requisition marker ' + marker);
   }
   // 主色三端统一为荧光绿（docs/design/tokens.json 的 accent-fill），两个主题都必须
   // 配深色字 #0a0d06。白字在荧光绿上只有 1.18:1，所以任何 --on-primary: #ffffff 都算错。
@@ -350,6 +357,30 @@ test('iframe bundle defines spacing and radius tokens with zero undefined CSS va
 
   assert.ok(html.includes('放到原理图'), 'iframe missing one-click placement button');
   assert.ok(html.includes('原理图设计体检'), 'iframe missing dirty-design inspection panel');
+});
+
+test('iframe clickable controls keep at least 44px touch targets', async () => {
+  const { zip } = await loadPackage();
+  const html = await zip.file('iframe/app.html').async('string');
+  const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/);
+  assert.ok(styleMatch, 'expected inline <style> in iframe/app.html');
+  const css = styleMatch[1];
+  const required = [
+    [/\.tab\s*\{[^}]*min-height:\s*44px/s, '.tab'],
+    [/\.subtab\s*\{[^}]*min-height:\s*44px/s, '.subtab'],
+    [/input,\s*textarea\s*\{[^}]*min-height:\s*44px/s, 'inputs'],
+    [/\.check\s*\{[^}]*min-height:\s*44px/s, '.check'],
+    [/\.btn\s*\{[^}]*min-height:\s*44px/s, '.btn'],
+    [/\.btn\.small\s*\{[^}]*min-height:\s*44px/s, '.btn.small'],
+    [/\.bom-equivalents-toggle\s*\{[^}]*min-height:\s*44px/s, '.bom-equivalents-toggle'],
+    [/\.dd-btn\s*\{[^}]*min-height:\s*44px/s, '.dd-btn'],
+    [/\.dd-item\s*\{[^}]*min-height:\s*44px/s, '.dd-item']
+  ];
+  for (const [pattern, name] of required) {
+    assert.match(css, pattern, name + ' should keep a 44px touch target');
+  }
+  assert.equal(html.includes('min-height: 28px'), false, 'legacy 28px buttons should be removed');
+  assert.equal(html.includes('min-height: 38px'), false, 'legacy 38px subtabs should be removed');
 });
 
 test('main and iframe bundles contain no sandbox escape or new URL()', async () => {

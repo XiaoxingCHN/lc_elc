@@ -15,8 +15,8 @@ import 'support/catalog_harness.dart';
 ///     inside `FilterPanel`, which is only ever built inside a Drawer - so the
 ///     page itself had no search affordance at all, and the operator's sketch
 ///     draws one above the grid;
-///  2. an app-bar button opening the six warehouse operations, which lost their
-///     tab when 作业 was removed.
+///  2. an app-bar button opening the five warehouse operations, which lost their
+///     tab when 作业 was removed; V5 then moved 领料 to the unified scan.
 ///
 /// The cards are deliberately unchanged: the operator asked to keep them.
 void main() {
@@ -107,14 +107,14 @@ void main() {
   });
 
   group('the operations button', () {
-    testWidgets('the app bar offers the six operations', (tester) async {
+    testWidgets('the app bar offers the operations sheet', (tester) async {
       await pump(tester, size: const Size(390, 844));
 
       expect(find.byType(WarehouseOperationsButton), findsOneWidget);
       expect(find.byTooltip('库存操作'), findsOneWidget);
     });
 
-    testWidgets('the button opens the sheet with all six entries',
+    testWidgets('the button opens the sheet with all five entries',
         (tester) async {
       await pump(tester, size: const Size(390, 844));
 
@@ -122,14 +122,13 @@ void main() {
       await tester.pumpAndSettle();
 
       // Scoped to the sheet: the operator asked to KEEP the cards, and a card
-      // carries its own 入库 / 领料 buttons, so a bare `find.text('入库')` counts
+      // carries its own 入库 button, so a bare `find.text('入库')` counts
       // the sheet's entry and the card's button together.
       final sheet = find.byType(WarehouseOperationsSheet);
       expect(sheet, findsOneWidget);
 
       for (final title in <String>[
         '入库',
-        '领料',
         '货架拣货',
         '归还',
         '标签打印',
@@ -141,6 +140,11 @@ void main() {
           reason: title,
         );
       }
+      expect(
+        find.descendant(of: sheet, matching: find.text('领料')),
+        findsNothing,
+        reason: 'V5 moved 领料 to the unified scan + quick issue flow',
+      );
     });
 
     testWidgets('the offline page offers no operations at all', (tester) async {

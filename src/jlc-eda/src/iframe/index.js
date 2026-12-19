@@ -1,5 +1,6 @@
 import { createBridge, installPanelKeepalive, readPanelPayload } from './bridge-client.js';
 import {
+  DEFAULT_TAB,
   TABS,
   VERSION,
   call,
@@ -7,12 +8,11 @@ import {
   ensureBootstrap,
   isActive,
   loadBootstrap,
-  loadPendingOutbound,
-  loadPendingPick,
   loadPendingRequisition,
   nav,
   refreshSession,
   registerRender,
+  resolveTab,
   state,
 } from './state.js';
 import { clear, el, hasOpenModal } from './ui.js';
@@ -22,6 +22,28 @@ import { renderBom } from './tab-bom.js';
 import { renderMaterials } from './tab-materials.js';
 import { renderSettings } from './tab-settings.js';
 import { renderDiagnostics } from './tab-diag.js';
+
+function renderSubtabs(container, label, items, current, onSelect) {
+  container.appendChild(
+    el(
+      'nav',
+      { class: 'subtabs', role: 'tablist', 'aria-label': label },
+      items.map((item) =>
+        el(
+          'button',
+          {
+            class: 'subtab' + (current === item.id ? ' active' : ''),
+            type: 'button',
+            role: 'tab',
+            'aria-selected': current === item.id ? 'true' : 'false',
+            onclick: () => onSelect(item.id),
+          },
+          item.label,
+        ),
+      ),
+    ),
+  );
+}
 
 function renderTabs() {
   clear(dom.tabs);
@@ -57,30 +79,65 @@ function renderStatus() {
   dom.statusLine.textContent = parts.join(' · ');
 }
 
+function renderProjectsTab(view) {
+  renderSubtabs(
+    view,
+    '项目与备料视图',
+    [
+      { id: 'materials', label: '项目与用料' },
+      { id: 'bom', label: '原理图/BOM 体检' },
+    ],
+    state.projectsView,
+    (viewId) => {
+      state.projectsView = viewId;
+      render();
+    },
+  );
+  if (state.projectsView === 'bom') renderBom(view);
+  else renderMaterials(view);
+}
+
+function renderInventoryTab(view) {
+  renderInventory(view);
+}
+
+function renderConnectionTab(view) {
+  renderSubtabs(
+    view,
+    '连接与诊断视图',
+    [
+      { id: 'settings', label: '连接与更新' },
+      { id: 'diagnostics', label: '诊断日志' },
+    ],
+    state.connectionView,
+    (viewId) => {
+      state.connectionView = viewId;
+      render();
+    },
+  );
+  if (state.connectionView === 'diagnostics') renderDiagnostics(view);
+  else renderSettings(view);
+}
+
 function render() {
   if (!dom.view) return;
   clear(dom.view);
   renderTabs();
   renderStatus();
   switch (state.tab) {
+    case 'projects':
+      renderProjectsTab(dom.view);
+      break;
     case 'inventory':
-      renderInventory(dom.view);
+      renderInventoryTab(dom.view);
       break;
-    case 'bom':
-      renderBom(dom.view);
-      break;
-    case 'materials':
-      renderMaterials(dom.view);
-      break;
-    case 'settings':
-      renderSettings(dom.view);
-      break;
-    case 'diagnostics':
-      renderDiagnostics(dom.view);
+    case 'connection':
+      renderConnectionTab(dom.view);
       break;
     default:
-      state.tab = 'inventory';
-      renderInventory(dom.view);
+      state.tab = DEFAULT_TAB;
+      state.projectsView = 'materials';
+      renderProjectsTab(dom.view);
   }
   ensureBootstrap();
 }
@@ -110,7 +167,12 @@ export async function init() {
     fatal('未读取到面板初始化数据（sys_Storage 不可用或数据被清除）。');
     return;
   }
-  if (payload.tab && TABS.some((tab) => tab.id === payload.tab)) state.tab = payload.tab;
+  {
+    const target = resolveTab(payload.tab || DEFAULT_TAB);
+    state.tab = target.tab;
+    if (target.tab === 'projects' && target.view) state.projectsView = target.view;
+    if (target.tab === 'connection' && target.view) state.connectionView = target.view;
+  }
 
   try {
     state.bridge = createBridge(payload);
@@ -122,15 +184,25 @@ export async function init() {
   state.keepalive = installPanelKeepalive(payload, {
     getTab: () => state.tab,
     onSwitchTab: (tab) => {
-      if (TABS.some((item) => item.id === tab) && state.tab !== tab) {
+      const target = resolveTab(tab);
+      if (state.tab !== target.tab) {
+        nav(tab);
+      } else if (target.tab === 'projects' && target.view && state.projectsView !== target.view) {
+        nav(tab);
+      } else if (target.tab === 'connection' && target.view && state.connectionView !== target.view) {
         nav(tab);
       }
     },
     onWake: (message) => {
       void unfoldHostDialog();
       void syncHostTheme(state.init && state.init.theme);
-      if (message && message.tab && TABS.some((item) => item.id === message.tab) && state.tab !== message.tab) {
-        nav(message.tab);
+      if (message && message.tab) {
+        const target = resolveTab(message.tab);
+        const needsSwitch =
+          state.tab !== target.tab ||
+          (target.tab === 'projects' && target.view && state.projectsView !== target.view) ||
+          (target.tab === 'connection' && target.view && state.connectionView !== target.view);
+        if (needsSwitch) nav(message.tab);
       }
     },
     onIbomProgress: (message) => {
@@ -140,7 +212,7 @@ export async function init() {
         total: Number(message.total || 0),
         message: message.message || '',
       };
-      if (state.tab === 'materials') render();
+      if (state.tab === 'projects' && state.projectsView === 'materials') render();
     },
   });
 
@@ -163,10 +235,8 @@ export async function init() {
 
   if (isActive()) {
     await refreshSession();
-    state.bom.pending = loadPendingOutbound();
     state.materials.pending = loadPendingRequisition();
-    state.materials.pickPending = loadPendingPick();
-    if (state.bom.pending || state.materials.pending || state.materials.pickPending) render();
+    if (state.materials.pending) render();
     void loadBootstrap();
   }
 
