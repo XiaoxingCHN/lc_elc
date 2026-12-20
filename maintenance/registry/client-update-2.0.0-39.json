@@ -1,0 +1,45 @@
+{
+  "version": "2.0.0+39",
+  "build_number": 39,
+  "release_sequence": 39,
+  "channel": "stable",
+  "source_commit": "fe844c656df337360d35ce6d4c5e2d0359c19338",
+  "source_manifest": "maintenance/registry/source-client-v5-final-20261220.json",
+  "source_tree_sha256": "3614e7c46c70dd60643a35476c4146b5c1d57cbeb88a09e4280c6a7525433ae7",
+  "published_at": "2026-12-20",
+  "backup_path": "/var/backups/lc-elc/client-stable-before-2.0.0-39-20261220",
+  "key_id": "release-20261019",
+  "releases": {
+    "windows": {
+      "arch": "x64",
+      "release_id": "windows-2.0.0-build39-20261220",
+      "filename": "LC_ELC-Windows-2.0.0+39-x64.zip",
+      "size": 37951060,
+      "sha256": "94fe7e340c31bfe9caf5c98bd00da6036faae6c76cfaffe57a227e73c392c1ca"
+    },
+    "android": {
+      "arch": "universal",
+      "release_id": "android-2.0.0-build39-20261220",
+      "filename": "LC_ELC-Android-2.0.0+39.apk",
+      "size": 109009440,
+      "sha256": "8cc76fcb57b06e349f8846a20073a5c67311f31559c6006715f3cf220dc3850e"
+    },
+    "linux": {
+      "arch": "x64",
+      "release_id": "linux-2.0.0-build39-20261220",
+      "filename": "LC_ELC-Linux-2.0.0+39.tar.gz",
+      "size": 17188956,
+      "sha256": "8bd21712882d2d5dc9f37084e2688e6b0bcc718747c9c215dc7f83f8cf7fbaed"
+    }
+  },
+  "build_environment": {
+    "windows": "Windows 11",
+    "android": "Windows 11, Android build-tools 36.0.0",
+    "linux": "Ubuntu 22.04 WSL",
+    "flutter": "3.47.7",
+    "dart": "3.13.5"
+  },
+  "android_certificate_sha256": "8b4c2409604fcd6fdd65dc5344afca7bffb81f07df2c77c210bcef1a78a9ff43",
+  "tests": "V5 candidate evidence: Flutter 661 passed / 5 skipped / 0 failed; lab_team_web Python 305 (4 skipped); Node 56; gateway 38 (13 skipped); maintenance 17; isolated Odoo 19 lab_workflow full suite 0 failed (168 tests including setUpClass); EDA 294 unit + 27 package tests. Desktop/iPad/device/host acceptance pending.",
+  "verification": "V5 production deployment 2026-12-20: lab_team_web 19.0.1.5.0 and lab_workflow 19.0.3.0.0 installed; gateway p3-public-20261220-v5 (174 exact + 2 regex); all three stable manifests verified on loopback and public domain with independent Ed25519 verification; anonymous asset requests returned 303; Android certificate matches previous stable."
+}

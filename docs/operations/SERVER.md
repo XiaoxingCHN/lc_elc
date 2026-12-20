@@ -27,7 +27,9 @@
 
 ## 备份与回滚入口
 
-最近升级记录（2026-12-18 `lab_team_web` 19.0.1.4.1 → 19.0.1.4.2 与 `lab_workflow` 19.0.2.0.11 → 19.0.2.0.12，升级前备份
+最近升级记录（2026-12-20 V5：`lab_team_web` 19.0.1.4.2 → 19.0.1.5.0 与 `lab_workflow` 19.0.2.0.12 → 19.0.3.0.0，升级前备份
+`/var/backups/lc-elc/20261220T083627Z-before-upgrade`；客户端三端 stable 切到 `2.0.0+39`，旧指针备份
+`/var/backups/lc-elc/client-stable-before-2.0.0-39-20261220`；网关新 release `/var/lib/lc-elc-bore/releases/p3-public-20261220-v5`，旧 include 备份 `/etc/nginx/conf.d/lc-bore-public.conf.bak-20261220-v5`；2026-12-18 `lab_team_web` 19.0.1.4.1 → 19.0.1.4.2 与 `lab_workflow` 19.0.2.0.11 → 19.0.2.0.12，升级前备份
 `/var/backups/lc-elc/20261218T072104Z-before-upgrade`；客户端三端 stable 切到 `1.5.1+38`，旧指针备份
 `/var/backups/lc-elc/client-stable-before-1.5.1-38-20261218`；2026-12-17 `lab_team_web` 19.0.1.4.0 → 19.0.1.4.1 网页概览 500 修复，升级前备份
 `/var/backups/lc-elc/20261217T132328Z-before-upgrade`；2026-12-15 `lab_team_web` 19.0.1.3.9 → 19.0.1.3.10、同日 `lab_catalog`

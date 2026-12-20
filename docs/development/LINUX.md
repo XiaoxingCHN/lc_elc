@@ -1,6 +1,6 @@
 # Linux客户端
 
-本机成品为 `releases/current/LC_ELC-Linux-1.5.1+38.tar.gz`（16,695,346 B，SHA-256 `fbdebf94…ee1`）。该包使用应用内通道的 `bundle/` 顶层；解压后保留整个目录及执行权限（`bundle/` 内程序与升级助手为 755）。Flutter 串行全量 650 通过 / 5 跳过 / 0 失败；正式应用内 stable 已切换到 `1.5.1+38`（备份 `/var/backups/lc-elc/client-stable-before-1.5.1-38-20261218`），WSLg 首帧未复测。GitHub 仍提供旧的 `1.4.0+26` 手动包。发布记录见 `maintenance/registry/client-update-1.5.1-38.json`。
+本机成品为 `releases/current/LC_ELC-Linux-2.0.0+39.tar.gz`（17,188,956 B，SHA-256 `8bd21712…baed`）。该包使用应用内通道的 `bundle/` 顶层；解压后保留整个目录及执行权限（`bundle/` 内程序与升级助手为 755）。Flutter 全量 661 通过 / 5 跳过 / 0 失败；正式应用内 stable 已切换到 `2.0.0+39`（备份 `/var/backups/lc-elc/client-stable-before-2.0.0-39-20261220`），WSLg 首帧未复测。GitHub 仍提供旧的 `1.4.0+26` 手动包。发布记录见 `maintenance/registry/client-update-2.0.0-39.json`。
 
 ## 开发环境与既有构建说明
 

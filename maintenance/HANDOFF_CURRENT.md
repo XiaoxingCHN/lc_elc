@@ -1,24 +1,31 @@
 # 当前维护交接
 
-更新于 **2026-12-20**。最新交接见[V5 统一工作空间源码候选](handoffs/2026-12-20-v5-implementation.md)，前序见[V5 版本梳理草案](handoffs/2026-12-18-v5-planning.md)、[客户端 1.5.1+38 与生产部署](handoffs/2026-12-18-client-1.5.1-38-deploy.md)、[已有袋重复入库拦截与网页时间修复](handoffs/2026-12-18-bag-duplicate-and-web-time.md)、[网页 iBOM 桌面滚动与模板值修复](handoffs/2026-12-17-ibom-desktop-scroll-template.md)、[网页库存概览 500 修复](handoffs/2026-12-17-web-overview-percent-500.md)、[1.5.0+37 生产发布](handoffs/2026-12-17-tri-platform-rollout-production.md)与[三端统一演进候选实现](handoffs/2026-12-17-tri-platform-next-version.md)，
+更新于 **2026-12-20**。最新交接见[V5 统一工作空间生产部署](handoffs/2026-12-20-v5-production-deploy.md)，前序见[V5 统一工作空间源码候选](handoffs/2026-12-20-v5-implementation.md)、[V5 版本梳理草案](handoffs/2026-12-18-v5-planning.md)、[客户端 1.5.1+38 与生产部署](handoffs/2026-12-18-client-1.5.1-38-deploy.md)、[已有袋重复入库拦截与网页时间修复](handoffs/2026-12-18-bag-duplicate-and-web-time.md)、[网页 iBOM 桌面滚动与模板值修复](handoffs/2026-12-17-ibom-desktop-scroll-template.md)、[网页库存概览 500 修复](handoffs/2026-12-17-web-overview-percent-500.md)、[1.5.0+37 生产发布](handoffs/2026-12-17-tri-platform-rollout-production.md)与[三端统一演进候选实现](handoffs/2026-12-17-tri-platform-next-version.md)，
 前序见[目录迁移备份与清理复验](handoffs/2026-12-16-verify-layout-recovery.md)和[仓库目录迁移与依赖改写](handoffs/2026-12-16-repository-layout-application.md)。
 
-## 2026-12-20 V5 源码候选（本地已提交，未部署）
+## 2026-12-20 V5 统一工作空间生产部署（已部署）
 
-- 版本：Flutter 客户端 2.0.0+39（Windows/Android/Linux 三端候选包已构建于 local/staging/client/2.0.0+39/）；lab_workflow 19.0.3.0.0、lab_team_web 19.0.1.5.0；jlc-eda 5.0.0（src/jlc-eda/build/lab-inventory-odoo_v5.0.0.eext）。生产仍为 lab_team_web 19.0.1.4.2、lab_workflow 19.0.2.0.12、客户端 1.5.1+38、EDA 分发 4.6.0。
+- 版本：Flutter 客户端 `2.0.0+39`（Windows/Android/Linux 三端 stable，正式包在 `releases/current/`，副本在 `releases/history/2.0.0+39/`）；`lab_workflow 19.0.3.0.0`、`lab_team_web 19.0.1.5.0` 已部署生产；`lab_catalog 19.0.2.0.33`、`lab_eda 19.0.1.0.7`、`lab_inventory 19.0.1.1.3` 不变；网关 `p3-public-20261220-v5`；EDA `5.0.0` 仅本地候选、未分发（正式分发 `4.6.0`）。
+- 生产核验：升级退出码 0、0 条 ERROR/CRITICAL/Traceback、182 个源码文件核对；`odoo`/`nginx`/`cloudflared` active；回环 `/web/login` 200、公网 `/team` 200、V5 页面匿名 303、更新端点 200；三端回环与公网签名清单一致且独立 Ed25519 验签通过、匿名资产 303、Android 证书 `8b4c2409…ff43`。
+- 备份/回滚：后端 `/var/backups/lc-elc/20261220T083627Z-before-upgrade`；客户端旧指针 `/var/backups/lc-elc/client-stable-before-2.0.0-39-20261220`；网关旧 release `p3-public-20261217-build37`、旧 include 备份 `/etc/nginx/conf.d/lc-bore-public.conf.bak-20261220-v5`。
+- 发布登记 `maintenance/registry/client-update-2.0.0-39.json`、`maintenance/registry/artifact-eda-5.0.0-20261220.json`；未推送远端。未验证：EDA 真实宿主（blocked）、iPad Safari 真机、三端真机覆盖安装、真实账号生产完整链路、真实 nginx 二进制网关链路；`TRC00000959/960/961` 数据未修正。详见[V5 生产部署交接](handoffs/2026-12-20-v5-production-deploy.md)。
+
+## 2026-12-20 V5 源码候选（历史，已部署）
+
+- 版本：Flutter 客户端 2.0.0+39（Windows/Android/Linux 三端候选包已构建于 local/staging/client/2.0.0+39/）；lab_workflow 19.0.3.0.0、lab_team_web 19.0.1.5.0；jlc-eda 5.0.0（src/jlc-eda/build/lab-inventory-odoo_v5.0.0.eext）。本段记录部署前的源码候选快照；当前生产版本以本文件上方“V5 统一工作空间生产部署（已部署）”为准。
 - 已完成：Web 五域导航 + 工作台 + 统一扫码（快捷归还/借出）+ /lab/return + 实物袋受控作废 + 项目 iBOM 深链；Flutter 工作台首屏、统一扫码、移除原生 2D iBOM 画布；EDA 三页签与库存写入口收口。活动源清单见 maintenance/registry/active-sources.json。
 - 验证：Web Python 305（4 跳过）、网关 38（13 跳过）、维护检查 17、Flutter 661 通过 / 5 跳过 / 0 失败、EDA 294+27、隔离 Odoo 19 全量 0 failed、纯 Python 136 OK；
-epo_check 65 项 / --verify-payloads 93 项 PASS；路由 186 条一致；三端候选包均生成。视觉：Web 真实登录 8 视口 × 7 路由 56 组无横向溢出、Flutter 5 视口真实渲染、EDA 14 场景夹具，全部截图在 local/preview/v5/。
-- 未完成/blocked：真实嘉立创 EDA 宿主验收、iPad Safari 真机、真机覆盖安装、生产部署与真实数据验收、TRC00000959/960/961 生产数据修正。详见[V5 实现交接](handoffs/2026-12-20-v5-implementation.md)。
+repo_check 65 项 / --verify-payloads 93 项 PASS；路由 186 条一致；三端候选包均生成。视觉：Web 真实登录 8 视口 × 7 路由 56 组无横向溢出、Flutter 5 视口真实渲染、EDA 14 场景夹具，全部截图在 local/preview/v5/。
+- 未完成/blocked（当时）：真实嘉立创 EDA 宿主验收、iPad Safari 真机、真机覆盖安装、真实数据验收、TRC00000959/960/961 生产数据修正；其中生产部署已于本文件中“V5 统一工作空间生产部署（已部署）”轮次完成。详见[V5 实现交接](handoffs/2026-12-20-v5-implementation.md)。
 
 ## 现在的状态
 
 生产与版本矩阵见 [CURRENT_STATE](../docs/operations/CURRENT_STATE.md)，未完成项见
-[KNOWN_GAPS](../docs/operations/KNOWN_GAPS.md)。客户端 `1.5.1+38` 三端 stable 已发布并公网验签。客户端真机覆盖安装与 EDA 插件真实宿主验收仍待完成。
+[KNOWN_GAPS](../docs/operations/KNOWN_GAPS.md)。客户端 `2.0.0+39` 三端 stable 已发布并公网验签。客户端真机覆盖安装与 EDA 插件真实宿主验收仍待完成。
 
-生产 Odoo 已升级 `lab_team_web 19.0.1.4.2`、`lab_workflow 19.0.2.0.12`，其余模块为 `lab_catalog 19.0.2.0.33`、`lab_eda 19.0.1.0.7`、`lab_inventory 19.0.1.1.3`；回环 `/web/login` 200、公网 `/team` 200、`/lab/overview` 匿名 303，网关仍为 `p3-public-20261217-build37`。现行源码见[指针](registry/active-sources.json)。
+生产 Odoo 已升级 `lab_team_web 19.0.1.5.0`、`lab_workflow 19.0.3.0.0`，其余模块为 `lab_catalog 19.0.2.0.33`、`lab_eda 19.0.1.0.7`、`lab_inventory 19.0.1.1.3`；网关为 `p3-public-20261220-v5`；客户端 stable 为 `2.0.0+39`。现行源码见[指针](registry/active-sources.json)。
 
-本轮已完成：`lab_team_web 19.0.1.4.2` / `lab_workflow 19.0.2.0.12` 生产升级、客户端 `1.5.1+38` Windows/Android/Linux 构建与 stable 发布、正式包归档和发布登记。旧 `1.5.0+37` 指针与旧发布目录保留；生产网关未改。未推送远端，未做客户端真机覆盖安装、真实登录浏览器逐页回归或 EDA 4.9.1 宿主验收；三个错误新增袋撤销与网页实物袋写管理入口仍待另行实现/授权。
+本轮已完成：`lab_team_web 19.0.1.5.0` / `lab_workflow 19.0.3.0.0` 生产升级、网关 `p3-public-20261220-v5` 切换、客户端 `2.0.0+39` Windows/Android/Linux stable 发布、正式包归档和发布登记。旧 `1.5.1+38` 指针与旧发布目录保留。未推送远端，未做客户端真机覆盖安装、真实登录浏览器逐页回归或 EDA 5.0.0 宿主验收；`TRC00000959/960/961` 数据未修正（网页受控作废流程已上线）。
 
 ## 最近几轮
 
@@ -89,8 +96,8 @@ epo_check 65 项 / --verify-payloads 93 项 PASS；路由 186 条一致；三端
    1024px 的 2 列与 1023px 的 3 列断点取舍；补 Odoo HttpCase。
 3. **网页图片验收与根治**：真实账号登录生产后逐页确认图片展示；拦截直连验证单次代理回退与
    占位；补 Odoo HttpCase。另获授权后修服务器 DNS/代理 fake-ip 根因，不放宽 `_is_blocked_ip`。
-4. **EDA 插件 4.6.0 真实宿主验收**（核心阻塞）；源码候选 4.9.1 尚未分发，也需宿主验收和发布授权。
-5. 客户端 `1.5.1+38` 真机下载/覆盖安装、Windows/Linux 原生升级演练与 WSLg 首帧检查。
+4. **EDA 插件真实宿主验收**（核心阻塞）：正式分发 `4.6.0` 未验收；V5 候选 `5.0.0` 未分发，需宿主验收和发布授权。
+5. 客户端 `2.0.0+39` 真机下载/覆盖安装、Windows/Linux 原生升级演练与 WSLg 首帧检查。
 6. 补跑 `lab_catalog 19.0.2.0.27–.33` 的 Odoo 模块测试并观察后台补全 cron 的失败重试路径；验证网页登录后的时区与桌面 iBOM 滚动。
-7. 在真实账号下跑完整生产链路（拣货单、工程资料下载、客户端 `/pick`）；另获授权后实现并执行错误袋受控撤销与网页实物袋管理入口。
+7. 在真实账号下跑完整生产链路（拣货单、工程资料下载、客户端 `/pick`、统一扫码快捷归还/借出）；`TRC00000959/960/961` 数据修正另获授权后执行（V5 网页受控作废流程已上线）。
 8. 推送远端、核对最新云端 CI 及清理废弃服务器 unit 仍需单独授权；本地可继续提交。

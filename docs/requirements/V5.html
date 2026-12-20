@@ -478,16 +478,16 @@ code{font-family:var(--mono);font-size:10.5px;background:rgba(242,244,238,.06);
 <header class="hero">
   <div class="hero-top">
     <div class="brand"><span class="brand-mark"></span>LC_ELC · 产品结构蓝图</div>
-    <span class="status-pill">草案 · 待确认</span>
+    <span class="status-pill">已部署 · 待验收</span>
   </div>
   <h1><span class="accent">V5</span>：统一工作空间<span class="subline">与三端职责重构</span></h1>
   <p class="lead">不是再补几个页面，而是把“查库存、选器件、备料、焊接、扫码入库、快捷借出/归还、纠错”收进同一个工作空间。三端共享同一套状态与动作，各自只做最擅长的部分。</p>
   <div class="meta-row">
     <span class="meta">制定 <b>2026-12-18</b></span>
-    <span class="meta">客户端 <b>1.5.1+38</b></span>
-    <span class="meta">Web <b>19.0.1.4.2</b></span>
-    <span class="meta">EDA 候选 <b>4.9.1</b> · 正式分发 <b>4.6.0</b></span>
-    <span class="meta">状态 <b>仅规划，不改生产</b></span>
+    <span class="meta">客户端 <b>2.0.0+39</b></span>
+    <span class="meta">Web <b>19.0.1.5.0</b></span>
+    <span class="meta">EDA 候选 <b>5.0.0</b> · 正式分发 <b>4.6.0</b></span>
+    <span class="meta">状态 <b>已部署生产，待验收</b></span>
   </div>
   <div class="thesis">
     <p><span class="hl">Odoo 记账与调度</span>，<span class="hl">Web 一套页面适配桌面与 iPad</span>，<span class="hl">手机扫码执行</span>，<span class="hl">EDA 在画图时连接库存</span>。</p>
@@ -567,12 +567,12 @@ code{font-family:var(--mono);font-size:10.5px;background:rgba(242,244,238,.06);
     <article class="role">
       <div class="role-head"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg></span><div><h3>Flutter 客户端</h3><span class="role-tag">现场执行 · 扫码与作业</span></div></div>
       <p><b>负责：</b>全局统一扫码（袋/器件详情 + 快捷归还/快捷借出）、入库上架、货架拣货、标签打印、我的待办、异常上报；离线只缓存公开资料与项目只读快照，写入必须联网鉴权。</p>
-      <div class="not"><strong>不负责</strong>不维护第二套库存；是否移除完整 2D iBOM 渲染待确认（见第 11 节）；不做复杂管理表单；除采购入库、独立归还、审计与管理入口外，不再为扫码可完成的动作保留独立重复入口。</div>
+<div class="not"><strong>不负责</strong>不维护第二套库存；不保留原生 2D iBOM 画布（已移除，见第 11 节）；不做复杂管理表单；除采购入库、独立归还、审计与管理入口外，不再为扫码可完成的动作保留独立重复入口。</div>
     </article>
     <article class="role tone-gold">
       <div class="role-head"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></span><div><h3>EDA 插件</h3><span class="role-tag">设计期入口 · 只申请不改账</span></div></div>
       <p><b>负责：</b>读取原理图/PCB、按 C 码查库存与团队笔记、一键放件、绑定项目和子板、四桶齐套/替代提示、同步 BOM/PCB、生成 iBOM、提交用料单、查看进度。</p>
-      <div class="not"><strong>V5 目标边界（待确认）</strong>不新增直接增减库存接口，不新增入库/领用/归还/作废能力；是否下掉现有库存领用接口见第 11 节。</div>
+<div class="not"><strong>V5 边界（已实现）</strong>不新增直接增减库存接口，不新增入库/领用/归还/作废能力；已下掉现有库存领用接口，仅保留用料申请与只读查询（5.0.0 待真实宿主验收与分发）。</div>
     </article>
   </div>
 
@@ -672,9 +672,9 @@ code{font-family:var(--mono);font-size:10.5px;background:rgba(242,244,238,.06);
     <li><b>扫码优先：</b>全局统一扫码识别 <code>LABB:</code> 袋码 / <code>LABL:</code> 库位码 / 器件 SN / 立创 C 编号，结果面板第一屏给出该袋或器件详情并直接提供<b>快捷归还</b>与<b>快捷借出（领用）</b>；除采购入库、独立归还、审计与管理入口外，能由扫码当场完成的借出、查详情、查库位不再单列独立入口；旧 URL 保留兼容跳转。</li>
     <li><b>保留独立入口：</b><b>采购入库</b>（批量导入、建袋、打印、扫码上架）与<b>归还</b>（无袋码、按领用记录查找、批量、管理兜底）继续作为独立业务入口，不合并为同一入口；快捷归还与独立归还共用同一 API、权限与“关联原领用行”约束。</li>
     <li><b>领用页：</b>独立“领用”页降为扫码/拣货失败时的兜底与批量处理入口；工作台、库存详情、项目缺料处的主按钮直接进入扫码或扫码结果。</li>
-    <li><b>Flutter：</b>底部建议收为 <code>工作台 / 库存 / 扫码 / 项目 / 我的</code>（或四格加常驻扫码入口）；扫码是全局一级动作，结果面板直接给详情、快捷归还与快捷借出；六个作业入口不再藏在器件库应用栏弹层，采购入库、独立归还、审计与管理入口不在删除范围，其余只作为待办/对象详情上下文动作或兜底。</li>
-    <li><b>项目页：</b>建议 Flutter 只读展示项目、子板、缺料、占用和 iBOM 打开入口，原生 2D iBOM 是否移除仍待确认（见第 11 节）。</li>
-    <li><b>EDA（V5 建议）：</b>拟收为三页签 <code>项目与备料</code>（默认）/ <code>器件与库存</code> / <code>连接与诊断</code>；“原理图库存”并入项目页的 BOM 体检；是否下掉现有库存领用接口仍待确认（见第 11 节）。</li>
+    <li><b>Flutter（V5 已实现）：</b>保持四格 Dock <code>库存概览 / 器件库 / 仓位 / 项目</code>，库存概览首屏为统一扫码卡、我的待办与库存摘要；扫码是全局一级动作，结果面板直接给详情、快捷归还与快捷借出；器件库应用栏「库存操作」面板仅保留五个不可扫码替代的入口（入库 / 货架拣货 / 归还 / 标签打印 / 历史追溯）。</li>
+<li><b>项目页：</b>Flutter 只读展示项目、子板、缺料、占用和网页 iBOM 打开入口；原生 2D iBOM 已移除（见第 11 节）。</li>
+<li><b>EDA（V5 已实现）：</b>已收为三页签 <code>项目与备料</code>（默认）/ <code>器件与库存</code> / <code>连接与诊断</code>；“原理图库存”并入项目页的 BOM 体检；已下掉现有库存领用接口（见第 11 节）。</li>
   </ul>
 </section>
 
@@ -786,13 +786,13 @@ code{font-family:var(--mono);font-size:10.5px;background:rgba(242,244,238,.06);
           <div class="mp-tabs"><span class="on">工作台</span><span>库存</span><span class="mid">扫码</span><span>项目</span><span>我的</span></div>
         </div>
       </div>
-      <p class="wire-cap">待办替代概览首屏；底部常驻全局统一扫码，结果面板直接给详情、快捷归还与快捷借出；采购入库、独立归还、审计与管理入口保留，其余作业作为待办/对象详情上下文动作或兜底。项目页拟保留摘要、缺料与网页 iBOM 入口；是否移除原生 2D iBOM 待确认（当前保留）。</p>
+<p class="wire-cap">待办替代概览首屏；底部常驻全局统一扫码，结果面板直接给详情、快捷归还与快捷借出；采购入库、独立归还、审计与管理入口保留，其余作业作为待办/对象详情上下文动作或兜底。项目页已保留摘要、缺料与网页 iBOM 入口；原生 2D iBOM 已移除。</p>
     </div>
     <div class="wire">
-      <div class="wire-head"><b>EDA 插件 · 三页签（V5 建议）</b><span>设计期入口 · 写边界待确认</span></div>
+<div class="wire-head"><b>EDA 插件 · 三页签（V5 已实现）</b><span>设计期入口 · 已无库存写入口</span></div>
       <div class="stage">
         <div class="mock-eda">
-          <div class="me-top"><span class="me-logo"></span><div><b>实验室库存联动</b><span>设计期助手 · V5 拟不写库存（待确认）</span></div></div>
+<div class="me-top"><span class="me-logo"></span><div><b>实验室库存联动</b><span>设计期助手 · V5 不写库存（已实现）</span></div></div>
           <div class="me-tabs"><span class="on">项目与备料</span><span>器件与库存</span><span>连接与诊断</span></div>
           <div class="me-row"><label>项目 / 子板</label><b>无线link / PCB1</b><span class="me-tag">已绑定</span></div>
           <div class="me-row"><label>iBOM 同步</label><b>已就绪 · 09:41</b><span class="me-tag dim">查看</span></div>
@@ -848,15 +848,15 @@ code{font-family:var(--mono);font-size:10.5px;background:rgba(242,244,238,.06);
 </section>
 
 <section id="ibom">
-  <div class="sec-head"><span class="sec-num">07</span><h2>iBOM：从四段独立实现收成一条链路</h2><span class="sec-sub">建议目标：一个生成器 + 一套校验 + 一个查看器；Flutter 是否移除 2D iBOM 待确认</span></div>
+<div class="sec-head"><span class="sec-num">07</span><h2>iBOM：从四段独立实现收成一条链路</h2><span class="sec-sub">已实现：一个生成器 + 一套校验 + 一个查看器；Flutter 原生 2D iBOM 已移除</span></div>
   <div class="pipeline">
     <div class="pipe gold"><span class="p-tag">01 · GENERATOR</span><b>EDA 插件（建议生成器）</b><span>展开模板、规范化字段与几何，生成 <code>ibom_json</code>；V5 拟不直接改库存。</span></div>
     <span class="pipe-arrow">→</span>
     <div class="pipe green"><span class="p-tag">02 · AUTHORITY</span><b>Odoo 服务端</b><span>上传即校验与规范化；拒绝坏数据；保存唯一规范快照与版本/哈希。</span></div>
     <span class="pipe-arrow">→</span>
-      <div class="pipe lime"><span class="p-tag">03 · VIEWER</span><b>Web 建议主查看器</b><span>同一套页面/路由/渲染代码，响应式适配桌面与 iPad 视口；只读库存提示。Flutter 是否移除 2D iBOM 待确认。</span></div>
+<div class="pipe lime"><span class="p-tag">03 · VIEWER</span><b>Web 统一查看器</b><span>同一套页面/路由/渲染代码，响应式适配桌面与 iPad 视口；只读库存提示。Flutter 原生 2D iBOM 已移除。</span></div>
     <span class="pipe-arrow">→</span>
-    <div class="pipe dim"><span class="p-tag">04 · SUMMARY</span><b>Flutter 摘要（待确认）</b><span>建议只保留项目摘要、缺料/占用、网页 iBOM 打开入口；是否<b>移除原生 2D iBOM 渲染器</b>见第 11 节。</span></div>
+<div class="pipe dim"><span class="p-tag">04 · SUMMARY</span><b>Flutter 摘要（已实现）</b><span>只保留项目摘要、缺料/占用、网页 iBOM 打开入口；<b>原生 2D iBOM 渲染器已移除</b>（见第 11 节）。</span></div>
   </div>
   <div class="ibom-grid">
     <div class="ibom-card">
@@ -913,7 +913,7 @@ code{font-family:var(--mono);font-size:10.5px;background:rgba(242,244,238,.06);
       <h3>已上线修复补验收</h3>
       <ul class="bullets">
         <li>验证已有袋重复入库拦截、归还页扫码定位、作业流水浏览器时区与 EDA 令牌时间。</li>
-        <li><code>lab_team_web 19.0.1.4.2</code> 桌面 iBOM 列表滚动与模板兜底放入真实账号桌面浏览器复测，不只跑单测。</li>
+<li><code>lab_team_web 19.0.1.5.0</code> 桌面 iBOM 列表滚动与模板兜底放入真实账号桌面浏览器复测，不只跑单测。</li>
         <li>复核 <code>lab_catalog</code> 后补全 cron 的失败重试上限；旧条目是否批量入队另行授权。</li>
       </ul>
     </div>
@@ -966,8 +966,8 @@ code{font-family:var(--mono);font-size:10.5px;background:rgba(242,244,238,.06);
       <ul>
         <li>工作台替代概览首屏；统一扫码成为一级动作并覆盖袋/器件详情、快捷归还与快捷借出</li>
         <li>移除隐藏的六项作业弹层；保留采购入库、独立归还、审计与管理入口及无法由扫码替代的上下文动作，独立领用页仅作扫码/拣货兜底</li>
-        <li>项目/iBOM 收为摘要、缺料、占用与网页打开入口（待确认）</li>
-        <li>原生 2D iBOM 是否移除待确认；保留入库、拣货、标签打印与离线只读边界</li>
+<li>项目/iBOM 已收为摘要、缺料、占用与网页打开入口</li>
+<li>原生 2D iBOM 已移除；保留入库、拣货、标签打印与离线只读边界</li>
       </ul>
       <div class="exit">出口：三端构建 + 真机覆盖安装</div>
     </div>
@@ -1027,7 +1027,7 @@ code{font-family:var(--mono);font-size:10.5px;background:rgba(242,244,238,.06);
 </section>
 
 <section id="decisions">
-  <div class="sec-head"><span class="sec-num">11</span><h2>决策状态</h2><span class="sec-sub">已确认 4 项（2026-12-18）；待确认项拍板后冻结对应任务书</span></div>
+<div class="sec-head"><span class="sec-num">11</span><h2>决策状态</h2><span class="sec-sub">V5 决策已全部确认（2026-12-18，2026-12-20 实现并部署）；剩余为真实验收</span></div>
   <div class="dec-block">
     <div class="dec-sub done">已确认（2026-12-18）<span>4 项</span></div>
     <div class="decisions">
@@ -1038,14 +1038,14 @@ code{font-family:var(--mono);font-size:10.5px;background:rgba(242,244,238,.06);
     </div>
   </div>
   <div class="dec-block">
-    <div class="dec-sub">待确认<span>6 项</span></div>
+    <div class="dec-sub">已确认并已实现<span>6 项</span></div>
     <div class="decisions">
-      <div class="decision todo key"><span class="dn">1</span><div class="dbody"><h3>是否批准整体职责划分与 EDA 去库存写能力<span class="dstatus">待确认</span></h3><p>Web 一套页面做计划/审批/管理/iBOM、Flutter 现场扫码执行、EDA 设计期查询与用料申请、Odoo 唯一事实源；EDA 是否在 V5 下掉现有库存领用接口，只保留用料申请与只读查询。</p></div></div>
-      <div class="decision todo key"><span class="dn">2</span><div class="dbody"><h3>是否同意 V5 移除 Flutter 原生 2D iBOM 画布<span class="dstatus">待确认</span></h3><p>统一以 Web iBOM 为唯一查看器；Flutter 仅保留项目摘要、缺料和网页跳转。</p></div></div>
-      <div class="decision todo key"><span class="dn">3</span><div class="dbody"><h3>是否批准“扫码优先”的入口删减清单<span class="dstatus">待确认</span></h3><p>除保留的采购入库、独立归还入口及审计/管理类入口外，借出、查详情、查库位等能由统一扫码完成的动作逐项确认不再单列；具体旧入口删减、降级与重定向清单实施前冻结。</p></div></div>
-      <div class="decision todo"><span class="dn">4</span><div class="dbody"><h3>快捷借出默认领用人及是否需要选择项目<span class="dstatus">待确认</span></h3><p>是否同意快捷借出直接绑定当前登录账号为领用人（代领由管理员权限决定），以及快捷借出是否需要同时选择项目。</p></div></div>
-      <div class="decision todo"><span class="dn">5</span><div class="dbody"><h3>实物袋作废/修正的权限和条件<span class="dstatus">待确认</span></h3><p>建议仅管理员、必须有原因、无后续领用归还、反向留痕、二次确认；确认后另行授权执行生产数据修正。</p></div></div>
-      <div class="decision todo"><span class="dn">6</span><div class="dbody"><h3>V5 的组件目标版本号与发布时间窗<span class="dstatus">待确认</span></h3><p>各组件独立递增；EDA 是否直接进入 <code>5.0.0</code> 大版本？</p></div></div>
+      <div class="decision done"><span class="dn">✓</span><div class="dbody"><h3>整体职责划分与 EDA 去库存写能力<span class="dstatus">已实现</span></h3><p>Web 一套页面做计划/审批/管理/iBOM、Flutter 现场扫码执行、EDA 设计期查询与用料申请、Odoo 唯一事实源；EDA 5.0.0 已下掉库存领用接口，只保留用料申请与只读查询（候选未分发）。</p></div></div>
+      <div class="decision done"><span class="dn">✓</span><div class="dbody"><h3>移除 Flutter 原生 2D iBOM 画布<span class="dstatus">已实现</span></h3><p>统一以 Web iBOM 为唯一查看器；Flutter 仅保留项目摘要、缺料和网页跳转，已随 2.0.0+39 发布。</p></div></div>
+      <div class="decision done"><span class="dn">✓</span><div class="dbody"><h3>“扫码优先”的入口删减<span class="dstatus">已实现</span></h3><p>除保留的采购入库、独立归还及审计/管理类入口外，借出、查详情等由统一扫码完成；旧 URL 保留 303 兼容跳转。</p></div></div>
+      <div class="decision done"><span class="dn">✓</span><div class="dbody"><h3>快捷借出领用人<span class="dstatus">已实现</span></h3><p>快捷借出绑定当前登录账号为领用人，代领由管理员权限决定。</p></div></div>
+      <div class="decision done"><span class="dn">✓</span><div class="dbody"><h3>实物袋受控作废<span class="dstatus">已实现</span></h3><p>管理员专用、必须有原因、二次确认、幂等留痕；V5 网页实物袋管理已上线，<code>TRC00000959/960/961</code> 数据修正需另行授权执行。</p></div></div>
+      <div class="decision done"><span class="dn">✓</span><div class="dbody"><h3>V5 组件版本<span class="dstatus">已发布</span></h3><p>客户端 <code>2.0.0+39</code>、<code>lab_team_web 19.0.1.5.0</code>、<code>lab_workflow 19.0.3.0.0</code> 已部署生产；EDA <code>5.0.0</code> 为未分发候选。</p></div></div>
     </div>
   </div>
 </section>
@@ -1066,7 +1066,7 @@ code{font-family:var(--mono);font-size:10.5px;background:rgba(242,244,238,.06);
 
 </main>
 <footer class="foot">
-  <div>依据 <a href="V5.md">docs/requirements/V5.md</a> 整理 · 本页为自包含静态蓝图，无外部资源与脚本 · 仅规划草案，未修改源码、版本登记或生产环境</div>
+  <div>依据 <a href="V5.md">docs/requirements/V5.md</a> 整理 · 本页为自包含静态蓝图，无外部资源与脚本 · V5 已部署生产（2026-12-20），真实宿主/真机/账号验收待补</div>
   <div class="src">
     <a href="V5.md">V5 方案</a>
     <a href="NEXT_VERSION_TRI_PLATFORM.md">上一版规格</a>

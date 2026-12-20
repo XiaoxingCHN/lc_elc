@@ -6,15 +6,21 @@
 
 | 模块 | 生产已记录版本 |
 |---|---|
-| lab_workflow | 19.0.2.0.12 |
-| lab_team_web | 19.0.1.4.2 |
+| lab_workflow | 19.0.3.0.0 |
+| lab_team_web | 19.0.1.5.0 |
 | lab_eda | 19.0.1.0.7 |
 | lab_catalog | 19.0.2.0.33 |
 | lab_inventory | 19.0.1.1.3 |
 | lab_theme | 19.0.1.0.2 |
 | lab_site | 19.0.1.0.0 |
 
-2026-12-18 已部署 `lab_team_web 19.0.1.4.1 → 19.0.1.4.2` 与
+2026-12-20 已部署 V5：`lab_team_web 19.0.1.4.2 → 19.0.1.5.0` 与
+`lab_workflow 19.0.2.0.12 → 19.0.3.0.0`；升级前备份 `/var/backups/lc-elc/20261220T083627Z-before-upgrade`；
+公网网关切换 `/var/lib/lc-elc-bore/releases/p3-public-20261220-v5`，旧 include 备份
+`/etc/nginx/conf.d/lc-bore-public.conf.bak-20261220-v5`。三端客户端 stable 已切到 `2.0.0+39`，
+旧指针备份 `/var/backups/lc-elc/client-stable-before-2.0.0-39-20261220`。EDA 5.0.0 仅本地候选、未分发。
+
+2026-12-18 历史：已部署 `lab_team_web 19.0.1.4.1 → 19.0.1.4.2` 与
 `lab_workflow 19.0.2.0.11 → 19.0.2.0.12`，升级前备份
 `/var/backups/lc-elc/20261218T072104Z-before-upgrade`；公网网关保持
 `p3-public-20261217-build37`。三端客户端 stable 已切到 `1.5.1+38`，旧指针备份
@@ -28,7 +34,7 @@
 后续两模块升级脚本已执行成功。新增库存概览、桌面冻结检索栏与两阶段检索。
 概览公网网关规则已发布，匿名跳转及真实账号页面均已验证。
 
-客户端 stable 为 `1.5.1+38`（三端），EDA 插件 `4.6.0`。版本矩阵、备份路径与未验证项见
+客户端 stable 为 `2.0.0+39`（三端），EDA 插件正式分发 `4.6.0`、候选 `5.0.0`。版本矩阵、备份路径与未验证项见
 [运维状态](../docs/operations/CURRENT_STATE.md)。历史上线记录已归档进 TOMC 记忆。
 
 `lab_catalog 19.0.2.0.33`（自 `.31` 起）的抓取链路以官方 SMT 资料优先；缺少图片或数据手册的条目由

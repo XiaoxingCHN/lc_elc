@@ -1,6 +1,6 @@
 # Windows客户端
 
-本机成品为 `releases/current/LC_ELC-Windows-1.5.1+38-x64.zip`（37,112,036 B，SHA-256 `97285707…61427`）。该包使用应用内通道的 `bundle/` 顶层；解压整个 ZIP，在完整 `bundle/` 目录内运行 `lab_inventory_client.exe`。Flutter 串行全量 650 通过 / 5 跳过 / 0 失败；正式应用内 stable 已切换到 `1.5.1+38`（备份 `/var/backups/lc-elc/client-stable-before-1.5.1-38-20261218`）。原生升级/首帧复测未做。发布记录见 `maintenance/registry/client-update-1.5.1-38.json`。
+本机成品为 `releases/current/LC_ELC-Windows-2.0.0+39-x64.zip`（37,951,060 B，SHA-256 `94fe7e34…c1ca`）。该包使用应用内通道的 `bundle/` 顶层；解压整个 ZIP，在完整 `bundle/` 目录内运行 `lab_inventory_client.exe`。Flutter 全量 661 通过 / 5 跳过 / 0 失败；正式应用内 stable 已切换到 `2.0.0+39`（备份 `/var/backups/lc-elc/client-stable-before-2.0.0-39-20261220`）。原生升级/首帧复测未做。发布记录见 `maintenance/registry/client-update-2.0.0-39.json`。
 
 ## 开发环境与既有构建说明
 

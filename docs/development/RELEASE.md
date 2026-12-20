@@ -1,6 +1,6 @@
 # 构建、发布与追溯
 
-当前本机成品见[发布索引](../../releases/README.md)。三端 `1.5.1+38` 的实际包及源分开登记。桌面手动安装与应用内通道包可使用不同的外层结构，应用内通道归档必须含 `bundle/`。签名清单的 `source_commit` 应对应构建源码。
+当前本机成品见[发布索引](../../releases/README.md)。三端 `2.0.0+39` 的实际包及源分开登记。桌面手动安装与应用内通道包可使用不同的外层结构，应用内通道归档必须含 `bundle/`。签名清单的 `source_commit` 应对应构建源码。
 
 现行成品集中取用自 `releases/current/`；`python tools/collect_current_releases.py` 优先校验统一成品目录，缺失时从 `releases/history/`、`local/staging/` 或仍保留的旧登记原件按哈希寻回。可运行 `python tools/collect_current_releases.py --archive-current` 建立已登记成品的恢复副本。旧登记的路径、哈希及构建关联按发布时状态保存；旧组件目录下的历史产物不能作为新构建来源。
 
@@ -8,7 +8,7 @@
 
 历史归档基线是客户端 `1.0.1`、EDA `3.0.3` 和服务端 `2026-10-18` 修复包。它们的历史 SHA-256 见 `maintenance/registry/releases.json`。
 
-新构建从权威源开始，默认写到 `local/build/client-<平台>-<时间>/`，不修改正式发布目录。三端 `1.5.1+38` 已由 `tools/build_client.py` 从 `src/flutter/` 实际构建。候选打包使用显式参数的 `tools/package_client_release.py`，输出到 `local/staging/client/<版本>/<平台>/`，包含成品、`SOURCE_MANIFEST.json` 和 `ARTIFACT.json`；审批与验收后才可进入根 `releases/current/`，旧版本进入 `releases/history/<版本>/`。服务器通道的桌面归档单独按 `bundle/` 布局打包并签名。实机升级仍按[当前状态](../operations/CURRENT_STATE.md)记录。
+新构建从权威源开始，默认写到 `local/build/client-<平台>-<时间>/`，不修改正式发布目录。三端 `2.0.0+39` 已由 `tools/build_client.py` 从 `src/flutter/` 实际构建。候选打包使用显式参数的 `tools/package_client_release.py`，输出到 `local/staging/client/<版本>/<平台>/`，包含成品、`SOURCE_MANIFEST.json` 和 `ARTIFACT.json`；审批与验收后才可进入根 `releases/current/`，旧版本进入 `releases/history/<版本>/`。服务器通道的桌面归档单独按 `bundle/` 布局打包并签名。实机升级仍按[当前状态](../operations/CURRENT_STATE.md)记录。
 
 ```sh
 python tools/build_client.py --platform android --dry-run
