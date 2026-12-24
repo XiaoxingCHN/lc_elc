@@ -18,7 +18,7 @@ TOMC 记忆（`lc-elc-open-work`），本文件只列「现在还没做到的事
 
 ## V5 已部署生产，待真实验收（2026-12-20）
 
-V5 已部署生产：Flutter 2.0.0+39（三端 stable）、lab_workflow 19.0.3.0.0、lab_team_web 19.0.1.5.0、网关 p3-public-20261220-v5。jlc-eda 5.0.0 仍是本地候选、未分发。以下项目未完成，不能因单测、构建或静态夹具通过而视为通过：
+V5 已部署生产：Flutter 2.0.0+39（三端 stable）、lab_workflow 19.0.3.0.0、lab_team_web 19.0.1.5.0、网关 p3-public-20261220-v5-lcsc（在 V5 release 基础上补 5 条 `/lab/api/lcsc/*` 密钥接口）。jlc-eda 5.0.0 仍是本地候选、未分发。以下项目未完成，不能因单测、构建或静态夹具通过而视为通过：
 
 - **blocked**：真实嘉立创 EDA 专业版宿主导入 src/jlc-eda/build/lab-inventory-odoo_v5.0.0.eext 后的原语读取、菜单保活、BOM/iBOM 同步与真实 Odoo 鉴权往返。
 - 真实 iPad Safari 横竖屏触控验收；本地视觉证据是 Edge 桌面/移动仿真视口与 Flutter Widget 渲染，不等于 iPad 真机。
@@ -51,6 +51,7 @@ V5 已部署生产：Flutter 2.0.0+39（三端 stable）、lab_workflow 19.0.3.0
 | 网页自适应布局（已部署 `lab_team_web 19.0.1.3.10`） | `lab_team_web` 纯 Python 238 项（234 通过 / 4 跳过，含 6 项自适应契约）；Edge 159 静态预览覆盖 320–2560px，无横向溢出、左右边距一致；生产升级退出码 0、0 条 ERROR、服务 active、70 个模块文件一致、公网 `/team` 200 且新 `team.css` 生效 | 真实账号登录后的详情页/作业页/长表格逐页检查；Odoo HttpCase；1024px 两列与 1023px 三列断点取舍待确认 |
 | 网页库存概览、冻结检索与两阶段加载（`lab_team_web 19.0.1.3.11` / `lab_catalog 19.0.2.0.32`） | Odoo 版本和 124 个部署文件校验一致。公网匿名正确跳转，真实账号的两个概览入口及库存/无库存切换通过。本地网页测试 244 通过 / 4 跳过 | Odoo HttpCase、供应商合并、窄屏触摸和无障碍抽查 |
 | 网页「确定录入系统」 | Web 与客户端均调用 `POST /lab/api/inventory/pending/enter`，Odoo 已注册，V5 网关 `p3-public-20261220-v5` 已加入精确 `location =`，网关契约 38 项通过 | 真实账号生产环境的登录会话、角色及幂等验收 |
+| 网页立创开放平台密钥池 | 5 条 `/lab/api/lcsc/*` 路由 Odoo 已注册；网关 `p3-public-20261220-v5-lcsc` 已补精确 POST 白名单，公网匿名 POST 均到达 Odoo（会话过期），契约测试与渲染通过 | 真实管理员登录后的列表/添加/启停/删除/重置操作、非管理员 403 与 SecretKey 不回显逐项点验 |
 | 拣货单与工程资料 | 模型、网页、接口的单测与隔离验证 | 真实账号在生产跑完整链路（建单 → 预占 → 发放 → 过期释放） |
 | 网页库位树 | 隔离浏览器交互、生产数据与公网新版资源 | 生产账号完整交互 |
 | 发布渠道 | 本机成品与服务器 stable 已登记 | Windows 和 Android 包内精臣组件的公开再分发许可待确认 |

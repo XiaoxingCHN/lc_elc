@@ -13,6 +13,24 @@
 > 同日后续将 `lab_team_web 19.0.1.3.11` 与 `lab_catalog 19.0.2.0.32` 部署至 Odoo。
 > 库存概览的公网网关规则于 2026-12-16 发布，匿名和真实账号均已验证两个入口。
 
+## 2026-12-20 立创开放平台密钥池网关修复（已部署）
+
+- 网页设置页「立创开放平台密钥」报 `接口不可用（404），请联系管理员。`；根因是
+  `lab_team_web` 前端调用的 5 条 JSON-RPC（`/lab/api/lcsc/keys`、
+  `/lab/api/lcsc/key_{create,toggle,remove,reset}`）已在 `lab_catalog` 注册，但公网网关
+  模板与 `p3-public-20261220-v5/gateway.conf` 未登记，请求落入默认 404。
+- 已在模板目录 API 区块后补 5 条精确 POST `location =`（`limit_except POST { deny all; }`
+  + 代理头），角色与密钥仍由 `lab_catalog` 模型层校验，任何响应不回显 SecretKey。
+- 新网关 release `/var/lib/lc-elc-bore/releases/p3-public-20261220-v5-lcsc`：
+  `gateway.conf` 40,348 B，SHA-256 `9f98bc8b6f569827c16b2d803fc4b43f40cf2e85629738e02fd30e730a051219`，
+  179 个精确 `location =` + 2 条正则（较旧版多 5 条）；`nginx -t` 通过并 reload；
+  旧 release `p3-public-20261220-v5` 保留，include 备份
+  `/etc/nginx/conf.d/lc-bore-public.conf.bak-20261220-v5-lcsc`。
+- 公网核验：5 条 `lcsc` 端点匿名 POST 均为 200 + Odoo 会话过期 JSON-RPC 错误（到达 Odoo），
+  `/team` 200、`/lab/workbench` 303、`/lab/api/catalog/search` 200；`odoo`/`nginx`/`cloudflared`
+  均 active。契约测试 40 项（13 跳过）；相关网关测试合计 90 项（20 跳过）。见
+  [网关修复交接](../../maintenance/handoffs/2026-12-20-lcsc-key-gateway.md)。
+
 ## 2026-12-20 V5 统一工作空间生产部署（已部署）
 
 - 生产组件：Flutter 客户端 `2.0.0+39`；`lab_workflow 19.0.3.0.0`；`lab_team_web 19.0.1.5.0`；`lab_catalog 19.0.2.0.33`、`lab_eda 19.0.1.0.7`、`lab_inventory 19.0.1.1.3` 保持不变。EDA `5.0.0` 仅本地候选（173,061 B / `fceefa80…3c41`），正式分发仍为 `4.6.0`。活动源清单：`source-client-v5-final-20261220.json`、`source-server-v5-20261220.json`、`source-eda-v5-20261220.json`。
@@ -63,16 +81,20 @@
 | 站点 | `https://team.l-creation.club`（Cloudflare Tunnel → nginx `127.0.0.1:18443` → Odoo `8069`） |
 | 数据库 | `LcHardwareHouse` |
 | Odoo | 2026-12-20 核验为 installed：`lab_team_web 19.0.1.5.0`、`lab_catalog 19.0.2.0.33`、`lab_workflow 19.0.3.0.0`、`lab_eda 19.0.1.0.7`、`lab_inventory 19.0.1.1.3` |
-| 网关 | `/var/lib/lc-elc-bore/releases/p3-public-20261220-v5`，174 个精确 `location =` + 2 条正则 |
+| 网关 | `/var/lib/lc-elc-bore/releases/p3-public-20261220-v5-lcsc`，179 个精确 `location =` + 2 条正则（在 V5 release 基础上补 5 条 `lcsc` 密钥接口） |
 | 客户端 stable | `2.0.0+39`（三端，2026-12-20 发布） |
 
-2026-12-20 已完成 V5 生产部署：Odoo 升级退出码 0、0 条 ERROR/CRITICAL/Traceback，
+2026-12-20 已完成 V5 生产部署并随后补网关门禁：Odoo 升级退出码 0、0 条 ERROR/CRITICAL/Traceback，
 `lab_team_web 19.0.1.5.0` 与 `lab_workflow 19.0.3.0.0` installed，odoo/nginx/cloudflared active；
 回环 `/web/login` 200、公网 `/team` 200，V5 页面匿名 303，更新端点 200；升级后 Odoo 日志错误数 0。
 网关 `p3-public-20261220-v5` 的 `gateway.conf` SHA-256 为
 `525d02973bca4b131ae7c52373397b618bb5a3f7cb2c72465a8bb6ccbe250bde`，旧 include 备份为
 `/etc/nginx/conf.d/lc-bore-public.conf.bak-20261220-v5`。客户端三端 stable 指针已切换并完成回环与公网验签，
 旧指针备份在 `/var/backups/lc-elc/client-stable-before-2.0.0-39-20261220`。
+随后当天补丁切换 `p3-public-20261220-v5-lcsc`：`gateway.conf` SHA-256
+`9f98bc8b6f569827c16b2d803fc4b43f40cf2e85629738e02fd30e730a051219`、179 个精确
+`location =` + 2 条正则，include 备份
+`/etc/nginx/conf.d/lc-bore-public.conf.bak-20261220-v5-lcsc`。
 
 2026-12-18 已完成上一轮客户端 `1.5.1+38` 发布与后端更新：Odoo 升级退出码 0、0 条
 ERROR/CRITICAL/Traceback，`lab_team_web 19.0.1.4.2` 与 `lab_workflow 19.0.2.0.12` installed，
@@ -372,6 +394,7 @@ active EDA source manifest 由[当前指针](../../maintenance/registry/active-s
 |---|---|
 | 服务端升级前（2026-12-20 V5 lab_team_web+lab_workflow） | `/var/backups/lc-elc/20261220T083627Z-before-upgrade` |
 | 网关 include 切换前（2026-12-20 V5） | `/etc/nginx/conf.d/lc-bore-public.conf.bak-20261220-v5` |
+| 网关 include 切换前（2026-12-20 V5 + LCSC 密钥接口补丁） | `/etc/nginx/conf.d/lc-bore-public.conf.bak-20261220-v5-lcsc`（旧 release `p3-public-20261220-v5` 保留） |
 | 客户端通道（2026-12-20 切到 2.0.0+39 前） | `/var/backups/lc-elc/client-stable-before-2.0.0-39-20261220` |
 | 服务端升级前（2026-12-18 lab_team_web+lab_workflow） | `/var/backups/lc-elc/20261218T072104Z-before-upgrade` |
 | 服务端升级前（2026-12-17 五模块） | `/var/backups/lc-elc/20261217T120113Z-before-upgrade` |

@@ -27,6 +27,8 @@
 #   /lab/api/catalog/{search,detail,categories,facets,fetch,fetch_status}
 #     （fetch/fetch_status 为按需抓取；服务端另有限流、锁与权限校验，网关只放行精确 POST）
 #   /lab/api/catalog/{bind,create_material}（materials 页使用；角色仍由后端 catalog 权限校验）
+# 立创开放平台密钥池（lab_catalog，管理员维护，精确 POST 5 条）：
+#   /lab/api/lcsc/{keys,key_create,key_toggle,key_remove,key_reset}
 # 旧 /lab/scan 兼容：只做站内相对 303 迁移，**没有** proxy_pass，旧 inline 控制台永不可达
 #   GET/HEAD /lab/scan[?raw=...]  ->  303 /team/scan$is_args$args
 # 旧菜单动作 GET 兼容（lab_team_web/controllers/legacy_entries.py，13 条**固定 xmlid** 精确路径）：
@@ -229,6 +231,14 @@ server {
     location = /lab/api/catalog/notes/list      { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/catalog/notes/create    { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/catalog/notes/archive   { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    # ---------- 立创开放平台密钥池（lab_catalog，仅管理员，精确 POST 5 条） ----------
+    # 密钥的新增、启停、删除与超限重置全部由 lab_catalog 模型层校验管理员权限；
+    # 任何响应都不返回 SecretKey。网关只放行路径与方法，不做角色判断。
+    location = /lab/api/lcsc/keys       { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/lcsc/key_create { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/lcsc/key_toggle { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/lcsc/key_remove { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
+    location = /lab/api/lcsc/key_reset  { limit_except POST { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/asset              { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/export/inventory.csv        { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }
     location = /lab/api/export/project_shortage.csv { limit_except GET HEAD { deny all; } proxy_pass @UPSTREAM@; include bore-proxy-headers.conf; }

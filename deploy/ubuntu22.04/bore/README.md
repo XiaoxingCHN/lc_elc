@@ -90,6 +90,9 @@ BORE_BIN="$(pwd)/local/build/bore-p1-20261026/runtime/bore" \
   退出改为**原生 POST 表单 + CSRF**（/team 基址），因此不需要放宽 CSP 去兼容测试侧 fetch。
 - 图片 CSP 白名单已于 2026-12-15 部署到生产 release `p3-public-20261215-v1`；`nginx -t`
   通过并重载，公网 `/team` 响应已包含两个精确图片 CDN，`script-src` / `connect-src` 仍为 `'self'`。
+- 立创开放平台密钥池 5 条 `/lab/api/lcsc/*` 精确 POST 白名单已于 2026-12-20 补入模板，并渲染
+  生产 release `p3-public-20261220-v5-lcsc`（179 个精确 `location =` + 2 条正则）；`nginx -t`
+  通过并重载，公网匿名 POST 到达 Odoo。旧 release `p3-public-20261220-v5` 保留供回滚。
 - 参考：Nginx [proxy_set_header](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_set_header)｜MDN [CSP form-action](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/form-action)。
 
 ## 真实 UI 与同轮证据（P2）

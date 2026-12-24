@@ -16,7 +16,8 @@
 
 2026-12-20 已部署 V5：`lab_team_web 19.0.1.4.2 → 19.0.1.5.0` 与
 `lab_workflow 19.0.2.0.12 → 19.0.3.0.0`；升级前备份 `/var/backups/lc-elc/20261220T083627Z-before-upgrade`；
-公网网关切换 `/var/lib/lc-elc-bore/releases/p3-public-20261220-v5`，旧 include 备份
+公网网关先切换 `/var/lib/lc-elc-bore/releases/p3-public-20261220-v5`，随后为补齐
+`/lab/api/lcsc/*` 5 条密钥接口切到 `p3-public-20261220-v5-lcsc`；旧 include 备份
 `/etc/nginx/conf.d/lc-bore-public.conf.bak-20261220-v5`。三端客户端 stable 已切到 `2.0.0+39`，
 旧指针备份 `/var/backups/lc-elc/client-stable-before-2.0.0-39-20261220`。EDA 5.0.0 仅本地候选、未分发。
 

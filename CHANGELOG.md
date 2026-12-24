@@ -5,6 +5,10 @@
 
 ## 2026-12-20 V5 统一工作空间生产部署（已部署）
 
+- 修复网页「立创开放平台密钥」接口 404：网关补 `/lab/api/lcsc/keys` 与
+  `key_create/key_toggle/key_remove/key_reset` 5 条精确 POST 白名单，渲染
+  `p3-public-20261220-v5-lcsc`（179 个精确 `location =` + 2 条正则）并 reload；
+  旧 release 保留，回滚 include 备份 `/etc/nginx/conf.d/lc-bore-public.conf.bak-20261220-v5-lcsc`。
 - 生产 Odoo 已升级 `lab_team_web` `19.0.1.4.2 → 19.0.1.5.0`、`lab_workflow` `19.0.2.0.12 → 19.0.3.0.0`；`lab_catalog 19.0.2.0.33`、`lab_eda 19.0.1.0.7`、`lab_inventory 19.0.1.1.3` 保持不变。服务端部署包 `deploy-v5-20261220.tar.gz`（13,633,364 B，SHA-256 `f861425f0ed80a38a1b8ad650dc0729361ce87e02c695a74a058cefe76c09d30`）升级退出码 0、0 条 ERROR/CRITICAL/Traceback、182 个源码文件逐项核对通过，`odoo` / `nginx` / `cloudflared` 均 active，回环 `/web/login` 200。升级前备份 `/var/backups/lc-elc/20261220T083627Z-before-upgrade`。
 - 公网网关切换到 `/var/lib/lc-elc-bore/releases/p3-public-20261220-v5`（`gateway.conf` SHA-256 `525d02973bca4b131ae7c52373397b618bb5a3f7cb2c72465a8bb6ccbe250bde`，174 个精确 `location =` + 2 条正则），补齐 `/lab/workbench`、`/lab/return`、`/lab/api/workbench/summary`、`/lab/api/inventory/pending/enter`、`/lab/api/inventory/bag_void` 等 V5 路由；`nginx -t` 通过并已 reload，回环 TLS 检查 `/team` 200、V5 页面匿名 303、更新端点 200。
 - 三端客户端 stable 切到 `2.0.0+39`（源提交 `fe844c656df337360d35ce6d4c5e2d0359c19338`，源清单 `source-client-v5-final-20261220.json`）：Windows 37,951,060 B / `94fe7e34…c1ca`，Android 109,009,440 B / `8cc76fcb…850e`，Linux 17,188,956 B / `8bd21712…baed`。回环与公网三份签名清单一致并经独立 Ed25519 验签，匿名资产请求 303，Android 证书仍为 `8b4c2409…ff43`；旧指针备份 `/var/backups/lc-elc/client-stable-before-2.0.0-39-20261220`。

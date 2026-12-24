@@ -219,6 +219,15 @@ P3_CATALOG_WRITE_PATHS = (
 
 P3_CATALOG_PATHS = P3_CATALOG_READ_PATHS + P3_CATALOG_WRITE_PATHS
 
+#: 立创开放平台密钥池（lab_catalog，管理员维护，精确 POST 5 条）。
+P3_LCSC_KEY_PATHS = (
+    "/lab/api/lcsc/keys",
+    "/lab/api/lcsc/key_create",
+    "/lab/api/lcsc/key_toggle",
+    "/lab/api/lcsc/key_remove",
+    "/lab/api/lcsc/key_reset",
+)
+
 #: 只读 CSV 导出端点（Wave 3B，GET/HEAD 精确匹配，auth='user'）。
 P3_EXPORT_PATHS = (
     "/lab/api/export/inventory.csv",
@@ -420,6 +429,21 @@ class P3AllowlistTextTest(unittest.TestCase):
         for extra in ("/lab/api/catalog/delete", "/lab/api/catalog/unbind"):
             self.assertIsNone(location_for(extra), extra)
 
+    def test_lcsc_key_apis_are_exact_post_only(self):
+        """立创开放平台密钥池 5 条逐条精确 POST；管理员权限由后端模型校验。"""
+        self.assertEqual(len(P3_LCSC_KEY_PATHS), 5)
+        self.assertEqual(len(set(P3_LCSC_KEY_PATHS)), 5)
+        for path in P3_LCSC_KEY_PATHS:
+            with self.subTest(path=path):
+                line = location_for(path)
+                self.assertIsNotNone(line, "缺少 LCSC 密钥 API location：%s" % path)
+                self.assertIn("limit_except POST { deny all; }", line)
+                self.assertIn("include bore-proxy-headers.conf;", line)
+                self.assertNotIn("GET", line.split("proxy_pass")[0])
+                self.assertNotIn("add_header", line)
+        for extra in ("/lab/api/lcsc/key_disable", "/lab/api/lcsc/key_delete"):
+            self.assertIsNone(location_for(extra), extra)
+
     def test_csv_exports_are_exact_get_head_only(self):
         """Wave 3B 只读 CSV 导出：精确 GET/HEAD，不放 POST，不加 add_header。"""
         for path in P3_EXPORT_PATHS:
@@ -574,6 +598,22 @@ class P3AllowlistSourceSyncTest(unittest.TestCase):
                 self.assertIsNotNone(line, route)
                 self.assertIn("limit_except POST { deny all; }", line)
 
+    def test_lcsc_key_paths_match_catalog_controller(self):
+        """LCSC 密钥池端点必须与 lab_catalog 实际 POST 路由一一对应。"""
+        path = ODOO_ADDONS / "lab_catalog" / "controllers" / "catalog_api.py"
+        if not path.is_file():
+            self.skipTest("找不到 lab_catalog/controllers/catalog_api.py")
+        text = path.read_text(encoding="utf-8")
+        discovered = sorted(set(re.findall(
+            r"@http\.route\('(/lab/api/lcsc/[^']+)',\s*[^)]*methods=\['POST'\]",
+            text)))
+        self.assertEqual(discovered, sorted(P3_LCSC_KEY_PATHS))
+        for route in discovered:
+            with self.subTest(route=route):
+                line = location_for(route)
+                self.assertIsNotNone(line, route + " 缺少公网 location")
+                self.assertIn("limit_except POST { deny all; }", line)
+
     def test_every_eda_bearer_route_is_reachable(self):
         """EDA 插件调用的每个 bearer 端点都必须有精确 location。
 
@@ -626,7 +666,7 @@ class P3GatewayRenderTest(unittest.TestCase):
 
     def test_public_render_keeps_every_p3_location(self):
         config, headers = self.render_public()
-        for path in (P3_PAGE_PATHS + P3_API_PATHS + P3_CATALOG_PATHS
+        for path in (P3_PAGE_PATHS + P3_API_PATHS + P3_CATALOG_PATHS + P3_LCSC_KEY_PATHS
                      + (P3_PDF_PATH, P3_REDIRECT_PATH)):
             with self.subTest(path=path):
                 self.assertIsNotNone(location_for(path, config),
@@ -680,7 +720,7 @@ class P3GatewayRenderTest(unittest.TestCase):
             nginx_version="1.18.0", origin_host="origin-team.l-creation.club",
             canonical_host="team.l-creation.club",
             frontend_hosts=("team.l-creation.club", "rad-taffy-56e1ce.netlify.app"))
-        for path in (P3_PAGE_PATHS + P3_API_PATHS + P3_CATALOG_PATHS
+        for path in (P3_PAGE_PATHS + P3_API_PATHS + P3_CATALOG_PATHS + P3_LCSC_KEY_PATHS
                      + (P3_PDF_PATH, P3_REDIRECT_PATH)):
             with self.subTest(path=path):
                 self.assertIsNotNone(location_for(path, config), path)
@@ -1025,7 +1065,7 @@ class P3RealNginxTest(unittest.TestCase):
     def test_catalog_post_reaches_upstream(self):
         body = json.dumps({"jsonrpc": "2.0", "method": "call",
                            "params": {}}).encode("utf-8")
-        for path in P3_CATALOG_PATHS:
+        for path in P3_CATALOG_PATHS + P3_LCSC_KEY_PATHS:
             with self.subTest(path=path):
                 self.assert_reached("POST", path, body=body)
 

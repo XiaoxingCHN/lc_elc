@@ -1,11 +1,26 @@
 # 当前维护交接
 
-更新于 **2026-12-20**。最新交接见[V5 统一工作空间生产部署](handoffs/2026-12-20-v5-production-deploy.md)，前序见[V5 统一工作空间源码候选](handoffs/2026-12-20-v5-implementation.md)、[V5 版本梳理草案](handoffs/2026-12-18-v5-planning.md)、[客户端 1.5.1+38 与生产部署](handoffs/2026-12-18-client-1.5.1-38-deploy.md)、[已有袋重复入库拦截与网页时间修复](handoffs/2026-12-18-bag-duplicate-and-web-time.md)、[网页 iBOM 桌面滚动与模板值修复](handoffs/2026-12-17-ibom-desktop-scroll-template.md)、[网页库存概览 500 修复](handoffs/2026-12-17-web-overview-percent-500.md)、[1.5.0+37 生产发布](handoffs/2026-12-17-tri-platform-rollout-production.md)与[三端统一演进候选实现](handoffs/2026-12-17-tri-platform-next-version.md)，
+更新于 **2026-12-20**。最新交接见[立创开放平台密钥池网关修复](handoffs/2026-12-20-lcsc-key-gateway.md)，前序见[V5 统一工作空间生产部署](handoffs/2026-12-20-v5-production-deploy.md)、[V5 统一工作空间源码候选](handoffs/2026-12-20-v5-implementation.md)、[V5 版本梳理草案](handoffs/2026-12-18-v5-planning.md)、[客户端 1.5.1+38 与生产部署](handoffs/2026-12-18-client-1.5.1-38-deploy.md)、[已有袋重复入库拦截与网页时间修复](handoffs/2026-12-18-bag-duplicate-and-web-time.md)、[网页 iBOM 桌面滚动与模板值修复](handoffs/2026-12-17-ibom-desktop-scroll-template.md)、[网页库存概览 500 修复](handoffs/2026-12-17-web-overview-percent-500.md)、[1.5.0+37 生产发布](handoffs/2026-12-17-tri-platform-rollout-production.md)与[三端统一演进候选实现](handoffs/2026-12-17-tri-platform-next-version.md)，
 前序见[目录迁移备份与清理复验](handoffs/2026-12-16-verify-layout-recovery.md)和[仓库目录迁移与依赖改写](handoffs/2026-12-16-repository-layout-application.md)。
+
+## 2026-12-20 立创开放平台密钥池网关修复（已部署）
+
+- 网页「立创开放平台密钥」报 404 的根因是公网网关漏放 `lab_catalog` 已注册的 5 条 JSON-RPC
+  （`/lab/api/lcsc/keys`、`key_create`、`key_toggle`、`key_remove`、`key_reset`）。已在模板补 5 条精确
+  POST 白名单并加契约/渲染/源码交叉测试；新 server 源清单
+  `source-server-lcsc-key-gateway-20261220-v2.json` 已激活。
+- 生产网关切到 `p3-public-20261220-v5-lcsc`（179 个精确 `location =` + 2 条正则，
+  SHA-256 `9f98bc8b…a051219`），`nginx -t` 与 reload 通过；旧 release `p3-public-20261220-v5` 保留，
+  include 备份 `/etc/nginx/conf.d/lc-bore-public.conf.bak-20261220-v5-lcsc`。公网 5 条 `lcsc`
+  端点匿名 POST 均到达 Odoo（会话过期），`/team` 200、`/lab/workbench` 303、
+  `/lab/api/catalog/search` 200；`odoo`/`nginx`/`cloudflared` active。
+- 契约测试（`tests.test_p3_gateway_contract`）40 项（13 跳过）及其余网关测试合计 90 项（20 跳过）通过。
+  未验证：真实管理员登录后的密钥池 UI 操作、非管理员 403 与 SecretKey 不回显逐项点验。详见
+  [网关修复交接](handoffs/2026-12-20-lcsc-key-gateway.md)。
 
 ## 2026-12-20 V5 统一工作空间生产部署（已部署）
 
-- 版本：Flutter 客户端 `2.0.0+39`（Windows/Android/Linux 三端 stable，正式包在 `releases/current/`，副本在 `releases/history/2.0.0+39/`）；`lab_workflow 19.0.3.0.0`、`lab_team_web 19.0.1.5.0` 已部署生产；`lab_catalog 19.0.2.0.33`、`lab_eda 19.0.1.0.7`、`lab_inventory 19.0.1.1.3` 不变；网关 `p3-public-20261220-v5`；EDA `5.0.0` 仅本地候选、未分发（正式分发 `4.6.0`）。
+- 版本：Flutter 客户端 `2.0.0+39`（Windows/Android/Linux 三端 stable，正式包在 `releases/current/`，副本在 `releases/history/2.0.0+39/`）；`lab_workflow 19.0.3.0.0`、`lab_team_web 19.0.1.5.0` 已部署生产；`lab_catalog 19.0.2.0.33`、`lab_eda 19.0.1.0.7`、`lab_inventory 19.0.1.1.3` 不变；网关 `p3-public-20261220-v5-lcsc`；EDA `5.0.0` 仅本地候选、未分发（正式分发 `4.6.0`）。
 - 生产核验：升级退出码 0、0 条 ERROR/CRITICAL/Traceback、182 个源码文件核对；`odoo`/`nginx`/`cloudflared` active；回环 `/web/login` 200、公网 `/team` 200、V5 页面匿名 303、更新端点 200；三端回环与公网签名清单一致且独立 Ed25519 验签通过、匿名资产 303、Android 证书 `8b4c2409…ff43`。
 - 备份/回滚：后端 `/var/backups/lc-elc/20261220T083627Z-before-upgrade`；客户端旧指针 `/var/backups/lc-elc/client-stable-before-2.0.0-39-20261220`；网关旧 release `p3-public-20261217-build37`、旧 include 备份 `/etc/nginx/conf.d/lc-bore-public.conf.bak-20261220-v5`。
 - 发布登记 `maintenance/registry/client-update-2.0.0-39.json`、`maintenance/registry/artifact-eda-5.0.0-20261220.json`；未推送远端。未验证：EDA 真实宿主（blocked）、iPad Safari 真机、三端真机覆盖安装、真实账号生产完整链路、真实 nginx 二进制网关链路；`TRC00000959/960/961` 数据未修正。详见[V5 生产部署交接](handoffs/2026-12-20-v5-production-deploy.md)。
@@ -23,9 +38,9 @@ repo_check 65 项 / --verify-payloads 93 项 PASS；路由 186 条一致；三�
 生产与版本矩阵见 [CURRENT_STATE](../docs/operations/CURRENT_STATE.md)，未完成项见
 [KNOWN_GAPS](../docs/operations/KNOWN_GAPS.md)。客户端 `2.0.0+39` 三端 stable 已发布并公网验签。客户端真机覆盖安装与 EDA 插件真实宿主验收仍待完成。
 
-生产 Odoo 已升级 `lab_team_web 19.0.1.5.0`、`lab_workflow 19.0.3.0.0`，其余模块为 `lab_catalog 19.0.2.0.33`、`lab_eda 19.0.1.0.7`、`lab_inventory 19.0.1.1.3`；网关为 `p3-public-20261220-v5`；客户端 stable 为 `2.0.0+39`。现行源码见[指针](registry/active-sources.json)。
+生产 Odoo 已升级 `lab_team_web 19.0.1.5.0`、`lab_workflow 19.0.3.0.0`，其余模块为 `lab_catalog 19.0.2.0.33`、`lab_eda 19.0.1.0.7`、`lab_inventory 19.0.1.1.3`；网关为 `p3-public-20261220-v5-lcsc`；客户端 stable 为 `2.0.0+39`。现行源码见[指针](registry/active-sources.json)。
 
-本轮已完成：`lab_team_web 19.0.1.5.0` / `lab_workflow 19.0.3.0.0` 生产升级、网关 `p3-public-20261220-v5` 切换、客户端 `2.0.0+39` Windows/Android/Linux stable 发布、正式包归档和发布登记。旧 `1.5.1+38` 指针与旧发布目录保留。未推送远端，未做客户端真机覆盖安装、真实登录浏览器逐页回归或 EDA 5.0.0 宿主验收；`TRC00000959/960/961` 数据未修正（网页受控作废流程已上线）。
+本轮已完成：`lab_team_web 19.0.1.5.0` / `lab_workflow 19.0.3.0.0` 生产升级、网关 `p3-public-20261220-v5` 切换并补丁到 `p3-public-20261220-v5-lcsc`、客户端 `2.0.0+39` Windows/Android/Linux stable 发布、正式包归档和发布登记。旧 `1.5.1+38` 指针与旧发布目录保留。未推送远端，未做客户端真机覆盖安装、真实登录浏览器逐页回归或 EDA 5.0.0 宿主验收；`TRC00000959/960/961` 数据未修正（网页受控作废流程已上线）。
 
 ## 最近几轮
 
