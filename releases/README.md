@@ -82,8 +82,9 @@ Windows 全宽 Dock 试用包位于 `releases/candidates/desktop-dock-20261216/w
 缺少本机原件时，按 [dependencies/README](../dependencies/README.md) 与离线载荷流程恢复；
 不要只取 Windows exe 或 Linux ELF，应保留完整同目录资源。
 
-GitHub [客户端 Release](https://github.com/XiaoxingCHN/lc_elc/releases/tag/client-v1.4.0%2B26)
-提供 Linux x64 手动包（历史标签）。Windows 与 Android 通过登录后的应用内 stable 分发。
+GitHub [客户端 Release `client-v2.0.0+39`](https://github.com/XiaoxingCHN/lc_elc/releases/tag/client-v2.0.0%2B39)
+提供 Windows x64、Android ARM 与 Linux x64 三端正式包及 `SHA256SUMS.txt`（与应用内 stable 同哈希；历史标签
+[`client-v1.4.0+26`](https://github.com/XiaoxingCHN/lc_elc/releases/tag/client-v1.4.0%2B26) 保留）。
 
 历史成品仍以各自清单与校验值为准，不因版本更新而改写。
 从 Claude 快照找回的 16 个包集中在 `releases/history/<版本>/`，其中 14 个匹配既有成品登记；

@@ -40,7 +40,7 @@ repo_check 65 项 / --verify-payloads 93 项 PASS；路由 186 条一致；三�
 
 生产 Odoo 已升级 `lab_team_web 19.0.1.5.0`、`lab_workflow 19.0.3.0.0`，其余模块为 `lab_catalog 19.0.2.0.33`、`lab_eda 19.0.1.0.7`、`lab_inventory 19.0.1.1.3`；网关为 `p3-public-20261220-v5-lcsc`；客户端 stable 为 `2.0.0+39`。现行源码见[指针](registry/active-sources.json)。
 
-本轮已完成：`lab_team_web 19.0.1.5.0` / `lab_workflow 19.0.3.0.0` 生产升级、网关 `p3-public-20261220-v5` 切换并补丁到 `p3-public-20261220-v5-lcsc`、客户端 `2.0.0+39` Windows/Android/Linux stable 发布、正式包归档和发布登记。旧 `1.5.1+38` 指针与旧发布目录保留。未推送远端，未做客户端真机覆盖安装、真实登录浏览器逐页回归或 EDA 5.0.0 宿主验收；`TRC00000959/960/961` 数据未修正（网页受控作废流程已上线）。
+本轮已完成：`lab_team_web 19.0.1.5.0` / `lab_workflow 19.0.3.0.0` 生产升级、网关 `p3-public-20261220-v5` 切换并补丁到 `p3-public-20261220-v5-lcsc`、客户端 `2.0.0+39` Windows/Android/Linux stable 发布、正式包归档和发布登记；2026-12-25 已将 `main` 与标签 `client-v2.0.0+39` 推送至 `origin`，并在 GitHub Release `client-v2.0.0+39` 上传三端安装包与 `SHA256SUMS.txt`（云端 `Repository checks` 通过）。旧 `1.5.1+38` 指针与旧发布目录保留。未做客户端真机覆盖安装、真实登录浏览器逐页回归或 EDA 5.0.0 宿主验收；`TRC00000959/960/961` 数据未修正（网页受控作废流程已上线）。
 
 ## 最近几轮
 

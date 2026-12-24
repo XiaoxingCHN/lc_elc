@@ -3,15 +3,18 @@
 ## 现状
 
 仓库 `XiaoxingCHN/lc_elc` 为公开可见。当前三端 stable 是 `2.0.0+39`，通过登录后的应用内通道
-分发；GitHub Release 上唯一的客户端标签仍是旧的 `client-v1.4.0+26`（Linux x64 手动包 + SHA-256，
-指向构建提交 `d98c73a`）。EDA 插件 `4.6.0` 使用独立扩展包，**没有自动分发渠道**，只能手动导入，
-且尚未在真实 EDA 宿主验收。
+分发，且已于 **2026-12-25** 在 GitHub Release 同步发布最新标签 [`client-v2.0.0+39`](https://github.com/XiaoxingCHN/lc_elc/releases/tag/client-v2.0.0%2B39)
+（指向构建提交 `fe844c6`，包含 Windows x64、Android ARM、Linux x64 三端正式包与 `SHA256SUMS.txt`；
+历史标签 `client-v1.4.0+26` 保留）。EDA 插件 `4.6.0` 使用独立扩展包，**没有自动分发渠道**，
+只能手动导入，且尚未在真实 EDA 宿主验收。
 
 安装包目录由 Git 忽略，只有明确创建 GitHub Release 并上传附件后才会出现在该入口。
 Odoo 的应用内更新从正式域名读取另一套已签名清单，状态见[当前状态](CURRENT_STATE.md)。
 
-**当前本地状态（2026-12-20 核对）**：`main` 已包含 `fe844c6`（V5 源码候选与清理）及本次 V5 生产部署登记提交，继续领先
-`origin/main`，尚未推送；旧 Claude 工作树分支已合入 `main` 并清理对应 worktree。此前云端 `Repository checks` 在 `3b3229d`、`7377069` 上为 success；未核对最新提交的云端结果。
+**当前本地与远端状态（2026-12-25 核对）**：`main` 已包含 V5 生产部署登记与立创密钥池公网网关修复（`67771f7`），
+已按用户授权推送到 `origin/main`，并同步推送标签 `client-v2.0.0+39`（对应 `fe844c6`，源清单
+`maintenance/registry/source-client-v5-final-20261220.json`、`maintenance/registry/source-server-lcsc-key-gateway-20261220-v3.json`）。
+本地 `python tools/repo_check.py` 65 项通过（0 error），云端 `Repository checks` 在 `67771f7` 与 `fe844c6` 上均为 `success`。
 
 `AGENTS.md` 禁止自创远端或未经授权推送；开新分支、发 Release 都需要用户当轮明确指示。
 
